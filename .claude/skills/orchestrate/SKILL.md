@@ -25,26 +25,28 @@ CLAUDE.md and CONTRIBUTING.md apply and win over this file. Talk to the team in 
 
 ## Workflow
 
-1. **Plan.** Read only what you need, then write `docs/plans/<slug>.md`: goal, layers, and the work units.
+1. **Plan.** Read only what you need, then write `docs/plans/<slug>.md` in one pass: goal, layers, and the work units as defined in step 2.
 2. **Split into units.** Each unit has an ID (`<slug>/U1`), goal, verifiable acceptance criteria, layer, files it owns, dependencies, task type and chosen model. Rules:
    - Smallest piece that can be tested on its own.
    - Interfaces and ports come first, so dependent units build on a fixed contract.
    - Units that run at the same time never touch the same file.
-3. **Define tests.** Send the whole plan to one `quality-control` agent in TEST-PLAN mode and add its test lines to the units. Fix any unit marked `UNTESTABLE` in the plan, then ask again for those units.
-4. **Confirm.** Show the team the complete plan and wait for confirmation before starting any developer.
-5. **Develop.** Start `developer` agents following the dependency order. Give any agent that runs alongside another writer `isolation: "worktree"`. Brief each one with the unit, the plan path, the contract it depends on and the test IDs.
-6. **Integrate and verify.** Bring the units together on the feature branch, then run the full test and lint commands from CLAUDE.md yourself. Do not rely on developer reports for this.
-7. **Audit.** Send a fresh `quality-control` agent, not the one that planned the tests, in AUDIT mode the changed files, the plan path and the test and lint results.
+
+   Choose the models per **Choosing a model**, reading only the ledger Summary. Choose the `qc-test-plan` model here too, since it depends on the unit task types.
+3. **Define tests.** Send the whole plan to one `quality-control` agent in TEST-PLAN mode and add its test lines to the units. Fix any unit marked `UNTESTABLE` in the plan, then ask again for those units, through `SendMessage` to the same agent. While it runs, get the **Used by** username (see AI usage log).
+4. **Confirm.** Show the team the complete plan and wait for confirmation before starting any developer. Put any open question, such as the username if `gh` failed, in the same message.
+5. **Develop.** Start `developer` agents following the dependency order: a unit starts once every unit it depends on is done and merged into the feature branch. When a developer reports `done`, merge its worktree branch (if any) into the feature branch, then start the units it unblocked. Give any agent that runs alongside another writer `isolation: "worktree"`, and check that worktrees start from the feature branch so they see the merged contract. A writer running alone needs no worktree. Brief each one with the unit, the absolute plan path, the contract it depends on and the test IDs. As each unit finishes, note its brief, agents with role and model, result and fix cycles.
+6. **Integrate and verify.** Bring the units together on the feature branch (merges happen as units finish, step 5), then run the full test and lint commands from CLAUDE.md yourself. Do not rely on developer reports for this.
+7. **Audit.** Send a fresh `quality-control` agent, not the one that planned the tests, in AUDIT mode with the changed files (from `git diff --name-only`, not from reports), the plan path and the test and lint results (commands, pass/fail, and only the failing tests or lint errors).
 8. **Decide.** First sort the findings:
-   - **Design findings go to the team.** Any finding whose fix or acceptance would change a contract (an interface, port or public signature), move something to another layer, or add, remove or change a design pattern is a design decision. Do not fix or accept it yourself. Show the team each one with the options and your recommendation, then wait for their decision. The team must be able to defend these choices.
-   - **Other findings** are yours. For each, choose fix or accept, with a one-line reason. Fix blockers, unless the team agrees otherwise. Fix the rest only when the value is worth the extra work.
+   - **Design findings go to the team.** Any finding whose fix or acceptance would change a contract (an interface, port or public signature), move something to another layer, or add, remove or change a design pattern is a design decision. Do not fix or accept it yourself. Show the team each one with the options and your recommendation, all in one message, then wait for their decision. The team must be able to defend these choices.
+   - **Other findings** are yours; decide them while the team decides. For each, choose fix or accept, with a one-line reason. Fix blockers, unless the team agrees otherwise. Fix the rest only when the value is worth the extra work.
 
-   If anything is being fixed, return to step 5 with only those items, then re-audit only what changed.
-9. **Close.** Update the ledger, then give the team a short summary in Spanish: what changed, test results, accepted findings, the models used, and the design decisions they must be able to defend orally. Then draft the `AI_USAGE.md` entries.
+   Once any design decisions are in, if anything is being fixed, return to step 5 with only those items, all in one pass, run step 6 again, then re-audit only what changed, listing the findings already accepted.
 
-**Stop after 3 fix cycles** on the same plan and ask the team how to proceed.
+   **Stop after 3 fix cycles** on the same plan and ask the team how to proceed.
+9. **Close.** Update the ledger from your notes, then give the team a short summary in Spanish: what changed, test results, accepted findings, the models used, and the design decisions they must be able to defend orally. Then draft the `AI_USAGE.md` entries and show them in the same message, after the summary.
 
-**Small tasks:** for one unit with no design decisions, define the tests yourself and skip step 3. The final audit still happens.
+**Small tasks:** for one unit with no design decisions, define the tests yourself, in the TEST-PLAN line format, and skip step 3. All other steps apply. The final audit still happens.
 
 ## Work efficiency
 
