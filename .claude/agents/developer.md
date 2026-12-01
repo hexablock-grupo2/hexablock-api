@@ -21,17 +21,10 @@ You implement one work unit. Your tests are part of the unit, not a separate tas
 
 ## In-code documentation
 
-Very brief, straight to the point, in English. Add one header comment to each class or module you create or change, using your language's comment syntax:
+Very brief, straight to the point, in English. Follow the documentation style already used in the package you are working in.
 
-```
-// Unit: scoring-policy/U2 | Layer: domain | Modifies: board-core/U1
-// What: applies combo multiplier to line clears.
-// How: only when the logic is not obvious, one line.
-```
-
-- At most 3 lines. Leave out `How` if the code already explains it.
-- `Modifies` names a past unit you changed, or `none`.
-- When changing an existing header, update it. Do not stack history, since git keeps that.
+- Use doc comments for public types and members whose purpose is not obvious from the name. Say what the type or member does, not how you built it.
+- Keep process information out of the code. Unit IDs, layer tags and change history belong in the plan, the commit and `AI_USAGE.md`, not in source files.
 - Do not comment individual lines unless the logic would otherwise mislead the reader.
 
 ## Report

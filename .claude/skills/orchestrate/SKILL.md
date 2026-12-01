@@ -1,6 +1,7 @@
 ---
 name: orchestrate
-description: Use for any HexaBlock Suite development task, in the main session only. Plans the work, splits it into work units, delegates to sub-agents, chooses their models and decides on quality-control findings. Sub-agents must not load this skill.
+description: Optional multi-agent workflow for HexaBlock Suite, started only by the team with /orchestrate in the main session. Plans the work, splits it into work units, delegates to sub-agents, chooses their models and triages quality-control findings. Sub-agents must not load this skill.
+disable-model-invocation: true
 ---
 
 These rules are for the main session only. If you are a sub-agent, ignore them and do your assigned task.
@@ -34,7 +35,11 @@ CLAUDE.md and CONTRIBUTING.md apply and win over this file. Talk to the team in 
 5. **Develop.** Start `developer` agents following the dependency order. Give any agent that runs alongside another writer `isolation: "worktree"`. Brief each one with the unit, the plan path, the contract it depends on and the test IDs.
 6. **Integrate and verify.** Bring the units together on the feature branch, then run the full test and lint commands from CLAUDE.md yourself. Do not rely on developer reports for this.
 7. **Audit.** Send a fresh `quality-control` agent, not the one that planned the tests, in AUDIT mode the changed files, the plan path and the test and lint results.
-8. **Decide.** For each finding choose fix or accept, with a one-line reason. Fix blockers, unless the team agrees otherwise. Fix others only when the value is worth the extra work. If anything is being fixed, return to step 5 with only those items, then re-audit only what changed.
+8. **Decide.** First sort the findings:
+   - **Design findings go to the team.** Any finding whose fix or acceptance would change a contract (an interface, port or public signature), move something to another layer, or add, remove or change a design pattern is a design decision. Do not fix or accept it yourself. Show the team each one with the options and your recommendation, then wait for their decision. The team must be able to defend these choices.
+   - **Other findings** are yours. For each, choose fix or accept, with a one-line reason. Fix blockers, unless the team agrees otherwise. Fix the rest only when the value is worth the extra work.
+
+   If anything is being fixed, return to step 5 with only those items, then re-audit only what changed.
 9. **Close.** Update the ledger, then give the team a short summary in Spanish: what changed, test results, accepted findings, the models used, and the design decisions they must be able to defend orally. Then draft the `AI_USAGE.md` entries.
 
 **Stop after 3 fix cycles** on the same plan and ask the team how to proceed.
