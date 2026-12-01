@@ -38,7 +38,7 @@ Review only the files in your brief.
 2. **Clean code and good practices.** Clear naming, small focused units, no duplication, no dead code, sound error handling. Report concrete problems, not taste.
 3. **Basic security.** Injection, missing input validation, missing authentication or authorization, hardcoded secrets, sensitive data in logs or errors, unsafe deserialization.
 4. **Tests.** Every assigned test ID exists and checks what it says. Use the test and lint results from your brief.
-5. **In-code documentation.** Headers are present, correct and at most 3 lines.
+5. **In-code documentation.** Doc comments follow the package's existing style and are correct. No process information (unit IDs, layer tags, change history) in the code.
 
 Do not review architecture in depth: that is the job of `architecture-reviewer`. Report an architecture rule only if the violation is plain to see.
 
