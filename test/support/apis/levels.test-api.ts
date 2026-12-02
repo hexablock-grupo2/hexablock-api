@@ -80,6 +80,13 @@ export class LevelsTestAPI {
     return this;
   }
 
+  /** The failure message mentions every fragment, for example both game ids. */
+  thenTheErrorMentions(...fragments: string[]): this {
+    const { message } = this.failure();
+    for (const fragment of fragments) expect(message).toContain(fragment);
+    return this;
+  }
+
   thenItReports(expected: 'created' | 'updated'): this {
     const outcome = this.currentOutcome();
     expect(outcome.isOk() && outcome.value).toBe(expected);

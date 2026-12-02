@@ -125,6 +125,25 @@ describe('PutLevelUseCase', () => {
     api.thenItFailsWith('validation-failed').thenNothingIsSaved();
   });
 
+  // api-from-class-diagram-v0/AUDIT/F2
+  it('should_fail_with_validation_failed_and_save_nothing_when_the_level_id_belongs_to_another_game', async () => {
+    // Arrange
+    const api = new LevelsTestAPI().givenStoredLevels(
+      LevelDefinitionMother.validSort({ id: 'hexa-sort-01' }),
+    );
+
+    // Act
+    await api.whenAnAdminPuts('hexa-fit', LevelDefinitionMother.validFit(), {
+      levelId: 'hexa-sort-01',
+    });
+
+    // Assert
+    api
+      .thenItFailsWith('validation-failed')
+      .thenTheErrorMentions('hexa-sort', 'hexa-fit')
+      .thenNothingIsSaved();
+  });
+
   it('should_fail_with_invalid_level_and_save_nothing_when_the_level_id_is_empty', async () => {
     // Arrange
     const api = new LevelsTestAPI();
