@@ -11,9 +11,9 @@ import { IPasswordHasher } from '../../ports/driven/password-hasher';
 import { IUserRepository } from '../../ports/driven/user-repository';
 import { ICommandService } from '../../ports/driving/command-service';
 
-/** The upper bound is bcrypt's input limit: it ignores anything longer. */
-const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 72;
+/** Bounds in UTF-8 bytes. The upper one is bcrypt's input limit: it ignores anything longer. */
+const PASSWORD_MIN_BYTES = 8;
+const PASSWORD_MAX_BYTES = 72;
 
 /**
  * Creates a `player` account. Only the password hash is stored, and the role never comes from
@@ -34,10 +34,9 @@ export class RegisterUserUseCase implements ICommandService<RegisterUser> {
     if (username.isErr()) return invalid(username.error.reason);
 
     const { password } = command;
-    if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
-      return invalid(
-        `password must be ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`,
-      );
+    const bytes = new TextEncoder().encode(password).length;
+    if (bytes < PASSWORD_MIN_BYTES || bytes > PASSWORD_MAX_BYTES) {
+      return invalid(`password must be ${PASSWORD_MIN_BYTES} to ${PASSWORD_MAX_BYTES} bytes long`);
     }
 
     if ((await this.users.findByEmail(email.value)).isPresent()) {

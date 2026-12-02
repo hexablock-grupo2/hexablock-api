@@ -13,7 +13,7 @@ export class RegisterRequestDto {
   @IsString()
   username!: string;
 
-  @ApiProperty({ example: 'correct-horse-battery', description: '8 to 72 characters.' })
+  @ApiProperty({ example: 'correct-horse-battery', description: '8 to 72 bytes in UTF-8.' })
   @IsString()
   password!: string;
 }
