@@ -1,0 +1,93 @@
+import { ApiTestClient } from '../../support/apis/api-test-client';
+import { RequestMother } from '../../support/mothers/request.mother';
+
+describe('levels routes', () => {
+  let api: ApiTestClient;
+
+  beforeAll(async () => {
+    api = await ApiTestClient.start();
+  });
+
+  afterAll(() => api.close());
+
+  // api-from-class-diagram-v0/U12/T7
+  it('should_answer_200_when_getting_levels', async () => {
+    // Arrange
+    const fitPath = '/games/hexa-fit/levels';
+    const linesPath = '/games/hexa-lines/levels';
+
+    // Act
+    const fit = await api.http.get(fitPath);
+    const lines = await api.http.get(linesPath);
+
+    // Assert
+    expect(fit.status).toBe(200);
+    expect(fit.body).toHaveLength(15);
+    expect(Object.keys(fit.body[0]).sort()).toEqual([
+      'gameId',
+      'levelId',
+      'order',
+      'schemaVersion',
+      'section',
+    ]);
+    expect(lines.status).toBe(200);
+    expect(lines.body).toEqual([]);
+  });
+
+  // api-from-class-diagram-v0/U12/T8
+  it('should_answer_201_then_200_when_an_admin_puts_a_level_twice', async () => {
+    // Arrange
+    const admin = ApiTestClient.bearer((await api.asAdmin()).accessToken);
+    const send = () =>
+      api.http
+        .put('/games/hexa-fit/levels/hexa-fit-16')
+        .set(...admin)
+        .send(RequestMother.level());
+
+    // Act
+    const first = await send();
+    const second = await send();
+
+    // Assert
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
+    expect(first.body.levelId).toBe('hexa-fit-16');
+  });
+
+  // api-from-class-diagram-v0/U12/T17
+  it('should_answer_403_and_keep_the_level_when_a_player_puts_a_level', async () => {
+    // Arrange
+    const player = ApiTestClient.bearer((await api.registerAndLogin()).accessToken);
+
+    // Act
+    const response = await api.http
+      .put('/games/hexa-fit/levels/hexa-fit-01')
+      .set(...player)
+      .send(RequestMother.level({ order: 1 }));
+
+    // Assert
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('forbidden');
+    const levels = await api.http.get('/games/hexa-fit/levels');
+    expect(levels.body[0].levelId).toBe('hexa-fit-01');
+    expect(levels.body[0].section.figure).toHaveLength(4);
+  });
+
+  // api-from-class-diagram-v0/U12/T21
+  it('should_answer_304_when_if_none_match_equals_the_levels_etag', async () => {
+    // Arrange
+    const first = await api.http.get('/games/hexa-sort/levels');
+    const etag = first.headers.etag;
+
+    // Act
+    const matching = await api.http.get('/games/hexa-sort/levels').set('If-None-Match', etag);
+    const other = await api.http.get('/games/hexa-sort/levels').set('If-None-Match', '"other"');
+
+    // Assert
+    expect(etag).toEqual(expect.any(String));
+    expect(matching.status).toBe(304);
+    expect(matching.text).toBe('');
+    expect(other.status).toBe(200);
+    expect(other.body).toEqual(first.body);
+  });
+});
