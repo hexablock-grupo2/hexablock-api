@@ -144,6 +144,18 @@ describe('PutLevelUseCase', () => {
       .thenNothingIsSaved();
   });
 
+  // api-from-class-diagram-v0/AUDIT/F4
+  it('should_save_only_the_parsed_section_when_the_section_has_an_unknown_field', async () => {
+    // Arrange
+    const api = new LevelsTestAPI();
+
+    // Act
+    await api.whenAnAdminPuts('hexa-fit', LevelDefinitionMother.fitWithUnknownField('evil', 'x'));
+
+    // Assert
+    api.thenItReports('created').thenTheSavedSectionIs(LevelDefinitionMother.fitSection());
+  });
+
   it('should_fail_with_invalid_level_and_save_nothing_when_the_level_id_is_empty', async () => {
     // Arrange
     const api = new LevelsTestAPI();

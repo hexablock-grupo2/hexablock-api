@@ -74,6 +74,13 @@ export class LevelDefinitionMother {
     return LevelDefinitionMother.validFit({ section });
   }
 
+  /** A valid Fit level whose section also carries a field no validator knows. */
+  static fitWithUnknownField(field = 'evil', value: unknown = 'x'): LevelDefinition {
+    return LevelDefinitionMother.validFit({
+      section: { ...LevelDefinitionMother.fitSection(), [field]: value },
+    });
+  }
+
   static validSort(overrides: LevelDefinitionOverrides = {}): LevelDefinition {
     return LevelDefinitionMother.build('hexa-sort', 'hexa-sort-01', {
       section: LevelDefinitionMother.sortSection(),
