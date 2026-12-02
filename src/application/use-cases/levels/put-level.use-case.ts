@@ -1,0 +1,69 @@
+import { Result } from '../../../common/result';
+import { LevelDefinition } from '../../../domain/levels/level-definition';
+import { LevelId } from '../../../domain/shared/level-id';
+import { VariantRegistry } from '../../../domain/variants/variant-registry';
+import { AppError } from '../../errors/app-error';
+import { ErrorCodes } from '../../errors/error-codes';
+import { PutLevel } from '../../messages/levels/put-level';
+import { ILevelDefinitionRepository } from '../../ports/driven/level-definition-repository';
+import { ICommandService } from '../../ports/driving/command-service';
+
+type PutOutcome = 'created' | 'updated';
+
+/**
+ * Creates or replaces a level of a game that has levels, after checking its format, its
+ * variant section and that no other level of the game uses the same order.
+ */
+export class PutLevelUseCase implements ICommandService<PutLevel, PutOutcome> {
+  constructor(
+    private readonly levels: ILevelDefinitionRepository,
+    private readonly registry: VariantRegistry,
+  ) {}
+
+  async execute(command: PutLevel): Promise<Result<PutOutcome, AppError>> {
+    const target = command.targetGameId;
+    const factory = this.registry.byId(target);
+    if (!factory.isPresent()) {
+      return fail(ErrorCodes.unknownGame, `Game '${target.value}' is not registered`);
+    }
+    const validator = factory.value.createLevelValidator();
+    if (!validator.isPresent()) {
+      return fail(ErrorCodes.gameHasNoLevels, `Game '${target.value}' has no levels`);
+    }
+    if (command.gameId !== target.value) {
+      return fail(
+        ErrorCodes.validationFailed,
+        `Level game '${command.gameId}' differs from the route game '${target.value}'`,
+      );
+    }
+
+    const levelId = LevelId.create(command.levelId);
+    if (levelId.isErr()) return fail(ErrorCodes.invalidLevel, levelId.error.reason);
+
+    const definition = LevelDefinition.create({
+      levelId: levelId.value,
+      gameId: target,
+      order: command.order,
+      schemaVersion: command.schemaVersion,
+      section: command.section,
+    });
+    if (definition.isErr()) return fail(ErrorCodes.invalidLevel, definition.error.reason);
+
+    const section = validator.value.parse(command.section);
+    if (section.isErr()) return fail(ErrorCodes.invalidLevel, section.error.reason);
+
+    const siblings = await this.levels.findByGame(target);
+    const clash = siblings.some(
+      (other) => other.order === command.order && !other.levelId.equals(levelId.value),
+    );
+    if (clash) {
+      return fail(ErrorCodes.invalidLevel, `Order ${command.order} is already used in the game`);
+    }
+
+    return Result.ok(await this.levels.save(definition.value));
+  }
+}
+
+function fail(code: AppError['code'], message: string): Result<PutOutcome, AppError> {
+  return Result.err(new AppError(code, message));
+}
