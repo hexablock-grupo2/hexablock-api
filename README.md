@@ -205,21 +205,23 @@ The codes each route can return are listed in [`docs/API_CONTRACT.md`](docs/API_
 
 ## Configuration
 
-The server reads these environment variables ([`app-config.ts`](src/frameworks/config/app-config.ts)). There is no `.env.example` on purpose; this table is the reference. An invalid value stops the start with a message naming the variable, never its value.
+The server reads these environment variables ([`app-config.ts`](src/frameworks/config/app-config.ts)). There is no `.env.example` on purpose; this table is the reference. An invalid value stops the start with a message naming the variable and the rule, never its value.
+
+No secret is committed. Outside production a missing JWT secret is replaced by a random one for that process, with one warning: tokens then stop working after a restart. In production a missing, short or shared secret stops the start.
 
 | Variable | Default | Required in production | Meaning |
 | --- | --- | --- | --- |
-| `NODE_ENV` | `development` | no (set `production`) | `development`, `test` or `production` |
+| `NODE_ENV` | `development` | **yes**, set it to `production` | `development`, `test` or `production`. Unset means `development`: secrets are generated and no production rule below is checked. |
 | `PORT` | `3000` | no | HTTP port, 1 to 65535 |
-| `DATABASE_URL` | `:memory:` | yes (in practice) | `postgres://...` for PostgreSQL, otherwise a SQLite path. The default loses all data on restart. |
+| `DATABASE_URL` | `:memory:` outside production | **yes** | `postgres://...` for PostgreSQL, otherwise a SQLite path. The default loses all data on restart. |
 | `DB_SYNCHRONIZE` | `true` outside production, `false` in production | see note | `true` creates the tables from the entities at startup |
-| `JWT_ACCESS_SECRET` | dev-only value outside production | **yes** | Signs access tokens |
-| `JWT_REFRESH_SECRET` | dev-only value outside production | **yes**, different from the access secret | Signs refresh tokens |
+| `JWT_ACCESS_SECRET` | random per process outside production | **yes**, at least 32 characters | Signs access tokens |
+| `JWT_REFRESH_SECRET` | random per process outside production | **yes**, at least 32 characters, different from the access secret | Signs refresh tokens |
 | `JWT_ACCESS_TTL_SECONDS` | `900` (15 min) | no | Access token lifetime, integer >= 1 |
 | `JWT_REFRESH_TTL_SECONDS` | `604800` (7 days) | no | Refresh token lifetime, integer >= 1 |
 | `BCRYPT_COST` | `10` | no | bcrypt work factor, 4 to 31 |
 | `CORS_ORIGINS` | empty (no origin allowed) | for a browser client | Comma-separated allowed origins |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | unset | to have an admin | Set both or neither. The admin user (username `admin`) is created at startup if absent. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | unset | to have an admin | Set both or neither; the password must be 8 to 72 bytes. The admin user (username `admin`) is created at startup if absent. |
 | `CACHE_TTL_SECONDS` | `30` | no | Lifetime of cached boards and level lists; `0` disables the wait |
 
 Note: the repo has no migrations. In production `DB_SYNCHRONIZE` defaults to `false`, so the tables must already exist; set it to `true` for the first start against an empty database.

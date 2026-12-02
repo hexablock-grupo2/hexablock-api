@@ -50,8 +50,8 @@ describe('production startup', () => {
       const oneMissing = messageOf(onlyAccess);
       const started = await ApiTestClient.start({
         NODE_ENV: 'production',
-        JWT_ACCESS_SECRET: secretValue,
-        JWT_REFRESH_SECRET: 'another-secret-value-456',
+        JWT_ACCESS_SECRET: 'production-access-secret-of-32-chars-or-more',
+        JWT_REFRESH_SECRET: 'production-refresh-secret-of-32-chars-or-more',
       });
       await started.close();
 

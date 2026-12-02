@@ -1,3 +1,7 @@
+import { randomBytes } from 'node:crypto';
+import { ConsoleLogger } from '../../adapters/system/console-logger';
+import { ILogger } from '../../application/ports/driven/logger';
+
 /** A plain environment object, such as `process.env` or one a test builds. */
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -18,52 +22,57 @@ export interface AppConfig {
   readonly cacheTtlSeconds: number;
 }
 
-/** Used only outside production, so a local run needs no setup. Never use these in production. */
-const DEV_ONLY_ACCESS_SECRET = 'dev-only-access-secret-do-not-use-in-production';
-const DEV_ONLY_REFRESH_SECRET = 'dev-only-refresh-secret-do-not-use-in-production';
-
 const NODE_ENVS: readonly AppConfig['nodeEnv'][] = ['development', 'test', 'production'];
+
+const JWT_SECRET_NAMES = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const;
+
+/** Shortest JWT secret accepted in production. */
+export const MIN_JWT_SECRET_LENGTH = 32;
+
+/** bcrypt reads at most 72 bytes, the same rule as the player passwords. */
+const ADMIN_PASSWORD_MIN_BYTES = 8;
+const ADMIN_PASSWORD_MAX_BYTES = 72;
 
 /**
  * Reads and validates the environment. Every variable, with its default:
  *
  * - `NODE_ENV`: `development`, `test` or `production`. Default `development`.
  * - `PORT`: HTTP port. Default `3000`.
- * - `DATABASE_URL`: `postgres://...` for PostgreSQL, otherwise a SQLite path. Default `:memory:`.
- * - `DB_SYNCHRONIZE`: `true` creates the tables from the entities at startup. Default `true`
- *   outside production, `false` in production.
- * - `JWT_ACCESS_SECRET`: signs access tokens. Required in production.
- * - `JWT_REFRESH_SECRET`: signs refresh tokens, different from the access secret. Required in
- *   production.
+ * - `DATABASE_URL`: `postgres://...` for PostgreSQL, otherwise a SQLite path. Required in
+ *   production; default `:memory:` elsewhere.
+ * - `DB_SYNCHRONIZE`: `true` creates the tables from the entities at startup; `false` runs the
+ *   migrations instead. Default `true` outside production, `false` in production.
+ * - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`: sign access and refresh tokens. In production both
+ *   are required, at least 32 characters long and different. Elsewhere a missing one is replaced
+ *   by a random per-process secret, with a warning.
  * - `JWT_ACCESS_TTL_SECONDS`: access token lifetime. Default `900`.
  * - `JWT_REFRESH_TTL_SECONDS`: refresh token lifetime. Default `604800`.
  * - `BCRYPT_COST`: bcrypt work factor, 4 to 31. Default `10`.
  * - `CORS_ORIGINS`: comma-separated origins allowed by CORS. Default empty (none allowed).
  * - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: when both are set, an admin user is created at startup if
- *   absent. Default unset.
+ *   absent. The password must be 8 to 72 bytes. Default unset.
  * - `CACHE_TTL_SECONDS`: lifetime of cached leaderboards and levels. Default `30`.
  *
- * Throws an error naming the offending variables, never their values.
+ * Throws an error naming the offending variables and the rule, never their values.
  */
-export function loadConfig(env: Env = process.env): AppConfig {
+export function loadConfig(
+  env: Env = process.env,
+  logger: Pick<ILogger, 'warn'> = new ConsoleLogger(),
+): AppConfig {
   const nodeEnv = readNodeEnv(env.NODE_ENV);
   const production = nodeEnv === 'production';
 
-  const missing = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'].filter((name) => !env[name]);
-  if (production && missing.length > 0) {
-    throw new Error(`Missing required environment variables in production: ${missing.join(', ')}`);
-  }
-  if (Boolean(env.ADMIN_EMAIL) !== Boolean(env.ADMIN_PASSWORD)) {
-    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be set together');
-  }
+  if (production) checkProductionEnv(env);
+  checkAdmin(env);
+  const [jwtAccessSecret, jwtRefreshSecret] = readJwtSecrets(env, logger);
 
   return {
     nodeEnv,
     port: readInt(env, 'PORT', 3000, 1, 65535),
     databaseUrl: env.DATABASE_URL || ':memory:',
     dbSynchronize: readBoolean(env, 'DB_SYNCHRONIZE', !production),
-    jwtAccessSecret: env.JWT_ACCESS_SECRET || DEV_ONLY_ACCESS_SECRET,
-    jwtRefreshSecret: env.JWT_REFRESH_SECRET || DEV_ONLY_REFRESH_SECRET,
+    jwtAccessSecret,
+    jwtRefreshSecret,
     jwtAccessTtlSeconds: readInt(env, 'JWT_ACCESS_TTL_SECONDS', 900, 1),
     jwtRefreshTtlSeconds: readInt(env, 'JWT_REFRESH_TTL_SECONDS', 604800, 1),
     bcryptCost: readInt(env, 'BCRYPT_COST', 10, 4, 31),
@@ -75,6 +84,52 @@ export function loadConfig(env: Env = process.env): AppConfig {
     adminPassword: env.ADMIN_PASSWORD || undefined,
     cacheTtlSeconds: readInt(env, 'CACHE_TTL_SECONDS', 30, 0),
   };
+}
+
+function checkProductionEnv(env: Env): void {
+  const missing = [...JWT_SECRET_NAMES, 'DATABASE_URL'].filter((name) => !env[name]);
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variables in production: ${missing.join(', ')}`);
+  }
+  const short = JWT_SECRET_NAMES.filter((name) => (env[name] ?? '').length < MIN_JWT_SECRET_LENGTH);
+  if (short.length > 0) {
+    throw new Error(
+      `${short.join(', ')} must be at least ${MIN_JWT_SECRET_LENGTH} characters in production`,
+    );
+  }
+  if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different in production');
+  }
+}
+
+function checkAdmin(env: Env): void {
+  if (Boolean(env.ADMIN_EMAIL) !== Boolean(env.ADMIN_PASSWORD)) {
+    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be set together');
+  }
+  if (!env.ADMIN_PASSWORD) return;
+  const bytes = new TextEncoder().encode(env.ADMIN_PASSWORD).length;
+  if (bytes < ADMIN_PASSWORD_MIN_BYTES || bytes > ADMIN_PASSWORD_MAX_BYTES) {
+    throw new Error(
+      `ADMIN_PASSWORD must be ${ADMIN_PASSWORD_MIN_BYTES} to ${ADMIN_PASSWORD_MAX_BYTES} bytes long`,
+    );
+  }
+}
+
+/**
+ * The configured secrets. Outside production a missing one becomes a random per-process secret,
+ * so a local run needs no setup and no constant secret ever signs a token.
+ */
+function readJwtSecrets(env: Env, logger: Pick<ILogger, 'warn'>): [string, string] {
+  const generated = JWT_SECRET_NAMES.filter((name) => !env[name]);
+  if (generated.length > 0) {
+    logger.warn('JWT secrets generated for this process; tokens will not survive a restart', {
+      variables: generated,
+    });
+  }
+  const [access, refresh] = JWT_SECRET_NAMES.map(
+    (name) => env[name] || randomBytes(32).toString('base64url'),
+  );
+  return [access, refresh];
 }
 
 function readNodeEnv(raw: string | undefined): AppConfig['nodeEnv'] {
