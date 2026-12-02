@@ -1,19 +1,14 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { ILogger } from '../../../src/application/ports/driven/logger';
 import { loadConfig } from '../../../src/frameworks/config/app-config';
 import { createApp } from '../../../src/frameworks/nest/create-app';
 import { Overrides } from '../../../src/frameworks/nest/composition';
+import { FakeClock } from '../fakes/fake-clock';
 import { RegisterBody, RequestMother } from '../mothers/request.mother';
+import { FakeLogger } from './decorator.test-api';
 
 export const ADMIN_EMAIL = 'admin@example.com';
 export const ADMIN_PASSWORD = 'admin-password-123';
-
-const silentLogger: ILogger = {
-  info: () => undefined,
-  warn: () => undefined,
-  error: () => undefined,
-};
 
 /** The test configuration; `env` entries replace it, and `undefined` removes a variable. */
 export function testEnv(env: Record<string, string | undefined> = {}) {
@@ -35,16 +30,28 @@ export interface TokenPair {
   refreshToken: string;
 }
 
-/** The whole app on SQLite `:memory:` behind supertest. Call `close()` in `afterAll`. */
+/**
+ * The whole app on SQLite `:memory:` behind supertest, with a `FakeClock` so token lifetimes and
+ * cache hits never depend on wall time. Call `close()` in `afterAll`.
+ */
 export class ApiTestClient {
-  private constructor(readonly app: INestApplication) {}
+  private constructor(
+    readonly app: INestApplication,
+    /** Everything the app logged, kept instead of printed. */
+    readonly logger: FakeLogger,
+  ) {}
 
   static async start(
     env: Record<string, string | undefined> = {},
     overrides: Overrides = {},
   ): Promise<ApiTestClient> {
-    const app = await createApp(loadConfig(testEnv(env)), { logger: silentLogger, ...overrides });
-    return new ApiTestClient(app);
+    const logger = new FakeLogger();
+    const app = await createApp(loadConfig(testEnv(env), logger), {
+      logger,
+      clock: new FakeClock(),
+      ...overrides,
+    });
+    return new ApiTestClient(app, logger);
   }
 
   /** A supertest agent bound to the app. */
