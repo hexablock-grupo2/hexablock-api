@@ -214,7 +214,7 @@ No secret is committed. Outside production a missing JWT secret is replaced by a
 | `NODE_ENV` | `development` | **yes**, set it to `production` | `development`, `test` or `production`. Unset means `development`: secrets are generated and no production rule below is checked. |
 | `PORT` | `3000` | no | HTTP port, 1 to 65535 |
 | `DATABASE_URL` | `:memory:` outside production | **yes** | `postgres://...` for PostgreSQL, otherwise a SQLite path. The default loses all data on restart. |
-| `DB_SYNCHRONIZE` | `true` outside production, `false` in production | see note | `true` creates the tables from the entities at startup |
+| `DB_SYNCHRONIZE` | `true` outside production, `false` in production | no, keep `false` | `true` creates the tables from the entities at startup; `false` runs the migrations instead |
 | `JWT_ACCESS_SECRET` | random per process outside production | **yes**, at least 32 characters | Signs access tokens |
 | `JWT_REFRESH_SECRET` | random per process outside production | **yes**, at least 32 characters, different from the access secret | Signs refresh tokens |
 | `JWT_ACCESS_TTL_SECONDS` | `900` (15 min) | no | Access token lifetime, integer >= 1 |
@@ -224,7 +224,7 @@ No secret is committed. Outside production a missing JWT secret is replaced by a
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | unset | to have an admin | Set both or neither; the password must be 8 to 72 bytes. The admin user (username `admin`) is created at startup if absent. An existing account with that email is left as it is (a player is not promoted; a warning is logged), and the start fails if `admin` is another email's username. |
 | `CACHE_TTL_SECONDS` | `30` | no | Lifetime of cached boards and level lists; `0` disables the wait |
 
-Note: the repo has no migrations. In production `DB_SYNCHRONIZE` defaults to `false`, so the tables must already exist; set it to `true` for the first start against an empty database.
+How the schema is created: in development and tests `DB_SYNCHRONIZE=true` builds the tables from the entities. In production (`DB_SYNCHRONIZE=false`) every pending migration in [`src/frameworks/orm/migrations/`](src/frameworks/orm/migrations) runs at startup, so an empty database needs no manual step. A change to an entity needs a new migration class, registered in [`data-source-options.ts`](src/frameworks/orm/data-source-options.ts).
 
 ## Getting Started
 
@@ -278,7 +278,6 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `form
 - Scores are trusted after rule checks (D9): the server cannot replay a game.
 - A refresh token is not revoked after use; it stays valid until it expires.
 - A new score or level can take up to `CACHE_TTL_SECONDS` (30 s) to show on the board or level list.
-- No database migrations; see the note under [Configuration](#configuration).
 - The Fit and Sort level section fields (D10) and the overall board metric for Fit and Sort (D14) are provisional until the client team confirms them.
 - Hosting is not chosen yet (D13).
 
