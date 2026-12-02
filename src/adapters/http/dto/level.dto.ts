@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsDefined, IsInt, IsString } from 'class-validator';
+import { IsDefined, IsInt, IsString, Max, Min } from 'class-validator';
+import { INT32_MAX } from './score-limit';
 
 const FIT_SECTION_EXAMPLE = {
   figure: [
@@ -38,12 +39,20 @@ export class PutLevelRequestDto {
   @IsString()
   gameId!: string;
 
-  @ApiProperty({ example: 16, minimum: 1, description: 'Unique inside the game.' })
+  @ApiProperty({
+    example: 16,
+    minimum: 1,
+    maximum: INT32_MAX,
+    description: 'Unique inside the game.',
+  })
   @IsInt()
+  @Min(1)
+  @Max(INT32_MAX)
   order!: number;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ example: 1, maximum: INT32_MAX })
   @IsInt()
+  @Max(INT32_MAX)
   schemaVersion!: number;
 
   @ApiProperty({

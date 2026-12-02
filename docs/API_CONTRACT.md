@@ -166,7 +166,7 @@ Every route can answer `internal`.
 | `PUT /progress` | `400 validation-failed`: the body is not an array or has more than 16 entries; an entry breaks `ProgressDto` (types, ranges, `levels` not a list or longer than 100); an entry `gameId` is not lowercase kebab-case; a `levelId` is empty |
 | `GET /leaderboards/{gameId}` | `404 unknown-game`: the path `gameId` is not lowercase kebab-case. `400 validation-failed`: `limit` is not an integer from 1 to 100; `levelId` is empty |
 | `POST /leaderboards/{gameId}/results` | `400 validation-failed`: the body breaks its DTO (types, ranges, unknown `outcome`); the body `gameId` differs from the path or is not lowercase kebab-case; `levelId` is empty |
-| `PUT /games/{gameId}/levels/{levelId}` | `400 validation-failed`: the body breaks its DTO (`gameId` not a string, `order` or `schemaVersion` not integers, no `section`). `404 unknown-game`: the path `gameId` is not lowercase kebab-case |
+| `PUT /games/{gameId}/levels/{levelId}` | `400 validation-failed`: the body breaks its DTO (`gameId` not a string, `order` not an integer from 1 to 2147483647, `schemaVersion` not an integer up to 2147483647, no `section`). `404 unknown-game`: the path `gameId` is not lowercase kebab-case |
 
 ### CORS
 
@@ -263,7 +263,7 @@ Browsers (the PWA) can call the API only from origins listed in the server's `CO
 ### PUT /games/{gameId}/levels/{levelId}
 
 - Auth: bearer, **admin only**. The game client does not call it.
-- Body: `{ "gameId", "order", "schemaVersion", "section" }`. `gameId` must equal the path; `order` is an integer `>= 1` unused by another level of the game; `schemaVersion` must be `1`.
+- Body: `{ "gameId", "order", "schemaVersion", "section" }`. `gameId` must equal the path; `order` is an integer from `1` to `2147483647` (outside that range: `400 validation-failed`) unused by another level of the game; `schemaVersion` must be `1`.
 - Success: `201` when the level is new, `200` when it replaces an existing one. Both echo the `LevelDto` as sent; the stored `section` keeps only the fields the game's validator knows (read it back with `GET` levels).
 - Errors: `validation-failed` (400, also a `levelId` already stored under another game), `unauthenticated` (401), `forbidden` (403), `unknown-game` (404), `invalid-level` (422, also an `order` already used), `game-has-no-levels` (422).
 
