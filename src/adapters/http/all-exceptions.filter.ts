@@ -1,6 +1,8 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
 import { AppError } from '../../application/errors/app-error';
 import { ErrorCodes } from '../../application/errors/error-codes';
+import { ILogger } from '../../application/ports/driven/logger';
+import { errorClassOf } from '../decorators/error-handling-decorator';
 import { AppErrorException } from './app-error.exception';
 import { AppErrorHttpMapper } from './mappers/app-error-http-mapper';
 
@@ -8,20 +10,45 @@ interface JsonResponse {
   status(code: number): { json(body: unknown): void };
 }
 
+/** The parts of an Express request the filter logs. */
+interface RouteRequest {
+  method?: string;
+  path?: string;
+  route?: { path?: string };
+}
+
 /**
  * Answers every error in the `{ error: { code, message, details } }` format: use case errors,
  * validation errors, framework errors (bad JSON, unknown route) and anything unexpected. An
- * unexpected error never shows its message or stack.
+ * unexpected error never shows its message or stack to the client. Each `internal` answer is
+ * logged with the method, the route and the error class; the stack only when `logStacks` is on.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
+  constructor(
+    private readonly logger: ILogger,
+    private readonly logStacks: boolean,
+  ) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
+    const http = host.switchToHttp();
     const error = toAppError(exception);
-    host
-      .switchToHttp()
+    if (error.code === ErrorCodes.internal) this.logInternal(exception, http.getRequest());
+    http
       .getResponse<JsonResponse>()
       .status(AppErrorHttpMapper.statusOf(error.code))
       .json(AppErrorHttpMapper.toEnvelope(error));
+  }
+
+  private logInternal(exception: unknown, request: RouteRequest | undefined): void {
+    const stack = exception instanceof Error ? exception.stack : undefined;
+    this.logger.error('http', {
+      outcome: ErrorCodes.internal,
+      method: request?.method,
+      route: request?.route?.path ?? request?.path,
+      errorClass: errorClassOf(exception),
+      ...(this.logStacks && stack !== undefined ? { stack } : {}),
+    });
   }
 }
 

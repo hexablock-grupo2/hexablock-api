@@ -214,7 +214,12 @@ export class DecoratorTestAPI {
     for (const fragment of fragments) expect(message).not.toContain(fragment);
   }
 
-  thenOneLogEntryHolds(expected: { name: string; outcome: string; durationMs?: number }): void {
+  thenOneLogEntryHolds(expected: {
+    name: string;
+    outcome: string;
+    durationMs?: number;
+    errorClass?: string;
+  }): void {
     expect(this.logger.entries).toHaveLength(1);
     expect(this.logger.entries[0].context).toMatchObject(expected);
   }

@@ -97,6 +97,24 @@ describe('cross-cutting decorators', () => {
     },
   );
 
+  // api-from-class-diagram-v0/AUDIT/F8
+  it.each<[string, unknown, string]>([
+    ['TypeError', new TypeError('db failed: password=xyz'), 'TypeError'],
+    ['a thrown string', 'db failed: password=xyz', 'string'],
+    ['undefined', undefined, 'undefined'],
+  ])(
+    'should_log_the_error_class_without_its_message_when_the_inner_service_throws_%s',
+    async (_label, thrown, errorClass) => {
+      // Arrange
+      api.givenTheInnerRejectsWith(thrown).givenTheDecorator('error-handling');
+      // Act
+      await api.whenExecuted();
+      // Assert
+      api.thenOneLogEntryHolds({ name: 'FakeCommand', outcome: 'internal', errorClass });
+      api.thenNothingLoggedContains('xyz', 'db failed');
+    },
+  );
+
   // api-from-class-diagram-v0/U9/T7
   it.each<['ok' | 'forbidden']>([['ok'], ['forbidden']])(
     'should_record_duration_and_outcome_when_measuring_%s',

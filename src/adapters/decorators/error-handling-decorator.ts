@@ -7,7 +7,8 @@ import { IQueryService } from '../../application/ports/driving/query-service';
 
 /**
  * Turns anything the inner service throws or rejects with into an `internal` error. The original
- * message and stack never leave this class, and the failure is logged without them.
+ * message and stack never leave this class; the log keeps only the service name and the error
+ * class.
  */
 export class ErrorHandlingDecorator<TIn, TOut>
   implements ICommandService<TIn, TOut>, IQueryService<TIn, TOut>
@@ -21,9 +22,18 @@ export class ErrorHandlingDecorator<TIn, TOut>
   async execute(message: TIn): Promise<Result<TOut, AppError>> {
     try {
       return await this.inner.execute(message);
-    } catch {
-      this.logger.error(this.name, { name: this.name, outcome: ErrorCodes.internal });
+    } catch (error) {
+      this.logger.error(this.name, {
+        name: this.name,
+        outcome: ErrorCodes.internal,
+        errorClass: errorClassOf(error),
+      });
       return Result.err(new AppError(ErrorCodes.internal, 'Unexpected internal error'));
     }
   }
+}
+
+/** The class name of an `Error`, or the `typeof` of anything else thrown. */
+export function errorClassOf(error: unknown): string {
+  return error instanceof Error ? error.constructor.name : typeof error;
 }

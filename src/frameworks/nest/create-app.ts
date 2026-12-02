@@ -29,7 +29,10 @@ export async function createApp(
   express.set('etag', 'strong');
 
   app.useGlobalPipes(createValidationPipe());
-  app.useGlobalFilters(new AllExceptionsFilter());
+  // Stacks of unexpected errors are logged only outside production.
+  app.useGlobalFilters(
+    new AllExceptionsFilter(composition.logger, config.nodeEnv !== 'production'),
+  );
   if (config.corsOrigins.length > 0) app.enableCors({ origin: [...config.corsOrigins] });
   setupSwagger(app);
 

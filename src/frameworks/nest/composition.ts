@@ -90,6 +90,7 @@ export interface Composition {
   readonly users: IUserRepository;
   readonly hasher: IPasswordHasher;
   readonly ids: IIdGenerator;
+  readonly logger: ILogger;
 }
 
 /** Keys of `UseCases` and `USE_CASE_TOKENS` are the same. */
@@ -193,5 +194,5 @@ export async function buildComposition(
     ),
   };
 
-  return { dataSource, useCases, levels, users, hasher, ids };
+  return { dataSource, useCases, levels, users, hasher, ids, logger };
 }

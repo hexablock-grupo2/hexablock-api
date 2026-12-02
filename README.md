@@ -155,7 +155,7 @@ Cross-cutting concerns are decorators over the generic use cases. No AOP library
 
 | Aspect | Class | Applies to |
 | --- | --- | --- |
-| Error handling | [`ErrorHandlingDecorator`](src/adapters/decorators/error-handling-decorator.ts): an exception becomes `internal`; the message and stack never leave | all use cases |
+| Error handling | [`ErrorHandlingDecorator`](src/adapters/decorators/error-handling-decorator.ts): an exception becomes `internal`; the log keeps the service name and error class, never the message | all use cases |
 | Logging | [`LoggingDecorator`](src/adapters/decorators/logging-decorator.ts): name, outcome and duration, never the message or result | all |
 | Metrics | [`MetricsDecorator`](src/adapters/decorators/metrics-decorator.ts): duration and outcome per call | all |
 | Authentication | [`AuthenticationCommandDecorator`](src/adapters/decorators/authentication-command.decorator.ts), [`AuthenticationQueryDecorator`](src/adapters/decorators/authentication-query.decorator.ts): verify the access token, set `userId`, check the role | `PullProgress`, `PushProgress`, `GetLeaderboard`, `SubmitResult`, `PutLevel` (admin only) |
@@ -189,7 +189,7 @@ Authentication sits outside the cache, so an unauthenticated call never reads it
 
 ### Error responses
 
-Every error, whatever its source, has one shape: `{ "error": { "code", "message", "details" } }`. Codes are kebab-case and one place maps them to a status: [`AppErrorHttpMapper`](src/adapters/http/mappers/app-error-http-mapper.ts). The [exception filter](src/adapters/http/all-exceptions.filter.ts) also turns framework errors (bad JSON, unknown route) into this shape and never exposes the message or stack of an unexpected error.
+Every error, whatever its source, has one shape: `{ "error": { "code", "message", "details" } }`. Codes are kebab-case and one place maps them to a status: [`AppErrorHttpMapper`](src/adapters/http/mappers/app-error-http-mapper.ts). The [exception filter](src/adapters/http/all-exceptions.filter.ts) also turns framework errors (bad JSON, unknown route) into this shape and never exposes the message or stack of an unexpected error. Every `500` is logged with the method, the route and the error class; the stack is logged only outside production.
 
 | Status | Codes |
 | --- | --- |
