@@ -1,0 +1,12 @@
+{
+  "name": "hexablock-api-diagram-tools",
+  "private": true,
+  "type": "module",
+  "description": "Builds the backend diagrams and their interactive viewer from docs/diagrams/src.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "elkjs": "0.12.1"
+  }
+}
