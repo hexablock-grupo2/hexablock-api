@@ -1,8 +1,9 @@
 /*
  * Two Jest projects, because Nest 12 is ESM-only and Jest on Node 22 cannot require(esm):
- * - cjs: every spec except the HTTP ones, compiled to CommonJS.
- * - esm: test/integration/http, which boots the real Nest app. Needs `--experimental-vm-modules`
- *   (the npm scripts pass it). Specs of this project cannot use the `jest` global.
+ * - cjs: every spec except the HTTP and e2e ones, compiled to CommonJS.
+ * - esm: test/integration/http (*.spec.ts) and test/integration/e2e (*.e2e-spec.ts), which boot
+ *   or import Nest. Needs `--experimental-vm-modules` (the npm scripts pass it). Specs of this
+ *   project cannot use the `jest` global.
  * Coverage is split too: istanbul cannot merge the CJS and ESM builds of one file, so each
  * source file is instrumented by exactly one project. esm owns the HTTP and composition code
  * (HTTP_COVERAGE_SCOPE), cjs owns the rest. The thresholds still apply to the merged report.
