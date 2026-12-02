@@ -1,10 +1,60 @@
-/** @type {import('jest').Config} */
-module.exports = {
-  preset: 'ts-jest',
+/*
+ * Two Jest projects, because Nest 12 is ESM-only and Jest on Node 22 cannot require(esm):
+ * - cjs: every spec except the HTTP ones, compiled to CommonJS.
+ * - esm: test/integration/http, which boots the real Nest app. Needs `--experimental-vm-modules`
+ *   (the npm scripts pass it). Specs of this project cannot use the `jest` global.
+ * Coverage is split too: istanbul cannot merge the CJS and ESM builds of one file, so each
+ * source file is instrumented by exactly one project. esm owns the HTTP and composition code
+ * (HTTP_COVERAGE_SCOPE), cjs owns the rest. The thresholds still apply to the merged report.
+ */
+const HTTP_COVERAGE_SCOPE = 'src/(adapters/http|frameworks/(nest|config))/';
+
+const shared = {
   testEnvironment: 'node',
   rootDir: '.',
-  testMatch: ['<rootDir>/test/**/*.spec.ts'],
   testPathIgnorePatterns: ['/node_modules/', '/test/architecture/fixtures/'],
+};
+
+/** @type {import('jest').Config} */
+module.exports = {
+  projects: [
+    {
+      ...shared,
+      displayName: 'cjs',
+      preset: 'ts-jest',
+      testMatch: ['<rootDir>/test/**/*.spec.ts'],
+      testPathIgnorePatterns: [...shared.testPathIgnorePatterns, '/test/integration/http/'],
+      coveragePathIgnorePatterns: ['/node_modules/', HTTP_COVERAGE_SCOPE],
+    },
+    {
+      ...shared,
+      displayName: 'esm',
+      testMatch: ['<rootDir>/test/integration/http/**/*.spec.ts'],
+      extensionsToTreatAsEsm: ['.ts'],
+      transform: {
+        '^.+\\.ts$': [
+          'ts-jest',
+          {
+            useESM: true,
+            tsconfig: {
+              module: 'esnext',
+              moduleResolution: 'bundler',
+              target: 'ES2022',
+              strict: true,
+              experimentalDecorators: true,
+              emitDecoratorMetadata: true,
+              esModuleInterop: true,
+              skipLibCheck: true,
+              sourceMap: true,
+              types: ['node', 'jest'],
+            },
+          },
+        ],
+      },
+      coveragePathIgnorePatterns: ['/node_modules/', `src/(?!${HTTP_COVERAGE_SCOPE.slice(4)})`],
+    },
+  ],
+  rootDir: '.',
   collectCoverageFrom: ['src/**/*.ts', '!src/main.ts'],
   coverageDirectory: 'coverage',
   coverageThreshold: {

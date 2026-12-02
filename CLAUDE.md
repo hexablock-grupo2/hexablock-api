@@ -16,7 +16,7 @@ Instructions for Claude Code. Loaded at the start of every session. Keep it shor
 - Install deps: `npm ci`
 - Run app / server: `npm run start:dev`
 - Run all tests: `npm test`
-- Run a single test file: `npx jest <path>`
+- Run a single test file: `npm test -- <path>`
 - Lint / static analysis: `npm run lint` (coverage gate: `npm run test:cov`)
 - Format: `npm run format`
 
