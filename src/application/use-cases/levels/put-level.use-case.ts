@@ -12,7 +12,8 @@ type PutOutcome = 'created' | 'updated';
 
 /**
  * Creates or replaces a level of a game that has levels, after checking its format, its
- * variant section and that no other level of the game uses the same order.
+ * variant section, that its id does not belong to another game and that no other level of the
+ * game uses the same order.
  */
 export class PutLevelUseCase implements ICommandService<PutLevel, PutOutcome> {
   constructor(
@@ -39,6 +40,15 @@ export class PutLevelUseCase implements ICommandService<PutLevel, PutOutcome> {
 
     const levelId = LevelId.create(command.levelId);
     if (levelId.isErr()) return fail(ErrorCodes.invalidLevel, levelId.error.reason);
+
+    const existing = await this.levels.findById(levelId.value);
+    if (existing.isPresent() && !existing.value.gameId.equals(target)) {
+      return fail(
+        ErrorCodes.validationFailed,
+        `Level '${levelId.value.value}' belongs to game '${existing.value.gameId.value}', ` +
+          `not '${target.value}'`,
+      );
+    }
 
     const definition = LevelDefinition.create({
       levelId: levelId.value,
