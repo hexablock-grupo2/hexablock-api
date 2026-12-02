@@ -16,11 +16,11 @@ import { WithToken } from '../../application/ports/driving/with-token';
 import { PlayerProgress } from '../../domain/progress/player-progress';
 import { unwrap } from './app-error.exception';
 import { BearerToken } from './bearer-token';
-import { ProgressDto } from './dto/progress.dto';
+import { MAX_PROGRESS_ENTRIES, ProgressDto } from './dto/progress.dto';
 import { USE_CASE_TOKENS } from './injection-tokens';
 import { toPlayerProgress, toProgressDto } from './mappers/http-mappers';
 import { ApiErrors } from './swagger/api-errors.decorator';
-import { validationExceptionFactory } from './validation';
+import { MaxItemsPipe, validationExceptionFactory } from './validation';
 
 @ApiTags('progress')
 @ApiBearerAuth()
@@ -45,12 +45,17 @@ export class ProgressController {
   @Put()
   @HttpCode(204)
   @ApiOperation({ summary: 'Merge local progress into the stored one, keeping the best of both' })
-  @ApiBody({ type: ProgressDto, isArray: true })
+  @ApiBody({
+    type: ProgressDto,
+    isArray: true,
+    description: `At most ${MAX_PROGRESS_ENTRIES} entries, one per game.`,
+  })
   @ApiNoContentResponse({ description: 'The progress was merged. The body is empty.' })
   @ApiErrors(ErrorCodes.validationFailed, ErrorCodes.unauthenticated, ErrorCodes.unknownGame)
   async putProgress(
     @BearerToken() token: string,
     @Body(
+      new MaxItemsPipe(MAX_PROGRESS_ENTRIES),
       new ParseArrayPipe({
         items: ProgressDto,
         whitelist: true,

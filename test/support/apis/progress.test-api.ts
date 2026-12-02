@@ -1,13 +1,16 @@
 import { mock } from 'jest-mock-extended';
 import { AppError } from '../../../src/application/errors/app-error';
 import { ErrorCode } from '../../../src/application/errors/error-codes';
+import { ILevelDefinitionRepository } from '../../../src/application/ports/driven/level-definition-repository';
 import { IProgressRepository } from '../../../src/application/ports/driven/progress-repository';
 import { PullProgressUseCase } from '../../../src/application/use-cases/progress/pull-progress.use-case';
 import { PushProgressUseCase } from '../../../src/application/use-cases/progress/push-progress.use-case';
 import { Optional } from '../../../src/common/optional';
 import { Result } from '../../../src/common/result';
+import { LevelDefinition } from '../../../src/domain/levels/level-definition';
 import { PlayerProgress } from '../../../src/domain/progress/player-progress';
 import { UserId } from '../../../src/domain/users/user-id';
+import { LevelDefinitionMother } from '../mothers/level-definition.mother';
 import { VariantRegistryMother } from '../mothers/variant-registry.mother';
 
 function userId(value: string): UserId {
@@ -18,12 +21,21 @@ function keyOf(user: UserId, progress: PlayerProgress): string {
   return `${user.value}|${progress.gameId.value}`;
 }
 
-/** Wires the progress use cases over an in-memory repository mock and the four real variants. */
+/**
+ * Wires the progress use cases over in-memory progress and level repository mocks and the four
+ * real variants. No game has stored levels until `givenTheGameHasLevels` says so.
+ */
 export class ProgressTestAPI {
   private readonly stored = new Map<string, PlayerProgress>();
+  private readonly levels: LevelDefinition[] = [];
   private readonly repository = mock<IProgressRepository>();
+  private readonly levelRepository = mock<ILevelDefinitionRepository>();
   private readonly pull = new PullProgressUseCase(this.repository);
-  private readonly push = new PushProgressUseCase(this.repository, VariantRegistryMother.allFour());
+  private readonly push = new PushProgressUseCase(
+    this.repository,
+    VariantRegistryMother.allFour(),
+    this.levelRepository,
+  );
   private outcome?: Result<PlayerProgress[], AppError> | Result<void, AppError>;
 
   constructor() {
@@ -36,10 +48,21 @@ export class ProgressTestAPI {
         .map(([, progress]) => progress),
     );
     this.repository.save.mockResolvedValue(undefined);
+    this.levelRepository.findByGame.mockImplementation(async (gameId) =>
+      this.levels.filter((level) => level.gameId.equals(gameId)),
+    );
   }
 
   givenStoredProgress(user: string, progress: PlayerProgress): this {
     this.stored.set(keyOf(userId(user), progress), progress);
+    return this;
+  }
+
+  /** Stores these level ids for `gameId`, in this order. */
+  givenTheGameHasLevels(gameId: string, ...levelIds: string[]): this {
+    levelIds.forEach((id, index) =>
+      this.levels.push(LevelDefinitionMother.ofGame(gameId, { id, order: index + 1 })),
+    );
     return this;
   }
 

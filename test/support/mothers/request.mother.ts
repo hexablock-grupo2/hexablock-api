@@ -6,11 +6,26 @@ export interface RegisterBody {
   password: string;
 }
 
+export interface LevelProgressBody {
+  levelId: string;
+  completed: boolean;
+  best: number;
+  stars: number;
+}
+
 export interface ProgressBody {
   gameId: string;
   bestScore: number;
-  levels: { levelId: string; completed: boolean; best: number; stars: number }[];
+  levels: LevelProgressBody[];
 }
+
+/** The first seeded level ids of each game; endless games have none. */
+const SEEDED_LEVEL_IDS: Readonly<Record<string, readonly string[]>> = {
+  'hexa-lines': [],
+  'hexa-fit': ['hexa-fit-01', 'hexa-fit-02'],
+  'hexa-sort': ['hexa-sort-01', 'hexa-sort-02'],
+  'hexa-merge': [],
+};
 
 export interface ResultBody {
   gameId: string;
@@ -46,16 +61,37 @@ export class RequestMother {
     return { email, password };
   }
 
-  /** A push body: one entry for `gameId` with one completed level. */
+  /** A push body: one entry for `gameId` with its first seeded level completed (none if endless). */
   static progress(gameId: string, overrides: Partial<ProgressBody> = {}): ProgressBody[] {
     return [
       {
         gameId,
         bestScore: 120,
-        levels: [{ levelId: `${gameId}-01`, completed: true, best: 120, stars: 2 }],
+        levels: RequestMother.levels(gameId, { completed: true, best: 120, stars: 2 }),
         ...overrides,
       },
     ];
+  }
+
+  /** Invalid: `levels` is one object instead of a list. */
+  static progressWithLevelsAsObject(gameId: string): unknown[] {
+    const [entry] = RequestMother.progress(gameId);
+    return [{ ...entry, levels: { levelId: `${gameId}-01`, completed: true, best: 1, stars: 0 } }];
+  }
+
+  /** Invalid: `count` entries of the same game, more than any body may hold. */
+  static progressWithEntries(count: number, gameId = 'hexa-lines'): ProgressBody[] {
+    return Array.from({ length: count }, () => RequestMother.progress(gameId)[0]);
+  }
+
+  /**
+   * Level records for the seeded levels of `gameId`, in order: the first record goes to the first
+   * level, and so on. Endless games get an empty list.
+   */
+  static levels(gameId: string, ...records: Omit<LevelProgressBody, 'levelId'>[]) {
+    return (SEEDED_LEVEL_IDS[gameId] ?? [])
+      .slice(0, records.length)
+      .map((levelId, index): LevelProgressBody => ({ levelId, ...records[index] }));
   }
 
   /** A finished endless-game result: valid for Lines and Merge. */

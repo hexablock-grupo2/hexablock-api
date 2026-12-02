@@ -71,6 +71,7 @@ One entry per game. `levels` is empty for games without levels.
 
 - `bestScore`, `best`: integers, `>= 0`.
 - `stars`: integer `0` to `3`. Only Hexa Fit uses stars; send `0` for other games.
+- `levels`: a list of at most 100 records. Each `levelId` must be a stored level of that entry's `gameId` (see the table above), so `levels` is always `[]` for `hexa-lines` and `hexa-merge`.
 
 ### LevelDto
 
@@ -197,7 +198,7 @@ Browsers (the PWA) can call the API only from origins listed in the server's `CO
 ### PUT /progress
 
 - Auth: bearer.
-- Body: a JSON **array** of `ProgressDto`, at most one entry per `gameId`.
+- Body: a JSON **array** of `ProgressDto`, at most one entry per `gameId` and at most 16 entries (room for future games; today only four can be valid).
 - Behaviour: the server merges each entry into the stored one and keeps the best of both: higher `bestScore`, per level `completed` OR, higher `best`, higher `stars`. Nothing is ever lowered, and a bad entry saves nothing. Pull afterwards to get the merged result.
 - Success: `204`, empty body.
 
@@ -205,7 +206,7 @@ Browsers (the PWA) can call the API only from origins listed in the server's `CO
 [{ "gameId": "hexa-lines", "bestScore": 120, "levels": [] }]
 ```
 
-- Errors: `validation-failed` (400, also a repeated `gameId`), `unauthenticated` (401), `unknown-game` (404).
+- Errors: `validation-failed` (400, also a repeated `gameId` or a `levelId` that is not a level of that game), `unauthenticated` (401), `unknown-game` (404).
 
 ### GET /leaderboards/{gameId}
 

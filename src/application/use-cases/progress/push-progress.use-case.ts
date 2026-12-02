@@ -4,21 +4,24 @@ import { VariantRegistry } from '../../../domain/variants/variant-registry';
 import { AppError } from '../../errors/app-error';
 import { ErrorCodes } from '../../errors/error-codes';
 import { PushProgress } from '../../messages/progress/push-progress';
+import { ILevelDefinitionRepository } from '../../ports/driven/level-definition-repository';
 import { IProgressRepository } from '../../ports/driven/progress-repository';
 import { ICommandService } from '../../ports/driving/command-service';
 
 /**
  * Merges the caller's local progress into the stored one, keeping the best of both sides. The
- * whole list is validated first, so a bad entry saves nothing.
+ * whole list is validated first (known games, no repeated game, only stored levels of each
+ * game), so a bad entry saves nothing.
  */
 export class PushProgressUseCase implements ICommandService<PushProgress> {
   constructor(
     private readonly progress: IProgressRepository,
     private readonly variants: VariantRegistry,
+    private readonly levels: ILevelDefinitionRepository,
   ) {}
 
   async execute(command: PushProgress): Promise<Result<void, AppError>> {
-    const invalid = this.validate(command.progress);
+    const invalid = await this.validate(command.progress);
     if (invalid) return Result.err(invalid);
 
     for (const pushed of command.progress) {
@@ -32,7 +35,7 @@ export class PushProgressUseCase implements ICommandService<PushProgress> {
     return Result.ok(undefined);
   }
 
-  private validate(list: readonly PlayerProgress[]): AppError | undefined {
+  private async validate(list: readonly PlayerProgress[]): Promise<AppError | undefined> {
     const unknown = list.find((entry) => !this.variants.byId(entry.gameId).isPresent());
     if (unknown) {
       return new AppError(ErrorCodes.unknownGame, `Unknown game '${unknown.gameId.value}'`);
@@ -44,6 +47,24 @@ export class PushProgressUseCase implements ICommandService<PushProgress> {
       }
       seen.add(gameId.value);
     }
+    for (const entry of list) {
+      const stray = await this.firstUnknownLevel(entry);
+      if (stray !== undefined) {
+        return new AppError(
+          ErrorCodes.validationFailed,
+          `Level '${stray}' is not a level of game '${entry.gameId.value}'`,
+        );
+      }
+    }
     return undefined;
+  }
+
+  /** The first pushed level id that is not a stored level of the entry's game, if any. */
+  private async firstUnknownLevel(entry: PlayerProgress): Promise<string | undefined> {
+    if (entry.levels.size === 0) return undefined;
+    const known = new Set(
+      (await this.levels.findByGame(entry.gameId)).map((level) => level.levelId.value),
+    );
+    return [...entry.levels.keys()].find((levelId) => !known.has(levelId));
   }
 }

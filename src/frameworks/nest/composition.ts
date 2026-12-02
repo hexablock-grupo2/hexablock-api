@@ -160,7 +160,10 @@ export async function buildComposition(
     ),
     pushProgress: observed(
       'PushProgress',
-      new AuthenticationCommandDecorator(new PushProgressUseCase(progress, registry), tokens),
+      new AuthenticationCommandDecorator(
+        new PushProgressUseCase(progress, registry, levels),
+        tokens,
+      ),
     ),
     getLeaderboard: observed(
       'GetLeaderboard',

@@ -88,6 +88,11 @@ export class LevelDefinitionMother {
     });
   }
 
+  /** A level of any game, for tests that only care about its ids; the section is empty. */
+  static ofGame(gameId: string, overrides: LevelDefinitionOverrides = {}): LevelDefinition {
+    return LevelDefinitionMother.build(gameId, `${gameId}-01`, { section: {}, ...overrides });
+  }
+
   /** A Sort level with a board radius other than 2 (L65). */
   static sortWithRadius(radius: number): LevelDefinition {
     return LevelDefinitionMother.validSort({

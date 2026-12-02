@@ -1,4 +1,4 @@
-import { ValidationPipe, ValidationPipeOptions } from '@nestjs/common';
+import { PipeTransform, ValidationPipe, ValidationPipeOptions } from '@nestjs/common';
 import { ValidationError } from 'class-validator';
 import { AppError } from '../../application/errors/app-error';
 import { ErrorCodes } from '../../application/errors/error-codes';
@@ -26,6 +26,18 @@ export function validationExceptionFactory(errors: unknown): AppErrorException {
   const details = Array.isArray(errors) ? errors.flatMap((error) => flatten(error, '')) : [];
   const message = typeof errors === 'string' ? errors : 'Request validation failed';
   return new AppErrorException(new AppError(ErrorCodes.validationFailed, message, details));
+}
+
+/** Refuses an array body longer than `max` before its items are validated. */
+export class MaxItemsPipe implements PipeTransform<unknown, unknown> {
+  constructor(private readonly max: number) {}
+
+  transform(value: unknown): unknown {
+    if (Array.isArray(value) && value.length > this.max) {
+      throw validationExceptionFactory(`The body may hold at most ${this.max} entries`);
+    }
+    return value;
+  }
 }
 
 function flatten(error: ValidationError, parent: string): ValidationDetail[] {

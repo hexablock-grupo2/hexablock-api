@@ -1,6 +1,24 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsString, Max, Min, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsString,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+/** Most level records one progress entry may carry. */
+export const MAX_LEVELS_PER_ENTRY = 100;
+
+/**
+ * Most entries one `PUT /progress` may carry. A game may appear only once, so four are enough
+ * today; the margin lets new variants ship without changing this bound.
+ */
+export const MAX_PROGRESS_ENTRIES = 16;
 
 export class LevelProgressDto {
   @ApiProperty({ example: 'hexa-fit-01' })
@@ -33,7 +51,13 @@ export class ProgressDto {
   @Min(0)
   bestScore!: number;
 
-  @ApiProperty({ type: [LevelProgressDto] })
+  @ApiProperty({
+    type: [LevelProgressDto],
+    maxItems: MAX_LEVELS_PER_ENTRY,
+    description: 'Only stored levels of this game; empty for games without levels.',
+  })
+  @IsArray()
+  @ArrayMaxSize(MAX_LEVELS_PER_ENTRY)
   @ValidateNested({ each: true })
   @Type(() => LevelProgressDto)
   levels!: LevelProgressDto[];
