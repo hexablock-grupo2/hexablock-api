@@ -22,3 +22,7 @@ CLAUDE.local.md
 
 # Node tooling (only used by commitlint in CI)
 node_modules/
+
+# Node build output
+dist/
+coverage/
