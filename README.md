@@ -226,6 +226,16 @@ No secret is committed. Outside production a missing JWT secret is replaced by a
 
 How the schema is created: in development and tests `DB_SYNCHRONIZE=true` builds the tables from the entities. In production (`DB_SYNCHRONIZE=false`) every pending migration in [`src/frameworks/orm/migrations/`](src/frameworks/orm/migrations) runs at startup, so an empty database needs no manual step. A change to an entity needs a new migration class, registered in [`data-source-options.ts`](src/frameworks/orm/data-source-options.ts).
 
+Never run schema sync (`DB_SYNCHRONIZE=true`) against the production database. A database first created with sync has no `migrations` table, so the initial migration would try to create existing tables. Adopt it once before switching sync off (PostgreSQL; the columns are the ones TypeORM creates):
+
+```sql
+CREATE TABLE IF NOT EXISTS "migrations" (
+  "id" SERIAL PRIMARY KEY, "timestamp" bigint NOT NULL, "name" varchar NOT NULL
+);
+INSERT INTO "migrations" ("timestamp", "name")
+VALUES (1796169600000, 'InitialSchema1796169600000');
+```
+
 ## Getting Started
 
 ### Prerequisites
@@ -280,6 +290,8 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `form
 - A new score or level can take up to `CACHE_TTL_SECONDS` (30 s) to show on the board or level list.
 - Reading a board loads every stored result of that game. Fine at this scale, and boards are cached for 30 s.
 - No rate limiting on login, register or submit.
+- Every `GET` answer carries a strong `ETag`, also on protected routes. Harmless: shared caches do not store responses to requests with an `Authorization` header.
+- The username `admin` is not reserved. If a player takes it before `ADMIN_EMAIL` is configured, the start stops with a clear message: rename or remove that player, or configure the admin first.
 - A demoted admin keeps admin rights until the access token expires (15 min by default).
 - Two progress pushes at the same time are not atomic; one may overwrite the other. The next push fixes it, because the merge keeps the best of both and is idempotent.
 - The Fit and Sort level section fields (D10) and the overall board metric for Fit and Sort (D14) are provisional until the client team confirms them.
