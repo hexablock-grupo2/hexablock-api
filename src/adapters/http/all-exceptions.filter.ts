@@ -20,8 +20,9 @@ interface RouteRequest {
 /**
  * Answers every error in the `{ error: { code, message, details } }` format: use case errors,
  * validation errors, framework errors (bad JSON, unknown route) and anything unexpected. An
- * unexpected error never shows its message or stack to the client. Each `internal` answer is
+ * unexpected error never shows its message or stack to the client. Each unexpected exception is
  * logged with the method, the route and the error class; the stack only when `logStacks` is on.
+ * An `internal` `AppErrorException` is not logged again: its use case decorator logged it.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -33,7 +34,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const error = toAppError(exception);
-    if (error.code === ErrorCodes.internal) this.logInternal(exception, http.getRequest());
+    // An AppErrorException was already logged with its real class by the error-handling decorator.
+    if (error.code === ErrorCodes.internal && !(exception instanceof AppErrorException)) {
+      this.logInternal(exception, http.getRequest());
+    }
     http
       .getResponse<JsonResponse>()
       .status(AppErrorHttpMapper.statusOf(error.code))

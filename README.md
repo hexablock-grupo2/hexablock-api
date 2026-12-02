@@ -189,7 +189,7 @@ Authentication sits outside the cache, so an unauthenticated call never reads it
 
 ### Error responses
 
-Every error, whatever its source, has one shape: `{ "error": { "code", "message", "details" } }`. Codes are kebab-case and one place maps them to a status: [`AppErrorHttpMapper`](src/adapters/http/mappers/app-error-http-mapper.ts). The [exception filter](src/adapters/http/all-exceptions.filter.ts) also turns framework errors (bad JSON, unknown route) into this shape and never exposes the message or stack of an unexpected error. Every `500` is logged with the method, the route and the error class; the stack is logged only outside production.
+Every error, whatever its source, has one shape: `{ "error": { "code", "message", "details" } }`. Codes are kebab-case and one place maps them to a status: [`AppErrorHttpMapper`](src/adapters/http/mappers/app-error-http-mapper.ts). The [exception filter](src/adapters/http/all-exceptions.filter.ts) also turns framework errors (bad JSON, unknown route) into this shape and never exposes the message or stack of an unexpected error. Every `500` is logged once: by the error-handling decorator (use case name and error class) when a use case threw, otherwise by the filter (method, route and error class; the stack only outside production).
 
 | Status | Codes |
 | --- | --- |
