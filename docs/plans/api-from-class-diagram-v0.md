@@ -858,3 +858,24 @@ Next steps:
 - **Rev 4:** the issues tables were merged into one, with fix indicators (copied / proposed / needs a decision), and the document was cleaned of duplicates. Added section 13 (Testing), which applies the professor's testing classes, plus D15 (coverage gate) and D16 (Pact).
 - **Rev 6:** implementation baseline. Recommended answers adopted provisionally (D10 = the section 10 proposal, D14 = A). The owner decided D16 = B: no Pact, U14 is dropped, and `docs/API_CONTRACT.md` (U13) plus a complete Swagger document (U12) serve as the contract. Section 12 rewritten in the orchestrate format (acceptance criteria, owned files, waves, shared contract), with a new U15 for the diagrams and `IRankingPolicy` for D14. Fixed: ADR scope D1–D18, `RefreshTokensUseCase` in sections 3 and 13.2, "no levels-refresh endpoint" wording, and the single-package choice in section 9.
 - **Rev 5:** recommendations re-judged for long-term rework avoidance. Changed: D3 from "drop `refreshToken`" to "add `POST /auth/refresh`" (the client contract already has it), D6 from "best per user only" to "store every result, rank by each user's best" (rankings can be recomputed with no migration), and D16 from "skip Pact" to "Pact, if the app team can afford it" (new U14). Added D17 (a Lines game-over is sent as `defeat`) and D18 (Sort defeats are rejected), which had been my own interpretation.
+- **Rev 7:** implementation done (U0–U13, U15; U14 dropped). Added section 16 with the QC audit outcome, the owner's audit decisions (Q1–Q3), accepted findings and the audit test IDs.
+
+## 16. Implementation and audit outcome
+
+**Tooling change during U12.** Nest 12 is ESM-only and Jest on Node 22 cannot `require` ESM. Jest now runs two projects: CJS for most specs, and ESM for `test/integration/http/**` and `test/integration/e2e/**/*.e2e-spec.ts`. Each project collects coverage only for its own files, so the D15 gate is unchanged. `tsconfig.build.json` sets `rootDir` (TypeScript 6). One test file: `npm test -- <path>`.
+
+**QC audit** (fresh `quality-control` on opus): 0 blockers, 3 majors, 10 minors, plus a diagram audit and two re-audits. Nothing blocks closing.
+
+Owner decisions (Telegram):
+
+| Q | Finding | Decision |
+| --- | --- | --- |
+| Q1 | F3: pushed progress level ids were not checked | A: `PushProgressUseCase` depends on `ILevelDefinitionRepository`; every pushed `levelId` must be a level of that game (endless games accept only empty `levels`). |
+| Q2 | K2: no migrations; a fresh production database had no tables | A: one initial TypeORM migration in `src/frameworks/orm/migrations/`, run at startup when schema sync is off. |
+| Q3 | K1: two simultaneous sign-ups with one email answer 500 | A: keep it documented in README "Known limitations". |
+
+Fixed by the orchestrator's decision: F1 (no committed JWT fallback secrets; production requires strong, distinct secrets and `DATABASE_URL`), F2 (a level id of another game is refused), F3 (array checks and caps: 16 entries, 100 levels each), F4 (the parsed section is stored), F5 (32-bit bounds on scores, `order`, `schemaVersion`), F7 (clear admin-seed errors), F8 (one server-side log of the error class per 500), K4 (contract lists every check that runs before the token), K7 (password limit in bytes).
+
+Accepted, listed in README "Known limitations": board reads load every stored result of a game; no rate limiting on login, register or submit; a demoted admin keeps rights until the access token expires; concurrent progress pushes are not atomic; refresh tokens are not revoked (D3); strong ETag on every GET; 30 s server cache; the username `admin` is not reserved; K1 above.
+
+Audit test IDs (added by the fix passes, not in 12.4): `api-from-class-diagram-v0/AUDIT/` F1, F2, F3, F3-http, F4, F5, F5-level, F7, F8, F8-dup, K2, K7.
