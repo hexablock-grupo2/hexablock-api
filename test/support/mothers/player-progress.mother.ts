@@ -49,6 +49,17 @@ export class PlayerProgressMother {
     });
   }
 
+  /** Progress of `gameId` with each of these levels completed. */
+  static withLevels(gameId: string, ...levelIds: string[]): PlayerProgress {
+    return PlayerProgressMother.build({
+      gameId,
+      bestScore: 50,
+      levels: Object.fromEntries(
+        levelIds.map((levelId) => [levelId, LevelProgressMother.completed()]),
+      ),
+    });
+  }
+
   private static build(overrides: PlayerProgressOverrides): PlayerProgress {
     const { gameId = 'hexa-lines', bestScore = 0, levels = {} } = overrides;
     const start = PlayerProgress.empty(GameId.create(gameId).getOrThrow()).withBestScore(

@@ -91,6 +91,34 @@ describe('progress and leaderboard routes', () => {
     },
   );
 
+  // api-from-class-diagram-v0/AUDIT/F3-http
+  it.each([
+    ['levels sent as a single object', RequestMother.progressWithLevelsAsObject('hexa-fit')],
+    ['17 entries', RequestMother.progressWithEntries(17)],
+    [
+      'a level id the game does not have',
+      RequestMother.progress('hexa-fit', {
+        levels: [{ levelId: 'hexa-fit-99', completed: true, best: 1, stars: 0 }],
+      }),
+    ],
+    [
+      'a level of another game',
+      RequestMother.progress('hexa-fit', {
+        levels: [{ levelId: 'hexa-sort-01', completed: true, best: 1, stars: 0 }],
+      }),
+    ],
+  ])('should_answer_400_validation_failed_when_pushing_progress_with_%s', async (_name, body) => {
+    // Arrange
+    const request = api.http.put('/progress').set(...bearer);
+
+    // Act
+    const response = await request.send(body);
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('validation-failed');
+  });
+
   // api-from-class-diagram-v0/U12/T14
   it('should_answer_400_and_store_nothing_when_the_body_game_differs_from_the_path', async () => {
     // Arrange

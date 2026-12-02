@@ -63,17 +63,19 @@ describe('player journey over HTTP', () => {
       const player = ApiTestClient.bearer((await api.registerAndLogin()).accessToken);
       const first = RequestMother.progress(gameId, {
         bestScore: 100,
-        levels: [
-          { levelId: `${gameId}-01`, completed: false, best: 50, stars: 1 },
-          { levelId: `${gameId}-02`, completed: true, best: 80, stars: 3 },
-        ],
+        levels: RequestMother.levels(
+          gameId,
+          { completed: false, best: 50, stars: 1 },
+          { completed: true, best: 80, stars: 3 },
+        ),
       });
       const second = RequestMother.progress(gameId, {
         bestScore: 90,
-        levels: [
-          { levelId: `${gameId}-01`, completed: true, best: 70, stars: 0 },
-          { levelId: `${gameId}-02`, completed: false, best: 60, stars: 2 },
-        ],
+        levels: RequestMother.levels(
+          gameId,
+          { completed: true, best: 70, stars: 0 },
+          { completed: false, best: 60, stars: 2 },
+        ),
       });
 
       // Act
@@ -93,10 +95,13 @@ describe('player journey over HTTP', () => {
       expect(pulled.body).toHaveLength(1);
       expect(pulled.body[0].gameId).toBe(gameId);
       expect(pulled.body[0].bestScore).toBe(100);
-      expect(byLevelId(pulled.body[0].levels)).toEqual([
-        { levelId: `${gameId}-01`, completed: true, best: 70, stars: 1 },
-        { levelId: `${gameId}-02`, completed: true, best: 80, stars: 3 },
-      ]);
+      expect(byLevelId(pulled.body[0].levels)).toEqual(
+        RequestMother.levels(
+          gameId,
+          { completed: true, best: 70, stars: 1 },
+          { completed: true, best: 80, stars: 3 },
+        ),
+      );
     },
   );
 
