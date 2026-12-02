@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HexaBlock Suite · API diagrams</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#d9dde4; --accent:#3b5bdb; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  body { display:flex; flex-direction:column; height:100dvh; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; font-weight:600; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; }
+  button { border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:6px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+  nav button[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .tools { display:flex; gap:4px; align-items:center; margin-left:auto; flex-wrap:wrap; }
+  .tools span { color:var(--muted); min-width:48px; text-align:right; font-variant-numeric:tabular-nums; }
+  #search { border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; width:220px; }
+  #stage { flex:1; position:relative; overflow:hidden; cursor:grab; background:#eef0f3; touch-action:none; -webkit-user-select:none; user-select:none; }
+  #stage.dragging { cursor:grabbing; }
+  #canvas { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #canvas > svg { display:block; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  #info { position:absolute; right:12px; bottom:12px; max-width:420px; background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; box-shadow:0 2px 8px rgba(0,0,0,.12); display:none; }
+  #info b { font-family: Menlo, Consolas, monospace; }
+  #info .close { float:right; margin:-4px -4px 4px 8px; padding:2px 10px; font-size:16px; line-height:1.2; }
+  #info ul { margin:6px 0 0; padding-left:18px; max-height:260px; overflow:auto; }
+  #info li { font-family: Menlo, Consolas, monospace; font-size:12px; }
+  /* focus mode for the class diagram */
+  svg.focus .node, svg.focus .edge { opacity:.10; transition:opacity .15s; }
+  svg.focus .node.on, svg.focus .edge.on { opacity:1; }
+  svg.focus .edge.on path { stroke-width:2.4; }
+  svg.focus .node.sel rect.box { stroke:#e8590c; stroke-width:3; }
+  svg .node { cursor:pointer; }
+  footer { padding:6px 16px; font-size:12px; color:var(--muted); background:var(--panel); border-top:1px solid var(--line); }
+  footer .mob { display:none; }
+  /* ---------- phones ---------- */
+  @media (max-width: 760px) {
+    header { padding:6px 8px; gap:6px; }
+    header h1 { font-size:13px; width:100%; }
+    nav { width:100%; overflow-x:auto; flex-wrap:nowrap; -webkit-overflow-scrolling:touch; }
+    nav button { white-space:nowrap; padding:6px 10px; font-size:13px; }
+    .tools { margin-left:0; width:100%; flex-wrap:nowrap; }
+    #search { flex:1; width:auto; min-width:0; font-size:16px; } /* 16px: iOS does not auto-zoom */
+    .tools button { padding:6px 10px; }
+    #actual, #zoomLabel { display:none; }
+    #info { left:8px; right:8px; bottom:8px; max-width:none; max-height:45%; overflow:auto; }
+    #info ul { max-height:none; }
+    footer { padding:5px 8px; font-size:11px; }
+    footer .desk { display:none; } footer .mob { display:inline; }
+  }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; font-size:11px; background:#fafbfc; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HexaBlock Suite · API diagrams</h1>
+  <nav role="tablist" id="tabs"></nav>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Find a class (e.g. VariantRegistry)" list="names" autocomplete="off">
+    <datalist id="names"></datalist>
+    <button id="zoomOut" title="Zoom out (-)">−</button>
+    <span id="zoomLabel">100%</span>
+    <button id="zoomIn" title="Zoom in (+)">+</button>
+    <button id="fit" title="Fit to the window (0)">Fit</button>
+    <button id="width" title="Fit to the width (W)">Width</button>
+    <button id="actual" title="Actual size (1)">100%</button>
+  </div>
+</header>
+<div id="stage"><div id="canvas"></div><div id="info"></div></div>
+<footer>
+  <span class="mob"><b>Tap a class</b> to highlight its relations (tap the background to clear) · pinch to zoom · drag with one finger to move.</span>
+  <span class="desk"><b>Click a class</b>: highlights only its relations and the connected classes (click the background or <kbd>Esc</kbd> to clear) ·
+  wheel or pinch: zoom · drag: move · <kbd>0</kbd> fit · <kbd>W</kbd> width · <kbd>1</kbd> 100% · <kbd>←</kbd><kbd>→</kbd> diagram.
+  Source: <code>src/</code>. Rebuild: <code>npm run build --prefix docs/diagrams/tools</code></span>
+</footer>
+<script>
+(() => {
+  // Embedded SVG sources. Rebuild with: node build.mjs
+  const DIAGRAMS = /*__SVGS__*/[];
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('canvas');
+  const label = document.getElementById('zoomLabel');
+  const info = document.getElementById('info');
+  const search = document.getElementById('search');
+  const names = document.getElementById('names');
+  const nav = document.getElementById('tabs');
+  let scale = 1, x = 0, y = 0, current = 0, svg = null, W = 1, H = 1;
+
+  const tabs = DIAGRAMS.map((d, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('role', 'tab'); b.textContent = d.label; b.title = d.title;
+    b.addEventListener('click', () => show(i));
+    nav.appendChild(b); return b;
+  });
+
+  const apply = () => {
+    canvas.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    label.textContent = Math.round(scale * 100) + '%';
+  };
+  const zoomAt = (f, cx, cy) => {
+    const next = Math.min(6, Math.max(0.03, scale * f));
+    x = cx - (cx - x) * (next / scale); y = cy - (cy - y) * (next / scale);
+    scale = next; apply();
+  };
+  const fit = () => {
+    const pad = 20;
+    scale = Math.min((stage.clientWidth - 2 * pad) / W, (stage.clientHeight - 2 * pad) / H, 1);
+    x = (stage.clientWidth - W * scale) / 2; y = Math.max(pad, (stage.clientHeight - H * scale) / 2); apply();
+  };
+  const fitWidth = () => { scale = Math.min((stage.clientWidth - 40) / W, 1); x = (stage.clientWidth - W * scale) / 2; y = 20; apply(); };
+  const actual = () => { scale = 1; x = 20; y = 20; apply(); };
+
+  function size(el) {
+    const vb = (el.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    const w = parseFloat(el.getAttribute('width')) || vb[2] || 1000;
+    const h = parseFloat(el.getAttribute('height')) || vb[3] || 800;
+    el.setAttribute('width', w); el.setAttribute('height', h);
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+    return [w, h];
+  }
+
+  function show(i) {
+    current = (i + DIAGRAMS.length) % DIAGRAMS.length;
+    tabs.forEach((t, k) => t.setAttribute('aria-selected', String(k === current)));
+    canvas.innerHTML = DIAGRAMS[current].svg;
+    svg = canvas.querySelector('svg');
+    [W, H] = size(svg);
+    clearFocus();
+    const nodes = [...svg.querySelectorAll('.node[data-id]')];
+    names.innerHTML = nodes.map((n) => `<option value="${n.querySelector('title')?.textContent || n.dataset.id}">`).join('');
+    search.disabled = nodes.length === 0;
+    search.placeholder = nodes.length ? 'Find a class (e.g. VariantRegistry)' : 'Search works on the class diagram only';
+    try { history.replaceState(null, '', '#' + current); } catch { /* sandboxed frame */ }
+    DIAGRAMS[current].tall ? fitWidth() : fit();
+  }
+
+  // ---------------- focus on one class: its edges and neighbours
+  function clearFocus() {
+    if (!svg) return;
+    svg.classList.remove('focus');
+    svg.querySelectorAll('.on, .sel').forEach((e) => e.classList.remove('on', 'sel'));
+    info.style.display = 'none';
+  }
+  function focus(id, center) {
+    clearFocus();
+    const node = svg.querySelector(`.node[data-id="${CSS.escape(id)}"]`);
+    if (!node) return;
+    svg.classList.add('focus');
+    node.classList.add('on', 'sel');
+    const out = [], inc = [];
+    svg.querySelectorAll('.edge').forEach((e) => {
+      const s = e.dataset.s, t = e.dataset.t;
+      if (s !== id && t !== id) return;
+      e.classList.add('on');
+      const other = s === id ? t : s;
+      svg.querySelector(`.node[data-id="${CSS.escape(other)}"]`)?.classList.add('on');
+      const nm = svg.querySelector(`.node[data-id="${CSS.escape(other)}"] title`)?.textContent || other;
+      (s === id ? out : inc).push(`${nm} (${e.dataset.k})`);
+    });
+    const title = node.querySelector('title')?.textContent || id;
+    info.innerHTML = `<button class="close" aria-label="Close">×</button><b>${esc(title)}</b>` +
+      (out.length ? `<div>Depends on / implements:</div><ul>${out.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '') +
+      (inc.length ? `<div>Used or implemented by:</div><ul>${inc.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+    info.style.display = 'block';
+    info.querySelector('.close').onclick = clearFocus;
+    if (center) {
+      const b = node.getBBox(); const m = node.transform.baseVal.consolidate()?.matrix;
+      const cx = (m ? m.e : 0) + b.x + b.width / 2, cy = (m ? m.f : 0) + b.y + b.height / 2;
+      scale = Math.max(scale, 0.6);
+      x = stage.clientWidth / 2 - cx * scale; y = stage.clientHeight / 2 - cy * scale; apply();
+    }
+  }
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const onSearch = () => {
+    if (!svg) return;
+    const q = search.value.trim().toLowerCase();
+    const node = [...svg.querySelectorAll('.node[data-id]')].find((n) =>
+      (n.querySelector('title')?.textContent || '').toLowerCase().startsWith(q) || n.dataset.id.toLowerCase() === q);
+    if (node) { focus(node.dataset.id, true); search.blur(); }
+  };
+  search.addEventListener('change', onSearch);
+  search.addEventListener('search', onSearch);
+
+  // ---------------- pan, zoom, click
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault(); const r = stage.getBoundingClientRect();
+    zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  // One pointer (mouse or finger): pan, or tap/click to focus a class.
+  // Two fingers: pinch to zoom around their midpoint (and pan with it).
+  const pts = new Map();
+  let drag = null, moved = false, pinch = null, tapTarget = null;
+  const rel = (p) => { const r = stage.getBoundingClientRect(); return { x: p.x - r.left, y: p.y - r.top }; };
+  const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), m: rel({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) }; };
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#info')) return;
+    try { stage.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { drag = { px: e.clientX, py: e.clientY, x, y }; moved = false; tapTarget = e.target; }
+    else if (pts.size === 2) { const t = two(); pinch = { d: t.d || 1, m: t.m, scale, x, y }; drag = null; moved = true; }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const t = two();
+      const next = Math.min(6, Math.max(0.03, pinch.scale * (t.d / pinch.d)));
+      x = t.m.x - (pinch.m.x - pinch.x) * (next / pinch.scale);
+      y = t.m.y - (pinch.m.y - pinch.y) * (next / pinch.scale);
+      scale = next; apply(); return;
+    }
+    if (!drag) return;
+    const dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    moved = true; stage.classList.add('dragging');
+    x = drag.x + dx; y = drag.y + dy; apply();
+  });
+  const end = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size === 1) { // pinch finished with one finger still down: keep panning from here
+      const [p] = [...pts.values()]; pinch = null; drag = { px: p.x, py: p.y, x, y }; return;
+    }
+    if (pts.size > 0) return;
+    const wasMove = moved; drag = null; pinch = null; moved = false; stage.classList.remove('dragging');
+    if (wasMove || e.type === 'pointercancel' || !tapTarget || tapTarget.closest('#info')) return;
+    const n = tapTarget.closest('.node[data-id]');
+    if (n) focus(n.dataset.id, false); else clearFocus();
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  document.getElementById('zoomIn').onclick = () => zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
+  document.getElementById('zoomOut').onclick = () => zoomAt(0.8, stage.clientWidth / 2, stage.clientHeight / 2);
+  document.getElementById('fit').onclick = fit;
+  document.getElementById('width').onclick = fitWidth;
+  document.getElementById('actual').onclick = actual;
+  window.addEventListener('keydown', (e) => {
+    if (e.target === search) return;
+    const c = [stage.clientWidth / 2, stage.clientHeight / 2];
+    if (e.key === '0') fit(); else if (e.key === '1') actual(); else if (e.key === 'w' || e.key === 'W') fitWidth();
+    else if (e.key === '+' || e.key === '=') zoomAt(1.25, ...c); else if (e.key === '-') zoomAt(0.8, ...c);
+    else if (e.key === 'ArrowRight') show(current + 1); else if (e.key === 'ArrowLeft') show(current - 1);
+    else if (e.key === 'Escape') clearFocus();
+  });
+  window.addEventListener('resize', () => (DIAGRAMS[current].tall ? fitWidth() : fit()));
+  show(Number(location.hash.slice(1)) || 0);
+})();
+</script>
+</body>
+</html>

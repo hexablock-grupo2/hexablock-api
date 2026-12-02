@@ -1,0 +1,674 @@
+@startuml class-diagram
+' GENERATED from docs/diagrams/src/class-model.mjs by docs/diagrams/tools/build.mjs.
+' To change the diagram, edit the model and rebuild; changes made here are overwritten.
+' The official picture is docs/diagrams/img/class-diagram.svg (ELK layout); this file is a PlantUML copy of the same model.
+set separator none
+skinparam classAttributeIconSize 0
+hide empty members
+title HexaBlock Suite (backend REST API) · Class diagram
+package "Layer 4 · Frameworks & Drivers / Composition root · src/frameworks/nest/composition.ts (the only place that knows every concrete class)" #D5DAE1 {
+  class "CompositionRoot" as CompositionRoot <<composition root>> {
+    - builds the 9 use cases (RegisterUser ... PutLevel), each wrapped in its decorator chain
+    - wraps with: error handling, logging, metrics, authentication, caching
+    + buildComposition(config: AppConfig, overrides: Overrides): Promise<Composition>
+  }
+  interface "UseCases" as UseCases {
+    + register: ICommandService<RegisterUser>
+    + login: ICommandService<Login, AuthTokens>
+    + refresh: ICommandService<RefreshTokens, AuthTokens>
+    + pullProgress: IQueryService<WithToken<PullProgress>, PlayerProgress[]>
+    + pushProgress: ICommandService<WithToken<PushProgress>>
+    + getLeaderboard: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>
+    + submitResult: ICommandService<WithToken<SubmitResult>>
+    + getLevels: IQueryService<GetLevels, LevelDefinition[]>
+    + putLevel: ICommandService<WithToken<PutLevel>, 'created' | 'updated'>
+  }
+}
+package "Layer 4 · Frameworks & Drivers / Nest bootstrap, configuration and ORM setup" #D5DAE1 {
+  class "AppModule" as AppModule {
+    + register(composition: Composition): DynamicModule
+  }
+  class "createApp" as CreateApp {
+    + createApp(config: AppConfig, overrides: Overrides): Promise<INestApplication>
+  }
+  interface "AppConfig" as AppConfig {
+    + port: number
+    + databaseUrl: string
+    + jwtAccessSecret: string
+    + cacheTtlSeconds: number
+    + loadConfig(env: Env): AppConfig
+  }
+  class "DataSourceOptions" as DataSourceOptions {
+    + buildDataSourceOptions(config: OrmConfig): DataSourceOptions
+  }
+  class "SeedLevels" as SeedLevels {
+    + seedStartupData(composition: Composition, config: AppConfig): Promise<void>
+  }
+}
+package "Layer 3 · Interface Adapters / HTTP · @nestjs/* and class-validator live only here" #C4DAF5 {
+  class "AuthController" as AuthController {
+    - registerUser: ICommandService<RegisterUser>
+    - loginUser: ICommandService<Login, AuthTokens>
+    - refreshTokens: ICommandService<RefreshTokens, AuthTokens>
+    + register(body): Promise<void>
+    + login(body): Promise<AuthTokensDto>
+    + refresh(body): Promise<AuthTokensDto>
+  }
+  class "ProgressController" as ProgressController {
+    - pull: IQueryService<WithToken<PullProgress>, PlayerProgress[]>
+    - push: ICommandService<WithToken<PushProgress>>
+    + get(auth): Promise<ProgressDto[]>
+    + put(auth, body): Promise<void>
+  }
+  class "LeaderboardController" as LeaderboardController {
+    - getBoard: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>
+    - submit: ICommandService<WithToken<SubmitResult>>
+    + get(auth, gameId, query): Promise<LeaderboardEntryDto[]>
+    + submit(auth, gameId, body): Promise<void>
+  }
+  class "LevelsController" as LevelsController {
+    - getLevels: IQueryService<GetLevels, LevelDefinition[]>
+    - putLevel: ICommandService<WithToken<PutLevel>, PutOutcome>
+    + get(gameId): Promise<LevelDto[]>
+    + put(auth, gameId, levelId, body): Promise<LevelDto>
+  }
+}
+package "Layer 3 · Interface Adapters / HTTP · DTOs, mappers and error mapping" #C4DAF5 {
+  class "HttpDtos" as HttpDtos {
+    + RegisterRequestDto, LoginRequestDto, AuthTokensDto
+    + ProgressDto, LevelProgressDto, LevelDto
+    + SubmitResultRequestDto, LeaderboardEntryDto
+    + ErrorDto (validated with class-validator)
+  }
+  class "HttpMappers" as HttpMappers {
+    + toPlayerProgress(dto: ProgressDto): PlayerProgress
+    + toProgressDto(progress: PlayerProgress): ProgressDto
+    + toGameResult(dto): GameResult
+    + toLevelDto(level: LevelDefinition): LevelDto
+  }
+  class "AllExceptionsFilter" as AllExceptionsFilter {
+    + catch(exception: unknown, host: ArgumentsHost): void
+  }
+  class "AppErrorHttpMapper" as AppErrorHttpMapper {
+    + statusOf(code: ErrorCode): number
+    + toEnvelope(error: AppError): ErrorEnvelope
+  }
+}
+package "Layer 3 · Interface Adapters / Decorators (AOP over the generic use-case ports, no library) · 1 of 2" #C4DAF5 {
+  class "ErrorHandlingDecorator<TIn, TOut>" as ErrorHandlingDecorator {
+    - inner: ICommandService<TIn, TOut>
+    - logger: ILogger
+    + execute(input: TIn): Promise<Result<TOut, AppError>>
+  }
+  class "LoggingDecorator<TIn, TOut>" as LoggingDecorator {
+    - inner: ICommandService<TIn, TOut>
+    - logger: ILogger
+    - clock: IClock
+    + execute(input: TIn): Promise<Result<TOut, AppError>>
+  }
+  class "MetricsDecorator<TIn, TOut>" as MetricsDecorator {
+    - inner: ICommandService<TIn, TOut>
+    - recorder: IMetricsRecorder
+    - clock: IClock
+    + execute(input: TIn): Promise<Result<TOut, AppError>>
+  }
+}
+package "Layer 3 · Interface Adapters / Decorators · 2 of 2" #C4DAF5 {
+  class "AuthenticationCommandDecorator<TCommand extends { userId }, TResult = void>" as AuthenticationCommandDecorator {
+    - inner: ICommandService<TCommand, TResult>
+    - tokens: ITokenService
+    - requiredRole: Optional<Role>
+    + execute(input: WithToken<TCommand>): Promise<Result<TResult, AppError>>
+  }
+  class "AuthenticationQueryDecorator<TQuery extends { userId }, TResult>" as AuthenticationQueryDecorator {
+    - inner: IQueryService<TQuery, TResult>
+    - tokens: ITokenService
+    - requiredRole: Optional<Role>
+    + execute(input: WithToken<TQuery>): Promise<Result<TResult, AppError>>
+  }
+  class "CachingQueryDecorator<TQuery extends CacheKeyed, TResult>" as CachingQueryDecorator {
+    - inner: IQueryService<TQuery, TResult>
+    - clock: IClock
+    - ttlMs: number
+    + execute(query: TQuery): Promise<Result<TResult, AppError>>
+  }
+}
+package "Layer 3 · Interface Adapters / Persistence · typeorm lives only here" #C4DAF5 {
+  class "TypeOrmUserRepository" as TypeOrmUserRepository {
+    - repo: Repository<UserEntity>
+  }
+  class "TypeOrmProgressRepository" as TypeOrmProgressRepository {
+    - repo: Repository<ProgressEntity>
+  }
+  class "TypeOrmLeaderboardRepository" as TypeOrmLeaderboardRepository {
+    - repo: Repository<LeaderboardScoreEntity>
+  }
+  class "TypeOrmLevelDefinitionRepository" as TypeOrmLevelDefinitionRepository {
+    - repo: Repository<LevelDefinitionEntity>
+  }
+  class "OrmEntities" as OrmEntities {
+    + UserEntity
+    + ProgressEntity
+    + LeaderboardScoreEntity
+    + LevelDefinitionEntity
+  }
+}
+package "Layer 3 · Interface Adapters / Security adapters · jsonwebtoken and bcryptjs live only here" #C4DAF5 {
+  class "JwtTokenService" as JwtTokenService {
+    - config: JwtTokenConfig
+    - clock: IClock
+    + issue(claims: TokenClaims): Promise<AuthTokens>
+    + verifyAccess(token: string): Promise<Result<TokenClaims, TokenRejected>>
+    + verifyRefresh(token: string): Promise<Result<TokenClaims, TokenRejected>>
+  }
+  class "BcryptPasswordHasher" as BcryptPasswordHasher {
+    - cost: number
+    + hash(plain: string): Promise<PasswordHash>
+    + verify(plain: string, hash: PasswordHash): Promise<boolean>
+  }
+}
+package "Layer 3 · Interface Adapters / System adapters (no library)" #C4DAF5 {
+  class "SystemClock" as SystemClock {
+    + now(): Date
+  }
+  class "ConsoleLogger" as ConsoleLogger {
+    + info(message: string, context?): void
+    + warn(message: string, context?): void
+    + error(message: string, context?): void
+  }
+  class "LoggerMetricsRecorder" as LoggerMetricsRecorder {
+    - logger: ILogger
+    + record(name: string, durationMs: number, outcome: string): void
+  }
+  class "UuidIdGenerator" as UuidIdGenerator {
+    + next(): string
+  }
+}
+package "Layer 2 · Use Cases (Application) / Driving ports and application error" #D9C9EF {
+  class "ICommandService<TCommand, TResult = void>" as ICommandService <<port>> {
+    + execute(command: TCommand): Promise<Result<TResult, AppError>>
+  }
+  class "IQueryService<TQuery, TResult>" as IQueryService <<port>> {
+    + execute(query: TQuery): Promise<Result<TResult, AppError>>
+  }
+  interface "CacheKeyed" as CacheKeyed {
+    + cacheKey(): string
+  }
+  interface "WithToken<M>" as WithToken {
+    + token: string
+    + message: Omit<M, "userId">
+  }
+  class "AppError" as AppError <<value object>> {
+    + code: ErrorCode
+    + message: string
+    + details: readonly unknown[]
+  }
+}
+package "Layer 2 · Use Cases (Application) / Driven ports · storage" #D9C9EF {
+  class "IUserRepository" as IUserRepository <<port>> {
+    + findById(id: UserId): Promise<Optional<User>>
+    + findByEmail(email: Email): Promise<Optional<User>>
+    + findByUsername(name: Username): Promise<Optional<User>>
+    + save(user: User): Promise<void>
+  }
+  class "IProgressRepository" as IProgressRepository <<port>> {
+    + load(userId: UserId, gameId: GameId): Promise<Optional<PlayerProgress>>
+    + save(userId: UserId, progress: PlayerProgress): Promise<void>
+    + loadAll(userId: UserId): Promise<PlayerProgress[]>
+  }
+  class "ILeaderboardRepository" as ILeaderboardRepository <<port>> {
+    + save(score: LeaderboardScore): Promise<void>
+    + findByGame(gameId: GameId, levelId: Optional<LevelId>): Promise<LeaderboardScore[]>
+  }
+  class "ILevelDefinitionRepository" as ILevelDefinitionRepository <<port>> {
+    + findByGame(gameId: GameId): Promise<LevelDefinition[]>
+    + findById(levelId: LevelId): Promise<Optional<LevelDefinition>>
+    + save(definition: LevelDefinition): Promise<'created' | 'updated'>
+  }
+}
+package "Layer 2 · Use Cases (Application) / Driven ports · security and time" #D9C9EF {
+  class "ITokenService" as ITokenService <<port>> {
+    + issue(claims: TokenClaims): Promise<AuthTokens>
+    + verifyAccess(token: string): Promise<Result<TokenClaims, TokenRejected>>
+    + verifyRefresh(token: string): Promise<Result<TokenClaims, TokenRejected>>
+  }
+  class "IPasswordHasher" as IPasswordHasher <<port>> {
+    + hash(plain: string): Promise<PasswordHash>
+    + verify(plain: string, hash: PasswordHash): Promise<boolean>
+  }
+  class "IClock" as IClock <<port>> {
+    + now(): Date
+  }
+}
+package "Layer 2 · Use Cases (Application) / Driven ports · logging, metrics and ids" #D9C9EF {
+  class "ILogger" as ILogger <<port>> {
+    + info(message: string, context?): void
+    + warn(message: string, context?): void
+    + error(message: string, context?): void
+  }
+  class "IMetricsRecorder" as IMetricsRecorder <<port>> {
+    + record(name: string, durationMs: number, outcome: string): void
+  }
+  class "IIdGenerator" as IIdGenerator <<port>> {
+    + next(): string
+  }
+}
+package "Layer 2 · Use Cases (Application) / Use cases · account and progress" #D9C9EF {
+  class "RegisterUserUseCase" as RegisterUserUseCase {
+    - users: IUserRepository
+    - hasher: IPasswordHasher
+    - ids: IIdGenerator
+    + execute(command: RegisterUser): Promise<Result<void, AppError>>
+  }
+  class "LoginUseCase" as LoginUseCase {
+    - users: IUserRepository
+    - hasher: IPasswordHasher
+    - tokens: ITokenService
+    + execute(command: Login): Promise<Result<AuthTokens, AppError>>
+  }
+  class "RefreshTokensUseCase" as RefreshTokensUseCase {
+    - tokens: ITokenService
+    - users: IUserRepository
+    + execute(command: RefreshTokens): Promise<Result<AuthTokens, AppError>>
+  }
+  class "PullProgressUseCase" as PullProgressUseCase {
+    - progress: IProgressRepository
+    + execute(query: PullProgress): Promise<Result<PlayerProgress[], AppError>>
+  }
+  class "PushProgressUseCase" as PushProgressUseCase {
+    - progress: IProgressRepository
+    - variants: VariantRegistry
+    + execute(command: PushProgress): Promise<Result<void, AppError>>
+  }
+}
+package "Layer 2 · Use Cases (Application) / Use cases · leaderboard and levels" #D9C9EF {
+  class "SubmitResultUseCase" as SubmitResultUseCase {
+    - scores: ILeaderboardRepository
+    - levels: ILevelDefinitionRepository
+    - users: IUserRepository
+    - registry: VariantRegistry
+    - clock: IClock
+    + execute(command: SubmitResult): Promise<Result<void, AppError>>
+  }
+  class "GetLeaderboardUseCase" as GetLeaderboardUseCase {
+    - scores: ILeaderboardRepository
+    - levels: ILevelDefinitionRepository
+    - registry: VariantRegistry
+    + execute(query: GetLeaderboard): Promise<Result<LeaderboardEntry[], AppError>>
+  }
+  class "GetLevelsUseCase" as GetLevelsUseCase {
+    - levels: ILevelDefinitionRepository
+    - registry: VariantRegistry
+    + execute(query: GetLevels): Promise<Result<LevelDefinition[], AppError>>
+  }
+  class "PutLevelUseCase" as PutLevelUseCase {
+    - levels: ILevelDefinitionRepository
+    - registry: VariantRegistry
+    + execute(command: PutLevel): Promise<Result<PutOutcome, AppError>>
+  }
+}
+package "Layer 1 · Entities (Domain) / Variants · Abstract Factory and registry" #F6E2A0 {
+  interface "IVariantPolicyFactory" as IVariantPolicyFactory {
+    + gameId: GameId
+    + createResultPolicy(): IResultPolicy
+    + createLevelValidator(): Optional<ILevelSectionValidator<unknown>>
+    + createBoardRanking(): IRankingPolicy
+  }
+  class "VariantRegistry" as VariantRegistry {
+    - factories: Map<string, IVariantPolicyFactory>
+    + register(factory: IVariantPolicyFactory): void
+    + byId(gameId: GameId): Optional<IVariantPolicyFactory>
+    + ids(): string[]
+  }
+  class "LinesPolicies" as LinesPolicies {
+    + gameId: GameId
+    + createResultPolicy(): IResultPolicy
+    + createLevelValidator(): none
+    + createBoardRanking(): IRankingPolicy
+  }
+  class "FitPolicies" as FitPolicies {
+    + gameId: GameId
+    + createResultPolicy(): IResultPolicy
+    + createLevelValidator(): Optional<...>
+    + createBoardRanking(): IRankingPolicy
+  }
+  class "SortPolicies" as SortPolicies {
+    + gameId: GameId
+    + createResultPolicy(): IResultPolicy
+    + createLevelValidator(): Optional<...>
+    + createBoardRanking(): IRankingPolicy
+  }
+  class "MergePolicies" as MergePolicies {
+    + gameId: GameId
+    + createResultPolicy(): IResultPolicy
+    + createLevelValidator(): none
+    + createBoardRanking(): IRankingPolicy
+  }
+}
+package "Layer 1 · Entities (Domain) / Variants · Strategy: result policies" #F6E2A0 {
+  interface "IResultPolicy" as IResultPolicy {
+    + check(result: GameResult): Result<void, ResultRejection>
+  }
+  class "LinesResultPolicy" as LinesResultPolicy {
+    + check(result: GameResult): Result<void, ResultRejection>
+  }
+  class "FitResultPolicy" as FitResultPolicy {
+    + check(result: GameResult): Result<void, ResultRejection>
+  }
+  class "SortResultPolicy" as SortResultPolicy {
+    + check(result: GameResult): Result<void, ResultRejection>
+  }
+  class "MergeResultPolicy" as MergeResultPolicy {
+    + check(result: GameResult): Result<void, ResultRejection>
+  }
+  class "ResultRejection" as ResultRejection <<value object>> {
+    + reason: string
+  }
+}
+package "Layer 1 · Entities (Domain) / Variants · Strategy: level validators" #F6E2A0 {
+  interface "ILevelSectionValidator<TSection>" as ILevelSectionValidator {
+    + parse(section: unknown): Result<TSection, InvalidLevel>
+  }
+  class "FitLevelSectionValidator" as FitLevelSectionValidator {
+    + parse(section: unknown): Result<FitSection, InvalidLevel>
+  }
+  class "SortLevelSectionValidator" as SortLevelSectionValidator {
+    + parse(section: unknown): Result<SortSection, InvalidLevel>
+  }
+  class "InvalidLevel" as InvalidLevel <<value object>> {
+    + reason: string
+  }
+}
+package "Layer 1 · Entities (Domain) / Variants · Strategy: ranking policies" #F6E2A0 {
+  interface "IRankingPolicy" as IRankingPolicy {
+    + rank(scores: readonly LeaderboardScore[], limit: number): LeaderboardEntry[]
+  }
+  class "BestScorePerPlayerRanking" as BestScorePerPlayerRanking {
+    + rank(scores, limit): LeaderboardEntry[]
+  }
+  class "SumOfBestPerLevelRanking" as SumOfBestPerLevelRanking {
+    + rank(scores, limit): LeaderboardEntry[]
+  }
+}
+package "Layer 1 · Entities (Domain) / Entities, aggregate and result values" #F6E2A0 {
+  class "User" as User <<entity>> {
+    + id: UserId
+    + email: Email
+    + username: Username
+    + passwordHash: PasswordHash
+    + role: Role
+  }
+  class "LeaderboardScore" as LeaderboardScore <<entity>> {
+    + userId: UserId
+    + player: string
+    + gameId: GameId
+    + levelId: Optional<LevelId>
+    + score: Score
+    + outcome: GameOutcome
+    + at: Date
+  }
+  class "LevelDefinition" as LevelDefinition <<entity>> {
+    + levelId: LevelId
+    + gameId: GameId
+    + order: number
+    + schemaVersion: number
+    + section: unknown
+    + create(props): Result<LevelDefinition, InvalidLevel>
+  }
+  class "PlayerProgress" as PlayerProgress <<aggregate root>> {
+    + gameId: GameId
+    + bestScore: Score
+    + levels: ReadonlyMap<string, LevelProgress>
+    + withBestScore(score: Score): PlayerProgress
+    + withLevel(levelId: LevelId, p: LevelProgress): PlayerProgress
+    + merge(other: PlayerProgress): Result<PlayerProgress, DomainError>
+  }
+  class "LevelProgress" as LevelProgress <<value object>> {
+    + completed: boolean
+    + best: Score
+    + stars: number
+    + merge(other: LevelProgress): LevelProgress
+  }
+  class "GameResult" as GameResult <<value object>> {
+    + gameId: GameId
+    + levelId: Optional<LevelId>
+    + outcome: GameOutcome
+    + score: Score
+    + stars: Optional<number>
+  }
+  class "LeaderboardEntry" as LeaderboardEntry <<value object>> {
+    + rank: number
+    + player: string
+    + score: Score
+  }
+}
+package "Layer 1 · Entities (Domain) / Identifiers and scores" #F6E2A0 {
+  class "GameId" as GameId <<value object>> {
+    + value: string
+    + equals(other: GameId): boolean
+  }
+  class "LevelId" as LevelId <<value object>> {
+    + value: string
+    + equals(other: LevelId): boolean
+  }
+  class "UserId" as UserId <<value object>> {
+    + value: string
+    + equals(other: UserId): boolean
+  }
+  class "Score" as Score <<value object>> {
+    + points: number
+    + plus(other: Score): Score
+    + isHigherThan(other: Score): boolean
+  }
+  enum "GameOutcome" as GameOutcome {
+    'inProgress' | 'victory' | 'defeat'
+  }
+}
+package "Layer 1 · Entities (Domain) / User values" #F6E2A0 {
+  class "Email" as Email <<value object>> {
+    + value: string
+  }
+  class "Username" as Username <<value object>> {
+    + value: string
+  }
+  class "PasswordHash" as PasswordHash <<value object>> {
+    + value: string
+  }
+  enum "Role" as Role {
+    'player' | 'admin'
+  }
+  class "AuthTokens" as AuthTokens <<value object>> {
+    + accessToken: string
+    + refreshToken: string
+  }
+}
+package "Common · used by every layer / Result and Optional (no dependencies)" #CBE6E3 {
+  class "Result<T, E>" as Result {
+    + isOk(): boolean
+    + isErr(): boolean
+    + map<U>(fn: (value: T) => U): Result<U, E>
+    + getOrThrow(): T
+  }
+  class "Optional<T>" as Optional {
+    + isPresent(): boolean
+    + orElse(fallback: T): T
+  }
+}
+CompositionRoot --> UseCases : creates
+CompositionRoot --> AppConfig
+CompositionRoot --> DataSourceOptions
+CompositionRoot --> VariantRegistry : creates and fills
+CompositionRoot --> LinesPolicies : register()
+CompositionRoot --> FitPolicies : register()
+CompositionRoot --> SortPolicies : register()
+CompositionRoot --> MergePolicies : register()
+CompositionRoot --> ErrorHandlingDecorator : wraps
+CompositionRoot --> LoggingDecorator : wraps
+CompositionRoot --> MetricsDecorator : wraps
+CompositionRoot --> AuthenticationCommandDecorator : wraps
+CompositionRoot --> AuthenticationQueryDecorator : wraps
+CompositionRoot --> CachingQueryDecorator : wraps
+CompositionRoot --> TypeOrmUserRepository : creates
+CompositionRoot --> TypeOrmProgressRepository : creates
+CompositionRoot --> TypeOrmLeaderboardRepository : creates
+CompositionRoot --> TypeOrmLevelDefinitionRepository : creates
+CompositionRoot --> JwtTokenService : creates
+CompositionRoot --> BcryptPasswordHasher : creates
+CompositionRoot --> SystemClock : creates
+CompositionRoot --> ConsoleLogger : creates
+CompositionRoot --> LoggerMetricsRecorder : creates
+CompositionRoot --> UuidIdGenerator : creates
+CreateApp --> CompositionRoot
+CreateApp --> AppModule
+CreateApp --> SeedLevels
+CreateApp --> AllExceptionsFilter
+AppModule --> UseCases
+AppModule --> AuthController
+AppModule --> ProgressController
+AppModule --> LeaderboardController
+AppModule --> LevelsController
+SeedLevels --> ILevelDefinitionRepository
+AuthController --> ICommandService
+ProgressController --> ICommandService
+ProgressController --> IQueryService
+LeaderboardController --> ICommandService
+LeaderboardController --> IQueryService
+LevelsController --> ICommandService
+LevelsController --> IQueryService
+AuthController --> HttpDtos
+AuthController --> HttpMappers
+HttpMappers --> HttpDtos
+AllExceptionsFilter --> AppErrorHttpMapper
+AppErrorHttpMapper --> AppError
+ErrorHandlingDecorator ..|> ICommandService : «bind» <TIn, TOut>
+ErrorHandlingDecorator ..|> IQueryService : «bind» <TIn, TOut>
+LoggingDecorator ..|> ICommandService : «bind» <TIn, TOut>
+LoggingDecorator ..|> IQueryService : «bind» <TIn, TOut>
+MetricsDecorator ..|> ICommandService : «bind» <TIn, TOut>
+MetricsDecorator ..|> IQueryService : «bind» <TIn, TOut>
+AuthenticationCommandDecorator ..|> ICommandService : «bind» <WithToken<TCommand>, TResult>
+AuthenticationQueryDecorator ..|> IQueryService : «bind» <WithToken<TQuery>, TResult>
+CachingQueryDecorator ..|> IQueryService : «bind» <TQuery, TResult>
+ErrorHandlingDecorator --> ILogger
+LoggingDecorator --> ILogger
+LoggingDecorator --> IClock
+MetricsDecorator --> IMetricsRecorder
+MetricsDecorator --> IClock
+AuthenticationCommandDecorator --> ITokenService
+AuthenticationQueryDecorator --> ITokenService
+AuthenticationCommandDecorator --> WithToken
+AuthenticationQueryDecorator --> WithToken
+CachingQueryDecorator --> CacheKeyed : TQuery extends
+CachingQueryDecorator --> IClock
+TypeOrmUserRepository ..|> IUserRepository
+TypeOrmProgressRepository ..|> IProgressRepository
+TypeOrmLeaderboardRepository ..|> ILeaderboardRepository
+TypeOrmLevelDefinitionRepository ..|> ILevelDefinitionRepository
+TypeOrmUserRepository --> OrmEntities
+TypeOrmProgressRepository --> OrmEntities
+TypeOrmLeaderboardRepository --> OrmEntities
+TypeOrmLevelDefinitionRepository --> OrmEntities
+JwtTokenService ..|> ITokenService
+JwtTokenService --> IClock
+BcryptPasswordHasher ..|> IPasswordHasher
+SystemClock ..|> IClock
+ConsoleLogger ..|> ILogger
+LoggerMetricsRecorder ..|> IMetricsRecorder
+LoggerMetricsRecorder --> ILogger
+UuidIdGenerator ..|> IIdGenerator
+RegisterUserUseCase ..|> ICommandService : «bind» <RegisterUser>
+LoginUseCase ..|> ICommandService : «bind» <Login, AuthTokens>
+RefreshTokensUseCase ..|> ICommandService : «bind» <RefreshTokens, AuthTokens>
+PullProgressUseCase ..|> IQueryService : «bind» <PullProgress, PlayerProgress[]>
+PushProgressUseCase ..|> ICommandService : «bind» <PushProgress>
+SubmitResultUseCase ..|> ICommandService : «bind» <SubmitResult>
+GetLeaderboardUseCase ..|> IQueryService : «bind» <GetLeaderboard, LeaderboardEntry[]>
+GetLevelsUseCase ..|> IQueryService : «bind» <GetLevels, LevelDefinition[]>
+PutLevelUseCase ..|> ICommandService : «bind» <PutLevel, PutOutcome>
+RegisterUserUseCase --> IUserRepository
+RegisterUserUseCase --> IPasswordHasher
+RegisterUserUseCase --> IIdGenerator
+LoginUseCase --> IUserRepository
+LoginUseCase --> IPasswordHasher
+LoginUseCase --> ITokenService
+RefreshTokensUseCase --> ITokenService
+RefreshTokensUseCase --> IUserRepository
+PullProgressUseCase --> IProgressRepository
+PushProgressUseCase --> IProgressRepository
+PushProgressUseCase --> VariantRegistry
+SubmitResultUseCase --> ILeaderboardRepository
+SubmitResultUseCase --> ILevelDefinitionRepository
+SubmitResultUseCase --> IUserRepository
+SubmitResultUseCase --> IClock
+SubmitResultUseCase --> VariantRegistry
+GetLeaderboardUseCase --> ILeaderboardRepository
+GetLeaderboardUseCase --> ILevelDefinitionRepository
+GetLeaderboardUseCase --> VariantRegistry
+GetLevelsUseCase --> ILevelDefinitionRepository
+GetLevelsUseCase --> VariantRegistry
+PutLevelUseCase --> ILevelDefinitionRepository
+PutLevelUseCase --> VariantRegistry
+ICommandService --> AppError
+IQueryService --> AppError
+IUserRepository --> User
+IProgressRepository --> PlayerProgress
+ILeaderboardRepository --> LeaderboardScore
+ILevelDefinitionRepository --> LevelDefinition
+ITokenService --> AuthTokens
+IPasswordHasher --> PasswordHash
+VariantRegistry o-- IVariantPolicyFactory
+LinesPolicies ..|> IVariantPolicyFactory
+FitPolicies ..|> IVariantPolicyFactory
+SortPolicies ..|> IVariantPolicyFactory
+MergePolicies ..|> IVariantPolicyFactory
+IVariantPolicyFactory --> IResultPolicy : creates
+IVariantPolicyFactory --> ILevelSectionValidator : creates
+IVariantPolicyFactory --> IRankingPolicy : creates
+LinesPolicies --> LinesResultPolicy : creates
+FitPolicies --> FitResultPolicy : creates
+SortPolicies --> SortResultPolicy : creates
+MergePolicies --> MergeResultPolicy : creates
+FitPolicies --> FitLevelSectionValidator : creates
+SortPolicies --> SortLevelSectionValidator : creates
+LinesPolicies --> BestScorePerPlayerRanking : creates
+MergePolicies --> BestScorePerPlayerRanking : creates
+FitPolicies --> SumOfBestPerLevelRanking : creates
+SortPolicies --> SumOfBestPerLevelRanking : creates
+LinesResultPolicy ..|> IResultPolicy
+FitResultPolicy ..|> IResultPolicy
+SortResultPolicy ..|> IResultPolicy
+MergeResultPolicy ..|> IResultPolicy
+IResultPolicy --> ResultRejection
+FitLevelSectionValidator ..|> ILevelSectionValidator : «bind» <FitSection>
+SortLevelSectionValidator ..|> ILevelSectionValidator : «bind» <SortSection>
+ILevelSectionValidator --> InvalidLevel
+BestScorePerPlayerRanking ..|> IRankingPolicy
+SumOfBestPerLevelRanking ..|> IRankingPolicy
+IRankingPolicy --> LeaderboardScore
+IRankingPolicy --> LeaderboardEntry
+IResultPolicy --> GameResult
+User --> UserId
+User --> Email
+User --> Username
+User --> PasswordHash
+User --> Role
+LeaderboardScore --> UserId
+LeaderboardScore --> GameId
+LeaderboardScore --> LevelId
+LeaderboardScore --> Score
+LeaderboardScore --> GameOutcome
+LevelDefinition --> LevelId
+LevelDefinition --> GameId
+PlayerProgress *-- LevelProgress
+PlayerProgress --> GameId
+PlayerProgress --> Score
+LevelProgress --> Score
+GameResult --> GameId
+GameResult --> LevelId
+GameResult --> GameOutcome
+GameResult --> Score
+LeaderboardEntry --> Score
+AuthTokens --> Role
+PlayerProgress --> Result
+IVariantPolicyFactory --> Optional
+@enduml
