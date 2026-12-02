@@ -75,6 +75,11 @@ export class ExceptionFilterTestAPI {
     return this;
   }
 
+  thenTheNumberOfLogEntriesIs(count: number): this {
+    expect(this.logger.entries).toHaveLength(count);
+    return this;
+  }
+
   thenNothingIsLogged(): this {
     expect(this.logger.entries).toEqual([]);
     return this;

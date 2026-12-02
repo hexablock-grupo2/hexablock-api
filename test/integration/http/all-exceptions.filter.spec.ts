@@ -1,4 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
+import { AppErrorException } from '../../../src/adapters/http/app-error.exception';
+import { AppError } from '../../../src/application/errors/app-error';
 import { ExceptionFilterTestAPI } from '../../support/apis/exception-filter.test-api';
 
 describe('AllExceptionsFilter', () => {
@@ -52,6 +54,21 @@ describe('AllExceptionsFilter', () => {
     api
       .thenTheResponseIs(500, 'internal')
       .thenOneErrorIsLogged({ method: 'GET', route: '/progress', errorClass: 'string' });
+  });
+
+  // api-from-class-diagram-v0/AUDIT/F8-dup
+  it.each([
+    ['an internal AppErrorException', new AppErrorException(new AppError('internal', 'x')), 0],
+    ['a plain Error', new Error('db down'), 1],
+  ])('should_log_an_internal_error_once_when_the_route_fails_with_%s', (_name, exception, logs) => {
+    // Arrange
+    const api = new ExceptionFilterTestAPI();
+
+    // Act
+    api.whenARouteFailsWith(exception);
+
+    // Assert
+    api.thenTheResponseIs(500, 'internal').thenTheNumberOfLogEntriesIs(logs);
   });
 
   // api-from-class-diagram-v0/AUDIT/F8
