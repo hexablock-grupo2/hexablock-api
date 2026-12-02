@@ -312,7 +312,7 @@ for (const c of classes) {
   let ty = 6;
   if (m.stereo) { ty += S.lh - 3; parts.push(`<text class="st" x="${w / 2}" y="${ty}" text-anchor="middle">${esc(m.stereo)}</text>`); }
   ty += S.lh;
-  parts.push(`<text class="nm${c.st === 'interface' || c.st === 'abstract' ? ' it' : ''}" x="${w / 2}" y="${ty}" text-anchor="middle">${esc(c.name)}</text>`);
+  parts.push(`<text class="nm${c.st === 'interface' || c.st === 'abstract' || c.port ? ' it' : ''}" x="${w / 2}" y="${ty}" text-anchor="middle">${esc(c.name)}</text>`);
   let cy = m.headH;
   if (m.attrsH) {
     parts.push(`<line x1="0" y1="${cy}" x2="${w}" y2="${cy}" stroke="#5b5b5b"/>`);
@@ -378,7 +378,7 @@ function toPlantUml() {
     const b = bands[g.band];
     L.push(`package "${b.title} / ${g.sub}" ${b.head} {`);
     for (const c of classes.filter((k) => k.g === g.id)) {
-      const kw = c.st === 'interface' ? 'interface' : c.st === 'abstract' ? 'abstract class' : c.st === 'enum' ? 'enum' : 'class';
+      const kw = c.st === 'interface' || c.port ? 'interface' : c.st === 'abstract' ? 'abstract class' : c.st === 'enum' ? 'enum' : 'class';
       const st = c.st && !['interface', 'abstract', 'enum'].includes(c.st) ? ` <<${c.st}>>` : '';
       L.push(`  ${kw} "${c.name}" as ${c.id}${st} {`);
       c.attrs.forEach((a) => L.push(`    ${a}`));

@@ -17,7 +17,7 @@
 </defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text class="t" x="40" y="38">HexaBlock Suite (backend REST API) · Clean Architecture layers</text>
-<text class="s" x="40" y="60">Four layers plus src/common. Source-code dependencies point inward only: 4 → 3 → 2 → 1. Libraries are confined to one folder each.</text>
+<text class="s" x="40" y="60">Four layers plus src/common. Source-code dependencies point inward only: 4 → 3 → 2 → 1. Inside layer 3, each library is confined to one folder.</text>
 
 <!-- Layer 4 -->
 <rect x="70" y="84" width="780" height="124" rx="10" fill="#F4F5F7" stroke="#8A93A2" stroke-width="1.5"/>
@@ -31,11 +31,11 @@
 <rect class="box" x="338" y="126" width="240" height="66" rx="4"/>
 <text class="tx" x="350" y="146" font-weight="700">Nest bootstrap</text>
 <text class="sm mono" x="350" y="164">nest/ · main.ts · swagger.ts</text>
-<text class="sm" x="350" y="181">AppModule, createApp, /docs</text>
+<text class="lib" x="350" y="181">@nestjs/* (frameworks/nest)</text>
 <rect class="box" x="590" y="126" width="244" height="66" rx="4"/>
 <text class="tx" x="602" y="146" font-weight="700">Config, ORM, seed data</text>
 <text class="sm mono" x="602" y="164">config/ · orm/</text>
-<text class="sm" x="602" y="181">env, DataSource options, levels</text>
+<text class="lib" x="602" y="181">typeorm (orm/, migrations)</text>
 
 <!-- Layer 3 -->
 <rect x="70" y="262" width="780" height="206" rx="10" fill="#ECF3FC" stroke="#6E9BD3" stroke-width="1.5"/>
