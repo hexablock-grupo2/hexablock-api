@@ -73,6 +73,26 @@ describe('levels routes', () => {
     expect(levels.body[0].section.figure).toHaveLength(4);
   });
 
+  // api-from-class-diagram-v0/AUDIT/F5-level
+  it.each([
+    ['order above the 32-bit limit', RequestMother.level({ order: 2147483648 })],
+    ['order below one', RequestMother.level({ order: 0 })],
+    ['schemaVersion above the 32-bit limit', RequestMother.level({ schemaVersion: 2147483648 })],
+  ])('should_answer_400_validation_failed_when_a_level_has_an_%s', async (_name, body) => {
+    // Arrange
+    const admin = ApiTestClient.bearer((await api.asAdmin()).accessToken);
+
+    // Act
+    const response = await api.http
+      .put('/games/hexa-fit/levels/hexa-fit-20')
+      .set(...admin)
+      .send(body);
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('validation-failed');
+  });
+
   // api-from-class-diagram-v0/U12/T21
   it('should_answer_304_when_if_none_match_equals_the_levels_etag', async () => {
     // Arrange

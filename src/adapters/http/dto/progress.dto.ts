@@ -10,7 +10,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { MAX_SCORE } from './score-limit';
+import { INT32_MAX } from './score-limit';
 
 /** Most level records one progress entry may carry. */
 export const MAX_LEVELS_PER_ENTRY = 100;
@@ -30,10 +30,10 @@ export class LevelProgressDto {
   @IsBoolean()
   completed!: boolean;
 
-  @ApiProperty({ example: 320, minimum: 0, maximum: MAX_SCORE })
+  @ApiProperty({ example: 320, minimum: 0, maximum: INT32_MAX })
   @IsInt()
   @Min(0)
-  @Max(MAX_SCORE)
+  @Max(INT32_MAX)
   best!: number;
 
   @ApiProperty({ example: 3, minimum: 0, maximum: 3 })
@@ -48,10 +48,10 @@ export class ProgressDto {
   @IsString()
   gameId!: string;
 
-  @ApiProperty({ example: 320, minimum: 0, maximum: MAX_SCORE })
+  @ApiProperty({ example: 320, minimum: 0, maximum: INT32_MAX })
   @IsInt()
   @Min(0)
-  @Max(MAX_SCORE)
+  @Max(INT32_MAX)
   bestScore!: number;
 
   @ApiProperty({

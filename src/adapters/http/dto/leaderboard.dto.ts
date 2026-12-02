@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
-import { MAX_SCORE } from './score-limit';
+import { INT32_MAX } from './score-limit';
 
 export const OUTCOMES = ['inProgress', 'victory', 'defeat'] as const;
 
@@ -51,10 +51,10 @@ export class SubmitResultRequestDto {
   @IsIn(OUTCOMES)
   outcome!: (typeof OUTCOMES)[number];
 
-  @ApiProperty({ example: 320, minimum: 0, maximum: MAX_SCORE })
+  @ApiProperty({ example: 320, minimum: 0, maximum: INT32_MAX })
   @IsInt()
   @Min(0)
-  @Max(MAX_SCORE)
+  @Max(INT32_MAX)
   score!: number;
 
   @ApiPropertyOptional({ example: 3, minimum: 0, maximum: 3, description: 'Hexa Fit only.' })
