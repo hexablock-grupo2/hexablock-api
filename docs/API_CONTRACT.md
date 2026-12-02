@@ -69,7 +69,7 @@ One entry per game. `levels` is empty for games without levels.
 }
 ```
 
-- `bestScore`, `best`: integers, `>= 0`.
+- `bestScore`, `best`: integers from `0` to `2147483647` (the 32-bit limit of the stored scores).
 - `stars`: integer `0` to `3`. Only Hexa Fit uses stars; send `0` for other games.
 - `levels`: a list of at most 100 records. Each `levelId` must be a stored level of that entry's `gameId` (see the table above), so `levels` is always `[]` for `hexa-lines` and `hexa-merge`.
 
@@ -226,7 +226,7 @@ Browsers (the PWA) can call the API only from origins listed in the server's `CO
 ### POST /leaderboards/{gameId}/results
 
 - Auth: bearer.
-- Body: `{ "gameId", "levelId"?, "outcome", "score", "stars"? }`. The body `gameId` must equal the path. `outcome` is `inProgress`, `victory` or `defeat`; `score` an integer `>= 0`; `stars` an integer `0` to `3`.
+- Body: `{ "gameId", "levelId"?, "outcome", "score", "stars"? }`. The body `gameId` must equal the path. `outcome` is `inProgress`, `victory` or `defeat`; `score` an integer from `0` to `2147483647`; `stars` an integer `0` to `3`.
 - Accepted results per game:
 
 | Game | `levelId` | `outcome` | `stars` |

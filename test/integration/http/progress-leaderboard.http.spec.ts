@@ -119,6 +119,43 @@ describe('progress and leaderboard routes', () => {
     expect(response.body.error.code).toBe('validation-failed');
   });
 
+  // api-from-class-diagram-v0/AUDIT/F5
+  it.each([
+    [
+      'a result score',
+      '/leaderboards/hexa-lines/results',
+      'post',
+      RequestMother.result('hexa-lines', { score: 2147483648 }),
+    ],
+    [
+      'a progress bestScore',
+      '/progress',
+      'put',
+      RequestMother.progress('hexa-fit', { bestScore: 2147483648 }),
+    ],
+    [
+      'a progress level best',
+      '/progress',
+      'put',
+      RequestMother.progress('hexa-fit', {
+        levels: [{ levelId: 'hexa-fit-01', completed: true, best: 2147483648, stars: 0 }],
+      }),
+    ],
+  ] as const)(
+    'should_answer_400_validation_failed_when_%s_exceeds_the_32_bit_limit',
+    async (_name, path, method, body) => {
+      // Arrange
+      const request = api.http[method](path).set(...bearer);
+
+      // Act
+      const response = await request.send(body);
+
+      // Assert
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('validation-failed');
+    },
+  );
+
   // api-from-class-diagram-v0/U12/T14
   it('should_answer_400_and_store_nothing_when_the_body_game_differs_from_the_path', async () => {
     // Arrange
