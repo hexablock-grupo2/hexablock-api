@@ -1,0 +1,116 @@
+import { Result } from '../../../common/result';
+import { InvalidLevel } from '../../levels/invalid-level';
+import { ILevelSectionValidator } from '../level-section-validator';
+
+export interface HexCell {
+  readonly q: number;
+  readonly r: number;
+}
+
+export interface FitPiece {
+  readonly id: string;
+  readonly cells: readonly HexCell[];
+}
+
+export interface FitThresholds {
+  readonly maxMoves: number;
+  readonly maxTimeMs: number;
+}
+
+/** The content of a Hexa Fit level: the figure to fill, the pieces to fill it with, star limits. */
+export interface FitSection {
+  readonly figure: readonly HexCell[];
+  readonly pieces: readonly FitPiece[];
+  readonly thresholds: FitThresholds;
+}
+
+type Record_ = Record<string, unknown>;
+
+function isRecord(value: unknown): value is Record_ {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function invalid<T>(reason: string): Result<T, InvalidLevel> {
+  return Result.err(new InvalidLevel(reason));
+}
+
+function parseCells(value: unknown, what: string): Result<HexCell[], InvalidLevel> {
+  if (!Array.isArray(value) || value.length === 0) {
+    return invalid(`${what} must be a non-empty list of cells`);
+  }
+  const cells: HexCell[] = [];
+  const seen = new Set<string>();
+  for (const item of value as unknown[]) {
+    if (!isRecord(item) || !Number.isInteger(item.q) || !Number.isInteger(item.r)) {
+      return invalid(`${what} has a cell without integer q and r`);
+    }
+    const cell = { q: item.q as number, r: item.r as number };
+    const key = `${cell.q},${cell.r}`;
+    if (seen.has(key)) {
+      return invalid(`${what} repeats the cell ${key}`);
+    }
+    seen.add(key);
+    cells.push(cell);
+  }
+  return Result.ok(cells);
+}
+
+function parsePieces(value: unknown): Result<FitPiece[], InvalidLevel> {
+  if (!Array.isArray(value) || value.length === 0) {
+    return invalid('pieces must be a non-empty list');
+  }
+  const pieces: FitPiece[] = [];
+  const ids = new Set<string>();
+  for (const item of value as unknown[]) {
+    if (!isRecord(item) || typeof item.id !== 'string' || item.id.length === 0) {
+      return invalid('a piece needs a non-empty string id');
+    }
+    if (ids.has(item.id)) {
+      return invalid(`piece id '${item.id}' is repeated`);
+    }
+    ids.add(item.id);
+    const cells = parseCells(item.cells, `piece '${item.id}'`);
+    if (cells.isErr()) return invalid(cells.error.reason);
+    pieces.push({ id: item.id, cells: cells.value });
+  }
+  return Result.ok(pieces);
+}
+
+function parseThresholds(value: unknown): Result<FitThresholds, InvalidLevel> {
+  if (!isRecord(value)) {
+    return invalid('thresholds must be an object');
+  }
+  const { maxMoves, maxTimeMs } = value;
+  if (!Number.isInteger(maxMoves) || (maxMoves as number) < 1) {
+    return invalid('maxMoves must be a positive integer');
+  }
+  if (!Number.isInteger(maxTimeMs) || (maxTimeMs as number) < 1) {
+    return invalid('maxTimeMs must be a positive integer');
+  }
+  return Result.ok({ maxMoves: maxMoves as number, maxTimeMs: maxTimeMs as number });
+}
+
+/** Strategy for Hexa Fit levels. The pieces must cover exactly the figure's area (L55). */
+export class FitLevelSectionValidator implements ILevelSectionValidator<FitSection> {
+  parse(section: unknown): Result<FitSection, InvalidLevel> {
+    if (!isRecord(section)) {
+      return invalid('section must be an object');
+    }
+    const figure = parseCells(section.figure, 'figure');
+    if (figure.isErr()) return invalid(figure.error.reason);
+    const pieces = parsePieces(section.pieces);
+    if (pieces.isErr()) return invalid(pieces.error.reason);
+    const thresholds = parseThresholds(section.thresholds);
+    if (thresholds.isErr()) return invalid(thresholds.error.reason);
+
+    const pieceArea = pieces.value.reduce((total, piece) => total + piece.cells.length, 0);
+    if (pieceArea !== figure.value.length) {
+      return invalid(`pieces cover ${pieceArea} cells but the figure has ${figure.value.length}`);
+    }
+    return Result.ok({
+      figure: figure.value,
+      pieces: pieces.value,
+      thresholds: thresholds.value,
+    });
+  }
+}
