@@ -3,7 +3,9 @@ import request from 'supertest';
 import { loadConfig } from '../../../src/frameworks/config/app-config';
 import { createApp } from '../../../src/frameworks/nest/create-app';
 import { Overrides } from '../../../src/frameworks/nest/composition';
+import { User } from '../../../src/domain/users/user';
 import { FakeClock } from '../fakes/fake-clock';
+import { InMemoryUserRepository } from '../fakes/in-memory-user-repository';
 import { RegisterBody, RequestMother } from '../mothers/request.mother';
 import { FakeLogger } from './decorator.test-api';
 
@@ -39,11 +41,43 @@ export class ApiTestClient {
     readonly app: INestApplication,
     /** Everything the app logged, kept instead of printed. */
     readonly logger: FakeLogger,
+    private readonly userStore?: InMemoryUserRepository,
   ) {}
 
-  static async start(
+  static start(
     env: Record<string, string | undefined> = {},
     overrides: Overrides = {},
+  ): Promise<ApiTestClient> {
+    return ApiTestClient.launch(env, overrides);
+  }
+
+  /** Starts the app over an in-memory user store that already holds `users`. */
+  static startWithUsers(
+    users: User[],
+    env: Record<string, string | undefined> = {},
+  ): Promise<ApiTestClient> {
+    const store = new InMemoryUserRepository(users);
+    return ApiTestClient.launch(env, { userRepository: store }, store);
+  }
+
+  /** The message startup fails with when the user store holds `users`, or '' when it starts. */
+  static async startupErrorWithUsers(
+    users: User[],
+    env: Record<string, string | undefined> = {},
+  ): Promise<string> {
+    try {
+      const api = await ApiTestClient.startWithUsers(users, env);
+      await api.close();
+      return '';
+    } catch (error) {
+      return (error as Error).message;
+    }
+  }
+
+  private static async launch(
+    env: Record<string, string | undefined>,
+    overrides: Overrides,
+    userStore?: InMemoryUserRepository,
   ): Promise<ApiTestClient> {
     const logger = new FakeLogger();
     const app = await createApp(loadConfig(testEnv(env), logger), {
@@ -51,7 +85,13 @@ export class ApiTestClient {
       clock: new FakeClock(),
       ...overrides,
     });
-    return new ApiTestClient(app, logger);
+    return new ApiTestClient(app, logger, userStore);
+  }
+
+  /** The users in the in-memory store of `startWithUsers`. */
+  storedUsers(): User[] {
+    if (!this.userStore) throw new Error('Start the client with startWithUsers first');
+    return this.userStore.all();
   }
 
   /** A supertest agent bound to the app. */
@@ -61,6 +101,13 @@ export class ApiTestClient {
 
   close(): Promise<void> {
     return this.app.close();
+  }
+
+  /** The messages of every warning the app logged. */
+  warnings(): string[] {
+    return this.logger.entries
+      .filter((entry) => entry.level === 'warn')
+      .map((entry) => entry.message);
   }
 
   /** Registers a player and logs in. */

@@ -18,7 +18,12 @@ export async function createApp(
   overrides: Overrides = {},
 ): Promise<INestApplication> {
   const composition = await buildComposition(config, overrides);
-  await seedStartupData(composition, config);
+  try {
+    await seedStartupData(composition, config);
+  } catch (error) {
+    await composition.dataSource.destroy();
+    throw error;
+  }
 
   const app = await NestFactory.create(AppModule.register(composition), {
     logger: config.nodeEnv === 'test' ? false : ['log', 'warn', 'error'],
