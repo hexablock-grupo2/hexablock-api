@@ -245,15 +245,15 @@ Browsers (the PWA) can call the API only from origins listed in the server's `CO
 ### GET /games/{gameId}/levels
 
 - Auth: none.
-- Success: `200`, an array of `LevelDto` ordered by `order`; `[]` for `hexa-lines` and `hexa-merge`. The response has an `ETag`. Send it back as `If-None-Match` and a `304` with an empty body means your copy is current.
+- Success: `200`, an array of `LevelDto` ordered by `order`; `[]` for `hexa-lines` and `hexa-merge`. Each `section` is the normalised one the server stored: only the fields its game's validator knows, never extra fields sent on `PUT`. The response has an `ETag`. Send it back as `If-None-Match` and a `304` with an empty body means your copy is current.
 - Errors: `unknown-game` (404).
 
 ### PUT /games/{gameId}/levels/{levelId}
 
 - Auth: bearer, **admin only**. The game client does not call it.
 - Body: `{ "gameId", "order", "schemaVersion", "section" }`. `gameId` must equal the path; `order` is an integer `>= 1` unused by another level of the game; `schemaVersion` must be `1`.
-- Success: `201` when the level is new, `200` when it replaces an existing one. Both return the `LevelDto`.
-- Errors: `validation-failed` (400), `unauthenticated` (401), `forbidden` (403), `unknown-game` (404), `invalid-level` (422, also an `order` already used), `game-has-no-levels` (422).
+- Success: `201` when the level is new, `200` when it replaces an existing one. Both echo the `LevelDto` as sent; the stored `section` keeps only the fields the game's validator knows (read it back with `GET` levels).
+- Errors: `validation-failed` (400, also a `levelId` already stored under another game), `unauthenticated` (401), `forbidden` (403), `unknown-game` (404), `invalid-level` (422, also an `order` already used), `game-has-no-levels` (422).
 
 ## Decisions the client must follow
 

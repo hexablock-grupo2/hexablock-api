@@ -50,17 +50,18 @@ export class PutLevelUseCase implements ICommandService<PutLevel, PutOutcome> {
       );
     }
 
+    const section = validator.value.parse(command.section);
+    if (section.isErr()) return fail(ErrorCodes.invalidLevel, section.error.reason);
+
+    // The parsed section, so fields the validator does not know are never stored or served.
     const definition = LevelDefinition.create({
       levelId: levelId.value,
       gameId: target,
       order: command.order,
       schemaVersion: command.schemaVersion,
-      section: command.section,
+      section: section.value,
     });
     if (definition.isErr()) return fail(ErrorCodes.invalidLevel, definition.error.reason);
-
-    const section = validator.value.parse(command.section);
-    if (section.isErr()) return fail(ErrorCodes.invalidLevel, section.error.reason);
 
     const siblings = await this.levels.findByGame(target);
     const clash = siblings.some(

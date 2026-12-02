@@ -114,6 +114,14 @@ export class LevelsTestAPI {
     return this;
   }
 
+  /** The one saved level has exactly this section. */
+  thenTheSavedSectionIs(expected: unknown): this {
+    expect(this.repository.save).toHaveBeenCalledTimes(1);
+    const [saved] = this.repository.save.mock.calls[0];
+    expect(saved.section).toStrictEqual(expected);
+    return this;
+  }
+
   thenNothingIsSaved(): this {
     expect(this.repository.save).not.toHaveBeenCalled();
     return this;
