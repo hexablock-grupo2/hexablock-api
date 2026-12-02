@@ -93,7 +93,7 @@ package "Layer 3 · Interface Adapters / HTTP · DTOs, mappers and error mapping
     + ProgressDto, LevelProgressDto, LevelDto, PutLevelRequestDto
     + SubmitResultRequestDto, LeaderboardQueryDto, LeaderboardEntryDto
     + ErrorEnvelopeDto, ErrorBodyDto (validated with class-validator)
-    + limits: MAX_SCORE, MAX_PROGRESS_ENTRIES, MAX_LEVELS_PER_ENTRY
+    + limits: INT32_MAX, MAX_PROGRESS_ENTRIES, MAX_LEVELS_PER_ENTRY
   }
   class "HttpMappers" as HttpMappers {
     + gameIdFromPath(raw: string): GameId
