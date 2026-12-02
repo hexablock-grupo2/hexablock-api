@@ -166,7 +166,7 @@ Browsers (the PWA) can call the API only from origins listed in the server's `CO
 ### POST /auth/register
 
 - Auth: none.
-- Body: `{ "email": "ana@example.com", "username": "ana_01", "password": "correct-horse-battery" }`. Email: valid address, stored in lower case. Username: 3 to 20 letters, digits, `_` or `-`. Password: 8 to 72 characters.
+- Body: `{ "email": "ana@example.com", "username": "ana_01", "password": "correct-horse-battery" }`. Email: valid address, stored in lower case. Username: 3 to 20 letters, digits, `_` or `-`. Password: 8 to 72 bytes in UTF-8 (72 ASCII characters, fewer with accents or emoji).
 - Success: `201`, empty body.
 - Errors: `validation-failed` (400), `email-taken` (409), `username-taken` (409).
 

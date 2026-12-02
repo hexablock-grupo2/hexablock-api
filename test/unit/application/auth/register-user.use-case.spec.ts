@@ -126,6 +126,24 @@ describe('RegisterUserUseCase', () => {
     },
   );
 
+  // api-from-class-diagram-v0/AUDIT/K7
+  it.each([
+    [25, 'validation-failed'],
+    [24, 'ok'],
+  ] as const)(
+    'should_count_password_length_in_bytes_when_it_has_three_byte_characters (%p characters → %p)',
+    async (characters, expected) => {
+      // Arrange
+      const api = new AuthTestAPI();
+
+      // Act
+      await api.whenThePlayerRegisters({ password: '€'.repeat(characters) });
+
+      // Assert
+      api.thenTheRegistrationEndsWith(expected);
+    },
+  );
+
   // api-from-class-diagram-v0/U5/T9
   it('should_save_role_player_when_the_register_message_smuggles_an_admin_role', async () => {
     // Arrange
