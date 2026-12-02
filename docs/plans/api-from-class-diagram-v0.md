@@ -878,4 +878,8 @@ Fixed by the orchestrator's decision: F1 (no committed JWT fallback secrets; pro
 
 Accepted, listed in README "Known limitations": board reads load every stored result of a game; no rate limiting on login, register or submit; a demoted admin keeps rights until the access token expires; concurrent progress pushes are not atomic; refresh tokens are not revoked (D3); strong ETag on every GET; 30 s server cache; the username `admin` is not reserved; K1 above.
 
+Behaviour change from the fix passes: over HTTP, `PUT /games/{gameId}/levels/{levelId}` with `order` < 1 now answers 400 `validation-failed` (DTO bound) instead of the 422 `invalid-level` that 12.3 U8/U12 describe. The use-case check (U8/T12) is unchanged and still answers `invalid-level` when called directly.
+
+Diagram audit (same QC agent): 1 major (no Messages box, so the `CacheKeyed` and `{ userId }` bounds were not shown) and 9 minors (wrong `AuthTokens → Role`, outdated controller/mapper/DTO names, layer library wording, missing `GetLeaderboard → BestScorePerPlayerRanking`, ports not shown as interfaces, extensibility use-case count, missing `DomainError`, seed box name, elkjs missing from THIRD_PARTY). All fixed; the diagrams also show the audit-pass additions.
+
 Audit test IDs (added by the fix passes, not in 12.4): `api-from-class-diagram-v0/AUDIT/` F1, F2, F3, F3-http, F4, F5, F5-level, F7, F8, F8-dup, K2, K7.

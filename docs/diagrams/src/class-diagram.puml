@@ -59,7 +59,7 @@ package "Layer 4 · Frameworks & Drivers / Nest bootstrap, configuration and ORM
     + seedLevels(repository: ILevelDefinitionRepository): Promise<void>
   }
 }
-package "Layer 3 · Interface Adapters / HTTP · @nestjs/* and class-validator live only here" #C4DAF5 {
+package "Layer 3 · Interface Adapters / HTTP · the only layer-3 folder with @nestjs/* and class-validator" #C4DAF5 {
   class "AuthController" as AuthController {
     - registerUser: ICommandService<RegisterUser>
     - loginUser: ICommandService<Login, AuthTokens>
@@ -162,7 +162,7 @@ package "Layer 3 · Interface Adapters / Decorators · 2 of 2" #C4DAF5 {
     + execute(query: TQuery): Promise<Result<TResult, AppError>>
   }
 }
-package "Layer 3 · Interface Adapters / Persistence · typeorm lives only here" #C4DAF5 {
+package "Layer 3 · Interface Adapters / Persistence · the only layer-3 folder with typeorm" #C4DAF5 {
   class "TypeOrmUserRepository" as TypeOrmUserRepository {
     - repo: Repository<UserEntity>
   }
@@ -182,7 +182,7 @@ package "Layer 3 · Interface Adapters / Persistence · typeorm lives only here"
     + LevelDefinitionEntity
   }
 }
-package "Layer 3 · Interface Adapters / Security adapters · jsonwebtoken and bcryptjs live only here" #C4DAF5 {
+package "Layer 3 · Interface Adapters / Security adapters · the only layer-3 folder with jsonwebtoken and bcryptjs" #C4DAF5 {
   class "JwtTokenService" as JwtTokenService {
     - config: JwtTokenConfig
     - clock: IClock
