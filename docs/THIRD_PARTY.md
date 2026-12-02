@@ -42,3 +42,11 @@ Direct dependencies from `package.json`. Versions and licenses are read from eac
 | `ts-jest` | 29.4.15 | MIT | TypeScript transform for Jest |
 | `typescript` | 6.0.3 | Apache-2.0 | Compiler |
 | `typescript-eslint` | 8.74.0 | MIT | TypeScript lint rules |
+
+## Documentation tools
+
+Not part of the API build. Declared in [`docs/diagrams/tools/package.json`](diagrams/tools/package.json); version and license read from [`docs/diagrams/tools/package-lock.json`](diagrams/tools/package-lock.json).
+
+| Package | Version | License | Used for |
+| --- | --- | --- | --- |
+| `elkjs` | 0.12.1 | EPL-2.0 OR GPL-3.0-or-later | Diagram layout in `docs/diagrams/tools` |

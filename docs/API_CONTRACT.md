@@ -155,7 +155,18 @@ Every error, from any route, has this body:
 | `game-has-no-levels` | 422 | `PUT` level on Lines or Merge |
 | `internal` | 500 | Unexpected server error |
 
-Every route can answer `internal`. On a protected route, a malformed body can answer `400 validation-failed` before the token is checked, so a bad body with a bad token returns 400, not 401.
+Every route can answer `internal`.
+
+**Checks that run before the token.** On a protected route the request is parsed before the token is verified, so these answer 400 or 404 even with a missing or bad token. Everything else (an unregistered but well-formed `gameId`, an unknown level, the role) is checked after the token, so a bad token gets 401 first.
+
+| Route | Answered before the 401 |
+| --- | --- |
+| any route | `400 validation-failed` for a body that is not valid JSON |
+| `GET /progress` | nothing |
+| `PUT /progress` | `400 validation-failed`: the body is not an array or has more than 16 entries; an entry breaks `ProgressDto` (types, ranges, `levels` not a list or longer than 100); an entry `gameId` is not lowercase kebab-case; a `levelId` is empty |
+| `GET /leaderboards/{gameId}` | `404 unknown-game`: the path `gameId` is not lowercase kebab-case. `400 validation-failed`: `limit` is not an integer from 1 to 100; `levelId` is empty |
+| `POST /leaderboards/{gameId}/results` | `400 validation-failed`: the body breaks its DTO (types, ranges, unknown `outcome`); the body `gameId` differs from the path or is not lowercase kebab-case; `levelId` is empty |
+| `PUT /games/{gameId}/levels/{levelId}` | `400 validation-failed`: the body breaks its DTO (`gameId` not a string, `order` or `schemaVersion` not integers, no `section`). `404 unknown-game`: the path `gameId` is not lowercase kebab-case |
 
 ### CORS
 

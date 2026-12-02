@@ -274,10 +274,14 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `form
 
 ## Known limitations
 
-- Two simultaneous registrations with the same email can answer `500 internal` instead of `409 email-taken`. The team has not decided how to handle it yet.
+- Two simultaneous registrations with the same email can answer `500 internal` instead of `409 email-taken` (kept and documented by owner decision).
 - Scores are trusted after rule checks (D9): the server cannot replay a game.
-- A refresh token is not revoked after use; it stays valid until it expires.
+- Refresh tokens are not revoked (D3): one stays valid until it expires, even after it was used.
 - A new score or level can take up to `CACHE_TTL_SECONDS` (30 s) to show on the board or level list.
+- Reading a board loads every stored result of that game. Fine at this scale, and boards are cached for 30 s.
+- No rate limiting on login, register or submit.
+- A demoted admin keeps admin rights until the access token expires (15 min by default).
+- Two progress pushes at the same time are not atomic; one may overwrite the other. The next push fixes it, because the merge keeps the best of both and is idempotent.
 - The Fit and Sort level section fields (D10) and the overall board metric for Fit and Sort (D14) are provisional until the client team confirms them.
 - Hosting is not chosen yet (D13).
 
