@@ -10,6 +10,7 @@ package "Layer 4 · Frameworks & Drivers / Composition root · src/frameworks/ne
   class "CompositionRoot" as CompositionRoot <<composition root>> {
     - builds the 9 use cases (RegisterUser ... PutLevel), each wrapped in its decorator chain
     - wraps with: error handling, logging, metrics, authentication, caching
+    - Composition exposes: dataSource, useCases, levels, users, hasher, ids, logger
     + buildComposition(config: AppConfig, overrides: Overrides): Promise<Composition>
   }
   interface "UseCases" as UseCases {
@@ -36,13 +37,26 @@ package "Layer 4 · Frameworks & Drivers / Nest bootstrap, configuration and ORM
     + databaseUrl: string
     + jwtAccessSecret: string
     + cacheTtlSeconds: number
-    + loadConfig(env: Env): AppConfig
+    + loadConfig(env: Env, logger: Pick<ILogger, "warn">): AppConfig
   }
   class "DataSourceOptions" as DataSourceOptions {
-    + buildDataSourceOptions(config: OrmConfig): DataSourceOptions
+    + MIGRATIONS: [InitialSchema1796169600000]
+    + buildDataSourceOptions(config: OrmConfig): DataSourceOptions  (migrationsRun)
+  }
+  class "InitialSchema1796169600000" as InitialSchema <<migration>> {
+    + up(queryRunner: QueryRunner): Promise<void>
+    + down(queryRunner: QueryRunner): Promise<void>
+  }
+  interface "MigrationInterface (typeorm)" as MigrationInterface {
+    + up(queryRunner): Promise<void>
+    + down(queryRunner): Promise<void>
+  }
+  class "StartupData" as StartupData {
+    + seedStartupData(composition: Composition, config: AppConfig): Promise<void>
   }
   class "SeedLevels" as SeedLevels {
-    + seedStartupData(composition: Composition, config: AppConfig): Promise<void>
+    + SEED_LEVELS: SeedLevel[]  (15 Fit, 10 Sort)
+    + seedLevels(repository: ILevelDefinitionRepository): Promise<void>
   }
 }
 package "Layer 3 · Interface Adapters / HTTP · @nestjs/* and class-validator live only here" #C4DAF5 {
@@ -57,36 +71,48 @@ package "Layer 3 · Interface Adapters / HTTP · @nestjs/* and class-validator l
   class "ProgressController" as ProgressController {
     - pull: IQueryService<WithToken<PullProgress>, PlayerProgress[]>
     - push: ICommandService<WithToken<PushProgress>>
-    + get(auth): Promise<ProgressDto[]>
-    + put(auth, body): Promise<void>
+    + getProgress(token): Promise<ProgressDto[]>
+    + putProgress(token, body): Promise<void>
   }
   class "LeaderboardController" as LeaderboardController {
-    - getBoard: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>
+    - board: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>
     - submit: ICommandService<WithToken<SubmitResult>>
-    + get(auth, gameId, query): Promise<LeaderboardEntryDto[]>
-    + submit(auth, gameId, body): Promise<void>
+    + getBoard(token, gameId, query): Promise<LeaderboardEntryDto[]>
+    + submitResult(token, gameId, body): Promise<void>
   }
   class "LevelsController" as LevelsController {
     - getLevels: IQueryService<GetLevels, LevelDefinition[]>
     - putLevel: ICommandService<WithToken<PutLevel>, PutOutcome>
     + get(gameId): Promise<LevelDto[]>
-    + put(auth, gameId, levelId, body): Promise<LevelDto>
+    + put(token, gameId, levelId, body): Promise<LevelDto>
   }
 }
 package "Layer 3 · Interface Adapters / HTTP · DTOs, mappers and error mapping" #C4DAF5 {
   class "HttpDtos" as HttpDtos {
-    + RegisterRequestDto, LoginRequestDto, AuthTokensDto
-    + ProgressDto, LevelProgressDto, LevelDto
-    + SubmitResultRequestDto, LeaderboardEntryDto
-    + ErrorDto (validated with class-validator)
+    + RegisterRequestDto, LoginRequestDto, RefreshRequestDto, AuthTokensDto
+    + ProgressDto, LevelProgressDto, LevelDto, PutLevelRequestDto
+    + SubmitResultRequestDto, LeaderboardQueryDto, LeaderboardEntryDto
+    + ErrorEnvelopeDto, ErrorBodyDto (validated with class-validator)
+    + limits: MAX_SCORE, MAX_PROGRESS_ENTRIES, MAX_LEVELS_PER_ENTRY
   }
   class "HttpMappers" as HttpMappers {
+    + gameIdFromPath(raw: string): GameId
+    + levelIdFromRequest(raw: string): LevelId
     + toPlayerProgress(dto: ProgressDto): PlayerProgress
     + toProgressDto(progress: PlayerProgress): ProgressDto
-    + toGameResult(dto): GameResult
+    + toGameResult(dto: SubmitResultRequestDto): GameResult
+    + toEntryDto(entry: LeaderboardEntry): LeaderboardEntryDto
     + toLevelDto(level: LevelDefinition): LevelDto
+    + toTokensDto(tokens: AuthTokens): AuthTokensDto
+  }
+  class "HttpValidation" as HttpValidation {
+    + createValidationPipe(): ValidationPipe
+    + MaxItemsPipe(max: number)  (PipeTransform)
+    + unwrap(result): T  /  AppErrorException
   }
   class "AllExceptionsFilter" as AllExceptionsFilter {
+    - logger: ILogger
+    - logStacks: boolean
     + catch(exception: unknown, host: ArgumentsHost): void
   }
   class "AppErrorHttpMapper" as AppErrorHttpMapper {
@@ -114,6 +140,9 @@ package "Layer 3 · Interface Adapters / Decorators (AOP over the generic use-ca
   }
 }
 package "Layer 3 · Interface Adapters / Decorators · 2 of 2" #C4DAF5 {
+  class "authenticate<TMessage extends { userId }>" as Authenticate {
+    + authenticate(envelope, tokens, requiredRole): Promise<Result<TMessage, AppError>>
+  }
   class "AuthenticationCommandDecorator<TCommand extends { userId }, TResult = void>" as AuthenticationCommandDecorator {
     - inner: ICommandService<TCommand, TResult>
     - tokens: ITokenService
@@ -184,15 +213,24 @@ package "Layer 3 · Interface Adapters / System adapters (no library)" #C4DAF5 {
     + next(): string
   }
 }
-package "Layer 2 · Use Cases (Application) / Driving ports and application error" #D9C9EF {
-  class "ICommandService<TCommand, TResult = void>" as ICommandService <<port>> {
+package "Layer 2 · Use Cases (Application) / Driving ports, messages and application error" #D9C9EF {
+  interface "ICommandService<TCommand, TResult = void>" as ICommandService <<port>> {
     + execute(command: TCommand): Promise<Result<TResult, AppError>>
   }
-  class "IQueryService<TQuery, TResult>" as IQueryService <<port>> {
+  interface "IQueryService<TQuery, TResult>" as IQueryService <<port>> {
     + execute(query: TQuery): Promise<Result<TResult, AppError>>
   }
   interface "CacheKeyed" as CacheKeyed {
     + cacheKey(): string
+  }
+  class "Messages" as Messages {
+    + RegisterUser, Login, RefreshTokens
+    + GetLevels (CacheKeyed)
+    + PullProgress { userId }  (protected)
+    + PushProgress { userId }  (protected)
+    + SubmitResult { userId }  (protected)
+    + GetLeaderboard { userId } (protected, CacheKeyed)
+    + PutLevel { userId }  (protected)
   }
   interface "WithToken<M>" as WithToken {
     + token: string
@@ -205,51 +243,51 @@ package "Layer 2 · Use Cases (Application) / Driving ports and application erro
   }
 }
 package "Layer 2 · Use Cases (Application) / Driven ports · storage" #D9C9EF {
-  class "IUserRepository" as IUserRepository <<port>> {
+  interface "IUserRepository" as IUserRepository <<port>> {
     + findById(id: UserId): Promise<Optional<User>>
     + findByEmail(email: Email): Promise<Optional<User>>
     + findByUsername(name: Username): Promise<Optional<User>>
     + save(user: User): Promise<void>
   }
-  class "IProgressRepository" as IProgressRepository <<port>> {
+  interface "IProgressRepository" as IProgressRepository <<port>> {
     + load(userId: UserId, gameId: GameId): Promise<Optional<PlayerProgress>>
     + save(userId: UserId, progress: PlayerProgress): Promise<void>
     + loadAll(userId: UserId): Promise<PlayerProgress[]>
   }
-  class "ILeaderboardRepository" as ILeaderboardRepository <<port>> {
+  interface "ILeaderboardRepository" as ILeaderboardRepository <<port>> {
     + save(score: LeaderboardScore): Promise<void>
     + findByGame(gameId: GameId, levelId: Optional<LevelId>): Promise<LeaderboardScore[]>
   }
-  class "ILevelDefinitionRepository" as ILevelDefinitionRepository <<port>> {
+  interface "ILevelDefinitionRepository" as ILevelDefinitionRepository <<port>> {
     + findByGame(gameId: GameId): Promise<LevelDefinition[]>
     + findById(levelId: LevelId): Promise<Optional<LevelDefinition>>
     + save(definition: LevelDefinition): Promise<'created' | 'updated'>
   }
 }
 package "Layer 2 · Use Cases (Application) / Driven ports · security and time" #D9C9EF {
-  class "ITokenService" as ITokenService <<port>> {
+  interface "ITokenService" as ITokenService <<port>> {
     + issue(claims: TokenClaims): Promise<AuthTokens>
     + verifyAccess(token: string): Promise<Result<TokenClaims, TokenRejected>>
     + verifyRefresh(token: string): Promise<Result<TokenClaims, TokenRejected>>
   }
-  class "IPasswordHasher" as IPasswordHasher <<port>> {
+  interface "IPasswordHasher" as IPasswordHasher <<port>> {
     + hash(plain: string): Promise<PasswordHash>
     + verify(plain: string, hash: PasswordHash): Promise<boolean>
   }
-  class "IClock" as IClock <<port>> {
+  interface "IClock" as IClock <<port>> {
     + now(): Date
   }
 }
 package "Layer 2 · Use Cases (Application) / Driven ports · logging, metrics and ids" #D9C9EF {
-  class "ILogger" as ILogger <<port>> {
+  interface "ILogger" as ILogger <<port>> {
     + info(message: string, context?): void
     + warn(message: string, context?): void
     + error(message: string, context?): void
   }
-  class "IMetricsRecorder" as IMetricsRecorder <<port>> {
+  interface "IMetricsRecorder" as IMetricsRecorder <<port>> {
     + record(name: string, durationMs: number, outcome: string): void
   }
-  class "IIdGenerator" as IIdGenerator <<port>> {
+  interface "IIdGenerator" as IIdGenerator <<port>> {
     + next(): string
   }
 }
@@ -278,6 +316,7 @@ package "Layer 2 · Use Cases (Application) / Use cases · account and progress"
   class "PushProgressUseCase" as PushProgressUseCase {
     - progress: IProgressRepository
     - variants: VariantRegistry
+    - levels: ILevelDefinitionRepository
     + execute(command: PushProgress): Promise<Result<void, AppError>>
   }
 }
@@ -460,6 +499,9 @@ package "Layer 1 · Entities (Domain) / Identifiers and scores" #F6E2A0 {
     + plus(other: Score): Score
     + isHigherThan(other: Score): boolean
   }
+  class "DomainError" as DomainError <<value object>> {
+    + reason: string
+  }
   enum "GameOutcome" as GameOutcome {
     'inProgress' | 'victory' | 'defeat'
   }
@@ -520,8 +562,23 @@ CompositionRoot --> LoggerMetricsRecorder : creates
 CompositionRoot --> UuidIdGenerator : creates
 CreateApp --> CompositionRoot
 CreateApp --> AppModule
-CreateApp --> SeedLevels
-CreateApp --> AllExceptionsFilter
+CreateApp --> StartupData
+CreateApp --> AllExceptionsFilter : creates
+StartupData --> SeedLevels
+StartupData --> CompositionRoot : reads Composition
+StartupData --> ILogger
+InitialSchema ..|> MigrationInterface
+DataSourceOptions --> InitialSchema : migrationsRun
+AppConfig --> ILogger
+AppConfig --> ConsoleLogger : default
+AllExceptionsFilter --> ILogger
+AllExceptionsFilter --> ErrorHandlingDecorator : errorClassOf
+AuthController --> HttpValidation
+LeaderboardController --> HttpValidation
+ProgressController --> HttpValidation : MaxItemsPipe
+ProgressController --> HttpMappers
+LeaderboardController --> HttpMappers
+LevelsController --> HttpMappers
 AppModule --> UseCases
 AppModule --> AuthController
 AppModule --> ProgressController
@@ -558,6 +615,17 @@ AuthenticationCommandDecorator --> ITokenService
 AuthenticationQueryDecorator --> ITokenService
 AuthenticationCommandDecorator --> WithToken
 AuthenticationQueryDecorator --> WithToken
+ErrorHandlingDecorator o-- ICommandService : decoratee
+LoggingDecorator o-- ICommandService : decoratee
+MetricsDecorator o-- ICommandService : decoratee
+AuthenticationCommandDecorator o-- ICommandService : decoratee
+AuthenticationQueryDecorator o-- IQueryService : decoratee
+CachingQueryDecorator o-- IQueryService : decoratee
+AuthenticationCommandDecorator --> Authenticate
+AuthenticationQueryDecorator --> Authenticate
+Messages ..|> CacheKeyed : GetLeaderboard, GetLevels
+AuthenticationCommandDecorator --> Messages : { userId } satisfied by 5 protected messages
+AuthenticationQueryDecorator --> Messages : { userId } satisfied by 5 protected messages
 CachingQueryDecorator --> CacheKeyed : TQuery extends
 CachingQueryDecorator --> IClock
 TypeOrmUserRepository ..|> IUserRepository
@@ -596,6 +664,7 @@ RefreshTokensUseCase --> IUserRepository
 PullProgressUseCase --> IProgressRepository
 PushProgressUseCase --> IProgressRepository
 PushProgressUseCase --> VariantRegistry
+PushProgressUseCase --> ILevelDefinitionRepository
 SubmitResultUseCase --> ILeaderboardRepository
 SubmitResultUseCase --> ILevelDefinitionRepository
 SubmitResultUseCase --> IUserRepository
@@ -604,6 +673,7 @@ SubmitResultUseCase --> VariantRegistry
 GetLeaderboardUseCase --> ILeaderboardRepository
 GetLeaderboardUseCase --> ILevelDefinitionRepository
 GetLeaderboardUseCase --> VariantRegistry
+GetLeaderboardUseCase --> BestScorePerPlayerRanking : creates (per-level board)
 GetLevelsUseCase --> ILevelDefinitionRepository
 GetLevelsUseCase --> VariantRegistry
 PutLevelUseCase --> ILevelDefinitionRepository
@@ -668,7 +738,8 @@ GameResult --> LevelId
 GameResult --> GameOutcome
 GameResult --> Score
 LeaderboardEntry --> Score
-AuthTokens --> Role
+PlayerProgress --> DomainError
+GameResult --> DomainError
 PlayerProgress --> Result
 IVariantPolicyFactory --> Optional
 @enduml

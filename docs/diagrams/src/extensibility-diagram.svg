@@ -84,9 +84,9 @@
 <rect x="880" y="120" width="380" height="440" rx="10" fill="#fff" stroke="#8A93A2" stroke-width="1.5"/>
 <text class="bt" x="898" y="148">Nothing else changes</text>
 <rect class="old" x="900" y="166" width="340" height="62" rx="4"/>
-<text class="tx" x="914" y="188" font-weight="700">9 generic use cases (layer 2)</text>
-<text class="sm" x="914" y="206">ask the registry for the policy of the gameId;</text>
-<text class="sm" x="914" y="221">no if / switch on the game</text>
+<text class="tx" x="914" y="188" font-weight="700">Generic use cases (layer 2)</text>
+<text class="sm" x="914" y="206">Only 5 of 9 use the registry (Push, Submit,</text>
+<text class="sm" x="914" y="221">Leaderboard, Levels, Put); no if on the game</text>
 <rect class="old" x="900" y="240" width="340" height="62" rx="4"/>
 <text class="tx" x="914" y="262" font-weight="700">Decorator chains (layer 3)</text>
 <text class="sm" x="914" y="280">logging, errors, metrics, auth, cache wrap the</text>
