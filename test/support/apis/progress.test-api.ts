@@ -1,0 +1,91 @@
+import { mock } from 'jest-mock-extended';
+import { AppError } from '../../../src/application/errors/app-error';
+import { ErrorCode } from '../../../src/application/errors/error-codes';
+import { IProgressRepository } from '../../../src/application/ports/driven/progress-repository';
+import { PullProgressUseCase } from '../../../src/application/use-cases/progress/pull-progress.use-case';
+import { PushProgressUseCase } from '../../../src/application/use-cases/progress/push-progress.use-case';
+import { Optional } from '../../../src/common/optional';
+import { Result } from '../../../src/common/result';
+import { PlayerProgress } from '../../../src/domain/progress/player-progress';
+import { UserId } from '../../../src/domain/users/user-id';
+import { VariantRegistryMother } from '../mothers/variant-registry.mother';
+
+function userId(value: string): UserId {
+  return UserId.create(value).getOrThrow();
+}
+
+function keyOf(user: UserId, progress: PlayerProgress): string {
+  return `${user.value}|${progress.gameId.value}`;
+}
+
+/** Wires the progress use cases over an in-memory repository mock and the four real variants. */
+export class ProgressTestAPI {
+  private readonly stored = new Map<string, PlayerProgress>();
+  private readonly repository = mock<IProgressRepository>();
+  private readonly pull = new PullProgressUseCase(this.repository);
+  private readonly push = new PushProgressUseCase(this.repository, VariantRegistryMother.allFour());
+  private outcome?: Result<PlayerProgress[], AppError> | Result<void, AppError>;
+
+  constructor() {
+    this.repository.load.mockImplementation(async (user, gameId) =>
+      Optional.ofNullable(this.stored.get(`${user.value}|${gameId.value}`)),
+    );
+    this.repository.loadAll.mockImplementation(async (user) =>
+      [...this.stored.entries()]
+        .filter(([key]) => key.startsWith(`${user.value}|`))
+        .map(([, progress]) => progress),
+    );
+    this.repository.save.mockResolvedValue(undefined);
+  }
+
+  givenStoredProgress(user: string, progress: PlayerProgress): this {
+    this.stored.set(keyOf(userId(user), progress), progress);
+    return this;
+  }
+
+  async whenThePlayerPulls(user: string): Promise<this> {
+    this.outcome = await this.pull.execute({ userId: userId(user) });
+    return this;
+  }
+
+  async whenThePlayerPushes(user: string, progress: PlayerProgress[]): Promise<this> {
+    this.outcome = await this.push.execute({ userId: userId(user), progress });
+    return this;
+  }
+
+  thenItSucceeds(): this {
+    expect(this.currentOutcome().isOk()).toBe(true);
+    return this;
+  }
+
+  thenThePulledProgressIs(expected: PlayerProgress[]): this {
+    const outcome = this.currentOutcome();
+    expect(outcome.isOk() && outcome.value).toEqual(expected);
+    return this;
+  }
+
+  thenItFailsWith(code: ErrorCode): this {
+    const outcome = this.currentOutcome();
+    expect(outcome.isErr() && outcome.error.code).toBe(code);
+    return this;
+  }
+
+  /** Exactly one save happened, under this user, with an aggregate equal to `expected`. */
+  thenStoredProgressIs(user: string, expected: PlayerProgress): this {
+    expect(this.repository.save).toHaveBeenCalledTimes(1);
+    const [savedFor, saved] = this.repository.save.mock.calls[0];
+    expect(savedFor).toEqual(userId(user));
+    expect(saved).toEqual(expected);
+    return this;
+  }
+
+  thenNothingIsSaved(): this {
+    expect(this.repository.save).not.toHaveBeenCalled();
+    return this;
+  }
+
+  private currentOutcome(): Result<PlayerProgress[], AppError> | Result<void, AppError> {
+    if (!this.outcome) throw new Error('Call a when… method before asserting');
+    return this.outcome;
+  }
+}
