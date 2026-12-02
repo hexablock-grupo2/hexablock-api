@@ -13,8 +13,8 @@ export interface TokenClaims {
 export type TokenRejectionReason = 'malformed' | 'invalid' | 'expired' | 'wrong-type';
 
 /** Why a token was refused. Holds only a fixed reason, never the token itself. */
-export class TokenRejected {
-  constructor(readonly reason: TokenRejectionReason) {}
+export interface TokenRejected {
+  readonly reason: TokenRejectionReason;
 }
 
 /**
