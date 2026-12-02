@@ -66,7 +66,7 @@
 <rect x="12" y="1538" width="6116" height="34" rx="10" fill="#C4DAF5"/><rect x="12" y="1562" width="6116" height="10" fill="#C4DAF5"/>
 <text class="band-title" x="28" y="1561">Layer 3 · Interface Adapters</text><text class="band-pkg" x="333" y="1560">src/adapters/</text>
 <rect x="22" y="1586" width="6096" height="162" rx="6" fill="none" stroke="#6E9BD3" stroke-dasharray="3 3" stroke-opacity="0.7"/>
-<text class="sub-title" x="32" y="1601">HTTP · @nestjs/* and class-validator live only here</text>
+<text class="sub-title" x="32" y="1601">HTTP · the only layer-3 folder with @nestjs/* and class-validator</text>
 <rect x="22" y="1800" width="6096" height="626" rx="6" fill="none" stroke="#6E9BD3" stroke-dasharray="3 3" stroke-opacity="0.7"/>
 <text class="sub-title" x="32" y="1815">HTTP · DTOs, mappers and error mapping</text>
 <rect x="22" y="2478" width="6096" height="134" rx="6" fill="none" stroke="#6E9BD3" stroke-dasharray="3 3" stroke-opacity="0.7"/>
@@ -74,9 +74,9 @@
 <rect x="22" y="2664" width="6096" height="357" rx="6" fill="none" stroke="#6E9BD3" stroke-dasharray="3 3" stroke-opacity="0.7"/>
 <text class="sub-title" x="32" y="2679">Decorators · 2 of 2</text>
 <rect x="22" y="3073" width="6096" height="311" rx="6" fill="none" stroke="#6E9BD3" stroke-dasharray="3 3" stroke-opacity="0.7"/>
-<text class="sub-title" x="32" y="3088">Persistence · typeorm lives only here</text>
+<text class="sub-title" x="32" y="3088">Persistence · the only layer-3 folder with typeorm</text>
 <rect x="22" y="3436" width="6096" height="148" rx="6" fill="none" stroke="#6E9BD3" stroke-dasharray="3 3" stroke-opacity="0.7"/>
-<text class="sub-title" x="32" y="3451">Security adapters · jsonwebtoken and bcryptjs live only here</text>
+<text class="sub-title" x="32" y="3451">Security adapters · the only layer-3 folder with jsonwebtoken and bcryptjs</text>
 <rect x="22" y="3636" width="6096" height="118" rx="6" fill="none" stroke="#6E9BD3" stroke-dasharray="3 3" stroke-opacity="0.7"/>
 <text class="sub-title" x="32" y="3651">System adapters (no library)</text>
 <rect x="12" y="3940" width="6116" height="1645" rx="10" fill="#F3EEFA" stroke="#9A7CC4" stroke-width="1.5"/>
