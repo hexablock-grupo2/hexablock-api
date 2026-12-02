@@ -29,7 +29,10 @@ module.exports = {
     {
       ...shared,
       displayName: 'esm',
-      testMatch: ['<rootDir>/test/integration/http/**/*.spec.ts'],
+      testMatch: [
+        '<rootDir>/test/integration/http/**/*.spec.ts',
+        '<rootDir>/test/integration/e2e/**/*.e2e-spec.ts',
+      ],
       extensionsToTreatAsEsm: ['.ts'],
       transform: {
         '^.+\\.ts$': [
