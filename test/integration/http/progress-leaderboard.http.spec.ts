@@ -1,3 +1,6 @@
+import { IClock } from '../../../src/application/ports/driven/clock';
+import { Optional } from '../../../src/common/optional';
+import { NO_OVERRIDES } from '../../../src/frameworks/nest/composition';
 import { ApiTestClient } from '../../support/apis/api-test-client';
 import { FakeClock } from '../../support/fakes/fake-clock';
 import { RequestMother } from '../../support/mothers/request.mother';
@@ -375,7 +378,7 @@ describe('public leaderboard reads with a bad token', () => {
   let expiredToken: string;
 
   beforeAll(async () => {
-    api = await ApiTestClient.start({}, { clock });
+    api = await ApiTestClient.start({}, { ...NO_OVERRIDES, clock: Optional.of<IClock>(clock) });
     const tokens = await api.registerAndLogin();
     await api.http
       .post('/leaderboards/hexa-lines/results')

@@ -19,7 +19,7 @@ function productionEnv(overrides: Env = {}): Env {
 function load(env: Env) {
   const warnings: string[] = [];
   const config = loadConfig(env, {
-    warn: (message, context) => warnings.push(`${message} ${JSON.stringify(context)}`),
+    warn: (message, context) => warnings.push(`${message} ${JSON.stringify(context.orElse({}))}`),
   });
   return { config, warnings };
 }

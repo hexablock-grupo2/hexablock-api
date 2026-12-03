@@ -1,3 +1,4 @@
+import { Optional } from '../../common/optional';
 import { Result } from '../../common/result';
 import { AppError } from '../../application/errors/app-error';
 import { ErrorCodes } from '../../application/errors/error-codes';
@@ -23,11 +24,14 @@ export class ErrorHandlingDecorator<TIn, TOut>
     try {
       return await this.inner.execute(message);
     } catch (error) {
-      this.logger.error(this.name, {
-        name: this.name,
-        outcome: ErrorCodes.internal,
-        errorClass: errorClassOf(error),
-      });
+      this.logger.error(
+        this.name,
+        Optional.of({
+          name: this.name,
+          outcome: ErrorCodes.internal,
+          errorClass: errorClassOf(error),
+        }),
+      );
       return Result.err(new AppError(ErrorCodes.internal, 'Unexpected internal error'));
     }
   }

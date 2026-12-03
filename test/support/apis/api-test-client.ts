@@ -2,7 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { loadConfig } from '../../../src/frameworks/config/app-config';
 import { createApp } from '../../../src/frameworks/nest/create-app';
-import { Overrides } from '../../../src/frameworks/nest/composition';
+import { IUserRepository } from '../../../src/application/ports/driven/user-repository';
+import { Optional } from '../../../src/common/optional';
+import { NO_OVERRIDES, Overrides } from '../../../src/frameworks/nest/composition';
 import { User } from '../../../src/domain/users/user';
 import { FakeClock } from '../fakes/fake-clock';
 import { InMemoryUserRepository } from '../fakes/in-memory-user-repository';
@@ -46,7 +48,7 @@ export class ApiTestClient {
 
   static start(
     env: Record<string, string | undefined> = {},
-    overrides: Overrides = {},
+    overrides: Overrides = NO_OVERRIDES,
   ): Promise<ApiTestClient> {
     return ApiTestClient.launch(env, overrides);
   }
@@ -57,7 +59,11 @@ export class ApiTestClient {
     env: Record<string, string | undefined> = {},
   ): Promise<ApiTestClient> {
     const store = new InMemoryUserRepository(users);
-    return ApiTestClient.launch(env, { userRepository: store }, store);
+    return ApiTestClient.launch(
+      env,
+      { ...NO_OVERRIDES, userRepository: Optional.of<IUserRepository>(store) },
+      store,
+    );
   }
 
   /** The message startup fails with when the user store holds `users`, or '' when it starts. */
@@ -81,9 +87,9 @@ export class ApiTestClient {
   ): Promise<ApiTestClient> {
     const logger = new FakeLogger();
     const app = await createApp(loadConfig(testEnv(env), logger), {
-      logger,
-      clock: new FakeClock(),
       ...overrides,
+      logger: Optional.of(overrides.logger.orElse(logger)),
+      clock: Optional.of(overrides.clock.orElse(new FakeClock())),
     });
     return new ApiTestClient(app, logger, userStore);
   }

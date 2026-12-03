@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { ConsoleLogger } from '../../adapters/system/console-logger';
 import { ILogger } from '../../application/ports/driven/logger';
+import { Optional } from '../../common/optional';
 
 /** A plain environment object, such as `process.env` or one a test builds. */
 export type Env = Readonly<Record<string, string | undefined>>;
@@ -138,9 +139,10 @@ function checkAdmin(env: Env): void {
 function readJwtSecrets(env: Env, logger: Pick<ILogger, 'warn'>): [string, string] {
   const generated = JWT_SECRET_NAMES.filter((name) => !env[name]);
   if (generated.length > 0) {
-    logger.warn('JWT secrets generated for this process; tokens will not survive a restart', {
-      variables: generated,
-    });
+    logger.warn(
+      'JWT secrets generated for this process; tokens will not survive a restart',
+      Optional.of({ variables: generated }),
+    );
   }
   const [access, refresh] = JWT_SECRET_NAMES.map(
     (name) => env[name] || randomBytes(32).toString('base64url'),

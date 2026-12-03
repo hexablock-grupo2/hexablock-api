@@ -5,7 +5,7 @@ import { AllExceptionsFilter } from '../../adapters/http/all-exceptions.filter';
 import { createValidationPipe } from '../../adapters/http/validation';
 import { AppConfig } from '../config/app-config';
 import { AppModule } from './app.module';
-import { buildComposition, Overrides } from './composition';
+import { buildComposition, NO_OVERRIDES, Overrides } from './composition';
 import { seedStartupData } from './startup-data';
 import { setupSwagger } from './swagger';
 
@@ -15,7 +15,7 @@ import { setupSwagger } from './swagger';
  */
 export async function createApp(
   config: AppConfig,
-  overrides: Overrides = {},
+  overrides: Overrides = NO_OVERRIDES,
 ): Promise<INestApplication> {
   const composition = await buildComposition(config, overrides);
   try {
