@@ -9,13 +9,13 @@ import { Composition } from './composition';
 const ADMIN_USERNAME = 'admin';
 
 /**
- * Fills the database at startup: the level seed, and the admin user when `ADMIN_EMAIL` and
+ * Fills the database at startup: the level seed from the JSON files in `LEVELS_DIR`, and the admin user when `ADMIN_EMAIL` and
  * `ADMIN_PASSWORD` are set. Both steps are idempotent. An existing account with that email is
  * never changed: a player is not promoted, only a warning is logged. Throws when the `admin`
  * username already belongs to another email.
  */
 export async function seedStartupData(composition: Composition, config: AppConfig): Promise<void> {
-  await seedLevels(composition.levels);
+  await seedLevels(composition.levels, config.levelsDir);
   if (config.adminEmail === undefined || config.adminPassword === undefined) return;
 
   const email = Email.create(config.adminEmail);

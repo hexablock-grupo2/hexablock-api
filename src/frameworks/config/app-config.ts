@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { resolve } from 'node:path';
 import { ConsoleLogger } from '../../adapters/system/console-logger';
 import { ILogger } from '../../application/ports/driven/logger';
 
@@ -20,6 +21,18 @@ export interface AppConfig {
   readonly adminEmail?: string;
   readonly adminPassword?: string;
   readonly cacheTtlSeconds: number;
+  /** Folder with the level JSON files, one subfolder per game. */
+  readonly levelsDir: string;
+}
+
+/**
+ * The repo's `levels` folder. `src/frameworks/config` and `dist/frameworks/config` are both three
+ * levels below the repo root. Where `__dirname` does not exist (ES modules, as in the Jest HTTP
+ * project) it falls back to the working directory.
+ */
+function defaultLevelsDir(): string {
+  const root = typeof __dirname === 'string' ? resolve(__dirname, '../../..') : process.cwd();
+  return resolve(root, 'levels');
 }
 
 const NODE_ENVS: readonly AppConfig['nodeEnv'][] = ['development', 'test', 'production'];
@@ -52,6 +65,8 @@ const ADMIN_PASSWORD_MAX_BYTES = 72;
  * - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: when both are set, an admin user is created at startup if
  *   absent. The password must be 8 to 72 bytes. Default unset.
  * - `CACHE_TTL_SECONDS`: lifetime of cached leaderboards and levels. Default `30`.
+ * - `LEVELS_DIR`: folder with the level JSON files (`<LEVELS_DIR>/<gameId>/*.json`), seeded at
+ *   startup. Default: the repo's `levels` folder.
  *
  * Throws an error naming the offending variables and the rule, never their values.
  */
@@ -83,6 +98,7 @@ export function loadConfig(
     adminEmail: env.ADMIN_EMAIL || undefined,
     adminPassword: env.ADMIN_PASSWORD || undefined,
     cacheTtlSeconds: readInt(env, 'CACHE_TTL_SECONDS', 30, 0),
+    levelsDir: env.LEVELS_DIR ? resolve(env.LEVELS_DIR) : defaultLevelsDir(),
   };
 }
 
