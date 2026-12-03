@@ -34,7 +34,7 @@
 <text class="lib" x="350" y="181">@nestjs/* (frameworks/nest)</text>
 <rect class="box" x="590" y="126" width="244" height="66" rx="4"/>
 <text class="tx" x="602" y="146" font-weight="700">Config, ORM, seed data</text>
-<text class="sm mono" x="602" y="164">config/ · orm/</text>
+<text class="sm mono" x="602" y="164" style="font-size:11px">config/ · orm/seed (levels/*.json)</text>
 <text class="lib" x="602" y="181">typeorm (orm/, migrations)</text>
 
 <!-- Layer 3 -->
@@ -84,13 +84,13 @@
 <text class="bt" x="86" y="714">Layer 1 · Entities (Domain)</text>
 <text class="bp" x="420" y="714">src/domain/</text>
 <rect class="box" x="86" y="734" width="244" height="58" rx="4"/>
-<text class="tx" x="98" y="754" font-weight="700">Entities and value objects</text>
-<text class="sm" x="98" y="772">User, PlayerProgress, GameResult ...</text>
+<text class="tx" x="98" y="754" font-weight="700">Entities and values</text>
+<text class="sm" x="98" y="772">User, PlayerProgress, GameResult, Score ...</text>
 <rect class="box" x="342" y="734" width="244" height="58" rx="4"/>
 <text class="tx" x="354" y="754" font-weight="700">Variant policies</text>
-<text class="sm" x="354" y="772">factories, Strategy, VariantRegistry</text>
+<text class="sm" x="354" y="772">factories, Strategy, Fit solver, registry</text>
 <rect class="box" x="598" y="734" width="236" height="58" rx="4"/>
-<text class="tx" x="610" y="754" font-weight="700">Ranking policies</text>
+<text class="tx" x="610" y="754" font-weight="700">Ranking policies and metrics</text>
 <text class="ok" x="610" y="772">imports nothing from outside</text>
 
 <!-- dependency arrows (inward) -->
@@ -129,7 +129,7 @@
 <rect class="box" x="900" y="342" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="364" font-weight="700">1 · ErrorHandlingDecorator</text><text class="sm" x="914" y="382">exception → AppError('internal')</text>
 <rect class="box" x="900" y="420" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="442" font-weight="700">2 · LoggingDecorator</text><text class="sm" x="914" y="460">logs each call and its outcome</text>
 <rect class="box" x="900" y="498" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="520" font-weight="700">3 · MetricsDecorator</text><text class="sm" x="914" y="538">records duration and outcome</text>
-<rect class="box" x="900" y="576" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="598" font-weight="700">4 · Authentication*Decorator</text><text class="sm" x="914" y="616">protected use cases: token → userId (+ role)</text>
+<rect class="box" x="900" y="576" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="598" font-weight="700">4 · Authentication*Decorator</text><text class="sm" x="914" y="616">protected use cases only: token → userId (+ role)</text>
 <rect class="box" x="900" y="654" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="676" font-weight="700">5 · CachingQueryDecorator</text><text class="sm" x="914" y="694">leaderboard and levels queries, TTL only</text>
 <rect x="900" y="732" width="360" height="52" rx="4" fill="#F3EEFA" stroke="#9A7CC4"/><text class="tx" x="914" y="754" font-weight="700">6 · Use case (layer 2)</text><text class="sm" x="914" y="772">business logic, no logging, no auth, no cache</text>
 </g>

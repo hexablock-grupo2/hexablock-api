@@ -9,9 +9,18 @@ title HexaBlock Suite (backend REST API) · Class diagram
 package "Layer 4 · Frameworks & Drivers / Composition root · src/frameworks/nest/composition.ts (the only place that knows every concrete class)" #D5DAE1 {
   class "CompositionRoot" as CompositionRoot <<composition root>> {
     - builds the 9 use cases (RegisterUser ... PutLevel), each wrapped in its decorator chain
-    - wraps with: error handling, logging, metrics, authentication, caching
+    - wraps with: error handling, logging, metrics, authentication (protected use cases only), caching (leaderboard and levels)
     - Composition exposes: dataSource, useCases, levels, users, hasher, ids, logger
-    + buildComposition(config: AppConfig, overrides: Overrides): Promise<Composition>
+    + buildComposition(config: AppConfig, overrides: Overrides = NO_OVERRIDES): Promise<Composition>
+  }
+  interface "Overrides" as Overrides {
+    + progressRepository: Optional<IProgressRepository>
+    + userRepository: Optional<IUserRepository>
+    + leaderboardRepository: Optional<ILeaderboardRepository>
+    + levelRepository: Optional<ILevelDefinitionRepository>
+    + clock: Optional<IClock>
+    + logger: Optional<ILogger>
+    + NO_OVERRIDES: Overrides  (every part none)
   }
   interface "UseCases" as UseCases {
     + register: ICommandService<RegisterUser>
@@ -19,7 +28,7 @@ package "Layer 4 · Frameworks & Drivers / Composition root · src/frameworks/ne
     + refresh: ICommandService<RefreshTokens, AuthTokens>
     + pullProgress: IQueryService<WithToken<PullProgress>, PlayerProgress[]>
     + pushProgress: ICommandService<WithToken<PushProgress>>
-    + getLeaderboard: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>
+    + getLeaderboard: IQueryService<GetLeaderboard, LeaderboardEntry[]>
     + submitResult: ICommandService<WithToken<SubmitResult>>
     + getLevels: IQueryService<GetLevels, LevelDefinition[]>
     + putLevel: ICommandService<WithToken<PutLevel>, 'created' | 'updated'>
@@ -37,6 +46,7 @@ package "Layer 4 · Frameworks & Drivers / Nest bootstrap, configuration and ORM
     + databaseUrl: string
     + jwtAccessSecret: string
     + cacheTtlSeconds: number
+    + levelsDir: string  (LEVELS_DIR)
     + loadConfig(env: Env, logger: Pick<ILogger, "warn">): AppConfig
   }
   class "DataSourceOptions" as DataSourceOptions {
@@ -55,8 +65,19 @@ package "Layer 4 · Frameworks & Drivers / Nest bootstrap, configuration and ORM
     + seedStartupData(composition: Composition, config: AppConfig): Promise<void>
   }
   class "SeedLevels" as SeedLevels {
-    + SEED_LEVELS: SeedLevel[]  (15 Fit, 10 Sort)
-    + seedLevels(repository: ILevelDefinitionRepository): Promise<void>
+    + seedLevels(repository: ILevelDefinitionRepository, levelsDir: string): Promise<void>
+    + toDefinition(level: SeedLevel): LevelDefinition
+  }
+  class "JsonLevelFiles" as JsonLevelFiles {
+    + reads levels/<gameId>/*.json  (skips fixtures/)
+    + readJsonLevelFiles(levelsDir: string): SeedLevel[]
+  }
+  interface "SeedLevel" as SeedLevel {
+    + levelId: string
+    + gameId: string
+    + order: number
+    + schemaVersion: number
+    + section: unknown
   }
 }
 package "Layer 3 · Interface Adapters / HTTP · the only layer-3 folder with @nestjs/* and class-validator" #C4DAF5 {
@@ -75,15 +96,15 @@ package "Layer 3 · Interface Adapters / HTTP · the only layer-3 folder with @n
     + putProgress(token, body): Promise<void>
   }
   class "LeaderboardController" as LeaderboardController {
-    - board: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>
+    - board: IQueryService<GetLeaderboard, LeaderboardEntry[]>  (public)
     - submit: ICommandService<WithToken<SubmitResult>>
-    + getBoard(token, gameId, query): Promise<LeaderboardEntryDto[]>
+    + getBoard(gameId, query): Promise<LeaderboardEntryDto[]>
     + submitResult(token, gameId, body): Promise<void>
   }
   class "LevelsController" as LevelsController {
     - getLevels: IQueryService<GetLevels, LevelDefinition[]>
     - putLevel: ICommandService<WithToken<PutLevel>, PutOutcome>
-    + get(gameId): Promise<LevelDto[]>
+    + get(gameId): Promise<LevelDto[]>  (LevelDto.id)
     + put(token, gameId, levelId, body): Promise<LevelDto>
   }
 }
@@ -201,9 +222,9 @@ package "Layer 3 · Interface Adapters / System adapters (no library)" #C4DAF5 {
     + now(): Date
   }
   class "ConsoleLogger" as ConsoleLogger {
-    + info(message: string, context?): void
-    + warn(message: string, context?): void
-    + error(message: string, context?): void
+    + info(message: string, context: Optional<LogContext>): void
+    + warn(message: string, context: Optional<LogContext>): void
+    + error(message: string, context: Optional<LogContext>): void
   }
   class "LoggerMetricsRecorder" as LoggerMetricsRecorder {
     - logger: ILogger
@@ -229,7 +250,7 @@ package "Layer 2 · Use Cases (Application) / Driving ports, messages and applic
     + PullProgress { userId }  (protected)
     + PushProgress { userId }  (protected)
     + SubmitResult { userId }  (protected)
-    + GetLeaderboard { userId } (protected, CacheKeyed)
+    + GetLeaderboard { gameId, levelId: Optional<LevelId>, limit }  (public, CacheKeyed)
     + PutLevel { userId }  (protected)
   }
   interface "WithToken<M>" as WithToken {
@@ -280,9 +301,10 @@ package "Layer 2 · Use Cases (Application) / Driven ports · security and time"
 }
 package "Layer 2 · Use Cases (Application) / Driven ports · logging, metrics and ids" #D9C9EF {
   interface "ILogger" as ILogger <<port>> {
-    + info(message: string, context?): void
-    + warn(message: string, context?): void
-    + error(message: string, context?): void
+    + LogContext = Record<string, unknown>
+    + info(message: string, context: Optional<LogContext>): void
+    + warn(message: string, context: Optional<LogContext>): void
+    + error(message: string, context: Optional<LogContext>): void
   }
   interface "IMetricsRecorder" as IMetricsRecorder <<port>> {
     + record(name: string, durationMs: number, outcome: string): void
@@ -351,6 +373,7 @@ package "Layer 1 · Entities (Domain) / Variants · Abstract Factory and registr
     + gameId: GameId
     + createResultPolicy(): IResultPolicy
     + createLevelValidator(): Optional<ILevelSectionValidator<unknown>>
+    + createLevelRanking(): Optional<IRankingPolicy>
     + createBoardRanking(): IRankingPolicy
   }
   class "VariantRegistry" as VariantRegistry {
@@ -363,24 +386,28 @@ package "Layer 1 · Entities (Domain) / Variants · Abstract Factory and registr
     + gameId: GameId
     + createResultPolicy(): IResultPolicy
     + createLevelValidator(): none
+    + createLevelRanking(): none
     + createBoardRanking(): IRankingPolicy
   }
   class "FitPolicies" as FitPolicies {
     + gameId: GameId
     + createResultPolicy(): IResultPolicy
     + createLevelValidator(): Optional<...>
+    + createLevelRanking(): Optional<IRankingPolicy>
     + createBoardRanking(): IRankingPolicy
   }
   class "SortPolicies" as SortPolicies {
     + gameId: GameId
     + createResultPolicy(): IResultPolicy
     + createLevelValidator(): Optional<...>
+    + createLevelRanking(): Optional<IRankingPolicy>
     + createBoardRanking(): IRankingPolicy
   }
   class "MergePolicies" as MergePolicies {
     + gameId: GameId
     + createResultPolicy(): IResultPolicy
     + createLevelValidator(): none
+    + createLevelRanking(): none
     + createBoardRanking(): IRankingPolicy
   }
 }
@@ -409,6 +436,7 @@ package "Layer 1 · Entities (Domain) / Variants · Strategy: level validators" 
     + parse(section: unknown): Result<TSection, InvalidLevel>
   }
   class "FitLevelSectionValidator" as FitLevelSectionValidator {
+    - solver: IFitSolver
     + parse(section: unknown): Result<FitSection, InvalidLevel>
   }
   class "SortLevelSectionValidator" as SortLevelSectionValidator {
@@ -418,15 +446,49 @@ package "Layer 1 · Entities (Domain) / Variants · Strategy: level validators" 
     + reason: string
   }
 }
+package "Layer 1 · Entities (Domain) / Variants · Strategy: Fit solvability check" #F6E2A0 {
+  interface "IFitSolver" as IFitSolver {
+    + verdict(figure: readonly HexCell[], pieceShapes: readonly (readonly HexCell[])[]): FitSolverVerdict
+  }
+  class "FitSolver" as FitSolver {
+    - maxNodes: number  (MAX_FIT_SOLVER_NODES = 200_000)
+    + MAX_FIT_FIGURE_CELLS = 64
+    + MAX_FIT_PIECES = 16
+    + verdict(figure, pieceShapes): FitSolverVerdict
+  }
+  enum "FitSolverVerdict" as FitSolverVerdict {
+    'solvable' | 'unsolvable' | 'too-complex'
+  }
+  interface "HexCell" as HexCell {
+    + q: number
+    + r: number
+  }
+}
 package "Layer 1 · Entities (Domain) / Variants · Strategy: ranking policies" #F6E2A0 {
   interface "IRankingPolicy" as IRankingPolicy {
     + rank(scores: readonly LeaderboardScore[], limit: number): LeaderboardEntry[]
   }
-  class "BestScorePerPlayerRanking" as BestScorePerPlayerRanking {
+  class "BestPerPlayerRanking" as BestPerPlayerRanking {
+    - metric: IRankingMetric
     + rank(scores, limit): LeaderboardEntry[]
   }
   class "SumOfBestPerLevelRanking" as SumOfBestPerLevelRanking {
+    - metric: IRankingMetric
     + rank(scores, limit): LeaderboardEntry[]
+  }
+}
+package "Layer 1 · Entities (Domain) / Variants · Strategy: ranking metrics" #F6E2A0 {
+  interface "IRankingMetric" as IRankingMetric {
+    + valueOf(row: LeaderboardScore): Optional<number>
+    + toEntry(rank: number, player: string, value: number): LeaderboardEntry
+  }
+  class "ScoreMetric" as ScoreMetric {
+    + valueOf(row): Optional<number>  (points)
+    + toEntry(rank, player, value): LeaderboardEntry
+  }
+  class "StarsMetric" as StarsMetric {
+    + valueOf(row): Optional<number>  (stars)
+    + toEntry(rank, player, value): LeaderboardEntry
   }
 }
 package "Layer 1 · Entities (Domain) / Entities and result values" #F6E2A0 {
@@ -442,7 +504,8 @@ package "Layer 1 · Entities (Domain) / Entities and result values" #F6E2A0 {
     + player: string
     + gameId: GameId
     + levelId: Optional<LevelId>
-    + score: Score
+    + score: Optional<Score>
+    + stars: Optional<number>
     + outcome: GameOutcome
     + at: Date
   }
@@ -456,15 +519,16 @@ package "Layer 1 · Entities (Domain) / Entities and result values" #F6E2A0 {
   }
   class "PlayerProgress" as PlayerProgress {
     + gameId: GameId
-    + bestScore: Score
+    + bestScore: Optional<Score>
     + levels: ReadonlyMap<string, LevelProgress>
+    + empty(gameId: GameId): PlayerProgress
     + withBestScore(score: Score): PlayerProgress
     + withLevel(levelId: LevelId, p: LevelProgress): PlayerProgress
     + merge(other: PlayerProgress): Result<PlayerProgress, DomainError>
   }
   class "LevelProgress" as LevelProgress {
     + completed: boolean
-    + best: Score
+    + best: Optional<Score>
     + stars: number
     + merge(other: LevelProgress): LevelProgress
   }
@@ -472,13 +536,14 @@ package "Layer 1 · Entities (Domain) / Entities and result values" #F6E2A0 {
     + gameId: GameId
     + levelId: Optional<LevelId>
     + outcome: GameOutcome
-    + score: Score
+    + score: Optional<Score>
     + stars: Optional<number>
   }
   class "LeaderboardEntry" as LeaderboardEntry {
     + rank: number
     + player: string
-    + score: Score
+    + score: Optional<Score>
+    + stars: Optional<number>  (exactly one of score and stars is present)
   }
 }
 package "Layer 1 · Entities (Domain) / Identifiers and scores" #F6E2A0 {
@@ -496,8 +561,10 @@ package "Layer 1 · Entities (Domain) / Identifiers and scores" #F6E2A0 {
   }
   class "Score" as Score {
     + points: number
+    + zero(): Score
     + plus(other: Score): Score
     + isHigherThan(other: Score): boolean
+    + higherOf(a: Optional<Score>, b: Optional<Score>): Optional<Score>  (static)
   }
   class "DomainError" as DomainError {
     + reason: string
@@ -537,6 +604,7 @@ package "Common · used by every layer / Result and Optional (no dependencies)" 
   }
 }
 CompositionRoot --> UseCases : creates
+CompositionRoot --> Overrides
 CompositionRoot --> AppConfig
 CompositionRoot --> DataSourceOptions
 CompositionRoot --> VariantRegistry : creates and fills
@@ -560,6 +628,7 @@ CompositionRoot --> SystemClock : creates
 CompositionRoot --> ConsoleLogger : creates
 CompositionRoot --> LoggerMetricsRecorder : creates
 CompositionRoot --> UuidIdGenerator : creates
+CreateApp --> Overrides
 CreateApp --> CompositionRoot
 CreateApp --> AppModule
 CreateApp --> StartupData
@@ -585,6 +654,9 @@ AppModule --> ProgressController
 AppModule --> LeaderboardController
 AppModule --> LevelsController
 SeedLevels --> ILevelDefinitionRepository
+SeedLevels --> JsonLevelFiles : reads the level files
+SeedLevels --> SeedLevel
+JsonLevelFiles --> SeedLevel : creates
 AuthController --> ICommandService
 ProgressController --> ICommandService
 ProgressController --> IQueryService
@@ -624,8 +696,8 @@ CachingQueryDecorator o-- IQueryService : decoratee
 AuthenticationCommandDecorator --> Authenticate
 AuthenticationQueryDecorator --> Authenticate
 Messages ..|> CacheKeyed : GetLeaderboard, GetLevels
-AuthenticationCommandDecorator --> Messages : { userId } satisfied by 5 protected messages
-AuthenticationQueryDecorator --> Messages : { userId } satisfied by 5 protected messages
+AuthenticationCommandDecorator --> Messages : { userId } satisfied by 4 protected messages
+AuthenticationQueryDecorator --> Messages : { userId } satisfied by 4 protected messages
 CachingQueryDecorator --> CacheKeyed : TQuery extends
 CachingQueryDecorator --> IClock
 TypeOrmUserRepository ..|> IUserRepository
@@ -673,7 +745,7 @@ SubmitResultUseCase --> VariantRegistry
 GetLeaderboardUseCase --> ILeaderboardRepository
 GetLeaderboardUseCase --> ILevelDefinitionRepository
 GetLeaderboardUseCase --> VariantRegistry
-GetLeaderboardUseCase --> BestScorePerPlayerRanking : creates (per-level board)
+GetLeaderboardUseCase --> IRankingPolicy : asks the factory for it
 GetLevelsUseCase --> ILevelDefinitionRepository
 GetLevelsUseCase --> VariantRegistry
 PutLevelUseCase --> ILevelDefinitionRepository
@@ -693,17 +765,34 @@ SortPolicies ..|> IVariantPolicyFactory
 MergePolicies ..|> IVariantPolicyFactory
 IVariantPolicyFactory --> IResultPolicy : creates
 IVariantPolicyFactory --> ILevelSectionValidator : creates
-IVariantPolicyFactory --> IRankingPolicy : creates
+IVariantPolicyFactory --> IRankingPolicy : creates (level and board)
 LinesPolicies --> LinesResultPolicy : creates
 FitPolicies --> FitResultPolicy : creates
 SortPolicies --> SortResultPolicy : creates
 MergePolicies --> MergeResultPolicy : creates
 FitPolicies --> FitLevelSectionValidator : creates
 SortPolicies --> SortLevelSectionValidator : creates
-LinesPolicies --> BestScorePerPlayerRanking : creates
-MergePolicies --> BestScorePerPlayerRanking : creates
-FitPolicies --> SumOfBestPerLevelRanking : creates
-SortPolicies --> SumOfBestPerLevelRanking : creates
+FitPolicies --> FitSolver : creates
+FitLevelSectionValidator --> IFitSolver : solver
+FitSolver ..|> IFitSolver
+IFitSolver --> FitSolverVerdict
+IFitSolver --> HexCell
+LinesPolicies --> BestPerPlayerRanking : creates (board)
+MergePolicies --> BestPerPlayerRanking : creates (board)
+SortPolicies --> BestPerPlayerRanking : creates (level)
+FitPolicies --> BestPerPlayerRanking : creates (level)
+FitPolicies --> SumOfBestPerLevelRanking : creates (board)
+SortPolicies --> SumOfBestPerLevelRanking : creates (board)
+FitPolicies --> StarsMetric : creates
+LinesPolicies --> ScoreMetric : creates
+SortPolicies --> ScoreMetric : creates
+MergePolicies --> ScoreMetric : creates
+ScoreMetric ..|> IRankingMetric
+StarsMetric ..|> IRankingMetric
+BestPerPlayerRanking o-- IRankingMetric : metric
+SumOfBestPerLevelRanking o-- IRankingMetric : metric
+IRankingMetric --> LeaderboardScore
+IRankingMetric --> LeaderboardEntry
 LinesResultPolicy ..|> IResultPolicy
 FitResultPolicy ..|> IResultPolicy
 SortResultPolicy ..|> IResultPolicy
@@ -712,7 +801,7 @@ IResultPolicy --> ResultRejection
 FitLevelSectionValidator ..|> ILevelSectionValidator : «bind» <FitSection>
 SortLevelSectionValidator ..|> ILevelSectionValidator : «bind» <SortSection>
 ILevelSectionValidator --> InvalidLevel
-BestScorePerPlayerRanking ..|> IRankingPolicy
+BestPerPlayerRanking ..|> IRankingPolicy
 SumOfBestPerLevelRanking ..|> IRankingPolicy
 IRankingPolicy --> LeaderboardScore
 IRankingPolicy --> LeaderboardEntry
@@ -738,6 +827,12 @@ GameResult --> LevelId
 GameResult --> GameOutcome
 GameResult --> Score
 LeaderboardEntry --> Score
+LeaderboardScore --> Optional : score, stars
+PlayerProgress --> Optional : bestScore
+LevelProgress --> Optional : best
+GameResult --> Optional : score, stars
+LeaderboardEntry --> Optional : score, stars
+ILogger --> Optional : context
 PlayerProgress --> DomainError
 GameResult --> DomainError
 PlayerProgress --> Result
