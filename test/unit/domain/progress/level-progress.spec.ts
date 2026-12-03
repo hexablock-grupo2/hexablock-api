@@ -15,6 +15,20 @@ describe('LevelProgress', () => {
     expect(merged).toEqual(LevelProgressMother.completed({ best: 80, stars: 3 }));
   });
 
+  it('should_keep_present_best_when_merging_with_missing_best', () => {
+    // Arrange
+    const withBest = LevelProgressMother.completed({ best: 40 });
+    const withoutBest = LevelProgressMother.completed({ best: null });
+
+    // Act
+    const forward = withBest.merge(withoutBest);
+    const backward = withoutBest.merge(withBest);
+
+    // Assert
+    expect(forward.best.map((score) => score.points).orElse(-1)).toBe(40);
+    expect(backward).toEqual(forward);
+  });
+
   // api-from-class-diagram-v0/U2/T14
   it.each<[string, LevelProgress, LevelProgress]>([
     [

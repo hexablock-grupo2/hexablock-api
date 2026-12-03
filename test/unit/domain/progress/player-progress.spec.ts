@@ -1,3 +1,4 @@
+import { Optional } from '../../../../src/common/optional';
 import { Result } from '../../../../src/common/result';
 import { PlayerProgress } from '../../../../src/domain/progress/player-progress';
 import { DomainError } from '../../../../src/domain/shared/domain-error';
@@ -112,7 +113,8 @@ describe('PlayerProgress', () => {
     expect(progress.levels.get(L1)).toEqual(LevelProgressMother.fitLevelCompleted(3));
   });
 
-  it('should_have_no_best_score_and_no_levels_when_progress_is_empty', () => {
+  // pr7-review-fixes/U5/T4
+  it('should_start_without_best_score_when_progress_is_empty', () => {
     // Arrange
     const gameId = 'hexa-merge';
 
@@ -120,7 +122,51 @@ describe('PlayerProgress', () => {
     const progress = PlayerProgressMother.empty(gameId);
 
     // Assert
-    expect(progress.bestScore).toEqual(Score.zero());
+    expect(progress.bestScore.isPresent()).toBe(false);
     expect(progress.levels.size).toBe(0);
+  });
+
+  // pr7-review-fixes/U5/T5
+  it('should_store_best_score_when_with_best_score_is_called', () => {
+    // Arrange
+    const progress = PlayerProgressMother.empty('hexa-lines');
+    const score = Score.create(40).getOrThrow();
+
+    // Act
+    const updated = progress.withBestScore(score);
+
+    // Assert
+    expect(updated.bestScore).toEqual(Optional.of(score));
+    expect(progress.bestScore.isPresent()).toBe(false);
+  });
+
+  // pr7-review-fixes/U5/T6
+  it('should_merge_levels_without_scores_when_variant_has_no_points', () => {
+    // Arrange
+    const local = PlayerProgressMother.fitLevelCompleted(L1, 1);
+    const remote = PlayerProgressMother.fitLevelCompleted(L1, 3);
+
+    // Act
+    const merged = local.merge(remote).getOrThrow();
+
+    // Assert
+    expect(merged.bestScore.isPresent()).toBe(false);
+    expect(merged.levels.get(L1)).toEqual(LevelProgressMother.fitLevelCompleted(3));
+    expect(merged.levels.get(L1)?.best.isPresent()).toBe(false);
+  });
+
+  // pr7-review-fixes/U5/T7
+  it('should_keep_present_best_when_merging_with_missing_best', () => {
+    // Arrange
+    const withScore = PlayerProgressMother.withBestScore(70, { gameId: 'hexa-fit' });
+    const withoutScore = PlayerProgressMother.empty('hexa-fit');
+
+    // Act
+    const forward = withScore.merge(withoutScore).getOrThrow();
+    const backward = withoutScore.merge(withScore).getOrThrow();
+
+    // Assert
+    expect(forward.bestScore).toEqual(Optional.of(Score.create(70).getOrThrow()));
+    expect(backward.bestScore).toEqual(forward.bestScore);
   });
 });

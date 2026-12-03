@@ -12,6 +12,9 @@ export class SortResultPolicy implements IResultPolicy {
     if (!result.levelId.isPresent()) {
       return Result.err(new ResultRejection('Hexa Sort result needs a level'));
     }
+    if (!result.score.isPresent()) {
+      return Result.err(new ResultRejection('Hexa Sort result needs a score'));
+    }
     if (result.stars.isPresent()) {
       return Result.err(new ResultRejection('Hexa Sort has no stars'));
     }

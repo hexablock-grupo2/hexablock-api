@@ -18,8 +18,11 @@ export class LeaderboardScoreEntity {
   @Column({ name: 'level_id', type: 'varchar', nullable: true })
   levelId!: string | null;
 
-  @Column({ type: 'int' })
-  score!: number;
+  @Column({ type: 'int', nullable: true })
+  score!: number | null;
+
+  @Column({ type: 'int', nullable: true })
+  stars!: number | null;
 
   @Column({ type: 'varchar' })
   outcome!: string;

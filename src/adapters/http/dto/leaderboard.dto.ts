@@ -51,11 +51,18 @@ export class SubmitResultRequestDto {
   @IsIn(OUTCOMES)
   outcome!: (typeof OUTCOMES)[number];
 
-  @ApiProperty({ example: 320, minimum: 0, maximum: INT32_MAX })
+  @ApiPropertyOptional({
+    example: 320,
+    minimum: 0,
+    maximum: INT32_MAX,
+    nullable: true,
+    description: 'Required for Sort, Lines and Merge; rejected for Fit.',
+  })
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(INT32_MAX)
-  score!: number;
+  score?: number | null;
 
   @ApiPropertyOptional({ example: 3, minimum: 0, maximum: 3, description: 'Hexa Fit only.' })
   @IsOptional()

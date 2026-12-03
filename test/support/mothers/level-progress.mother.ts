@@ -1,9 +1,11 @@
+import { Optional } from '../../../src/common/optional';
 import { LevelProgress } from '../../../src/domain/progress/level-progress';
 import { Score } from '../../../src/domain/shared/score';
 
+/** `best: null` means the level has no points. */
 export interface LevelProgressOverrides {
   completed?: boolean;
-  best?: number;
+  best?: number | null;
   stars?: number;
 }
 
@@ -18,9 +20,9 @@ export class LevelProgressMother {
     return LevelProgressMother.build({ completed: false, best: 0, stars: 0, ...overrides });
   }
 
-  /** A completed Fit level with the given stars. */
+  /** A completed Fit level with the given stars and no points. */
   static fitLevelCompleted(stars = 3, overrides: LevelProgressOverrides = {}): LevelProgress {
-    return LevelProgressMother.completed({ stars, ...overrides });
+    return LevelProgressMother.completed({ best: null, stars, ...overrides });
   }
 
   /** A completed Sort level: Sort has no stars. */
@@ -31,7 +33,7 @@ export class LevelProgressMother {
   private static build(fields: Required<LevelProgressOverrides>): LevelProgress {
     return LevelProgress.create({
       completed: fields.completed,
-      best: Score.create(fields.best).getOrThrow(),
+      best: Optional.ofNullable(fields.best).map((points) => Score.create(points).getOrThrow()),
       stars: fields.stars,
     }).getOrThrow();
   }

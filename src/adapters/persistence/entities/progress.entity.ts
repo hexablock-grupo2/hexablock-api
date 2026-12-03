@@ -4,7 +4,7 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 export interface StoredLevelProgress {
   levelId: string;
   completed: boolean;
-  best: number;
+  best: number | null;
   stars: number;
 }
 
@@ -16,8 +16,8 @@ export class ProgressEntity {
   @PrimaryColumn({ name: 'game_id', type: 'varchar' })
   gameId!: string;
 
-  @Column({ name: 'best_score', type: 'int' })
-  bestScore!: number;
+  @Column({ name: 'best_score', type: 'int', nullable: true })
+  bestScore!: number | null;
 
   @Column({ type: 'simple-json' })
   levels!: StoredLevelProgress[];

@@ -56,6 +56,7 @@ export class SubmitResultUseCase implements ICommandService<SubmitResult> {
       gameId: result.gameId,
       levelId: result.levelId,
       score: result.score,
+      stars: result.stars,
       outcome: result.outcome,
       at: this.clock.now(),
     };

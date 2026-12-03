@@ -33,6 +33,26 @@ describe('initial schema migration', () => {
     expect(pending.upQueries).toEqual([]);
   });
 
+  // pr7-review-fixes/U5/T15
+  it('should_accept_null_score_and_stars_column_when_migrations_create_schema', async () => {
+    // Arrange
+    const runner = dataSource.createQueryRunner();
+    const [scores, progress] = await Promise.all([
+      runner.getTable('leaderboard_scores'),
+      runner.getTable('progress'),
+    ]);
+    await runner.release();
+
+    // Act
+    const nullable = (table: typeof scores, name: string) =>
+      table?.findColumnByName(name)?.isNullable;
+
+    // Assert
+    expect(nullable(scores, 'score')).toBe(true);
+    expect(nullable(scores, 'stars')).toBe(true);
+    expect(nullable(progress, 'best_score')).toBe(true);
+  });
+
   // api-from-class-diagram-v0/AUDIT/K2
   it('should_drop_every_table_when_the_migration_is_undone', async () => {
     // Arrange

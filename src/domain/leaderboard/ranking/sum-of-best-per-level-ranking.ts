@@ -11,10 +11,13 @@ export class SumOfBestPerLevelRanking implements IRankingPolicy {
   rank(scores: readonly LeaderboardScore[], limit: number): LeaderboardEntry[] {
     const bestByUserAndLevel = new Map<string, Map<string, RankingCandidate>>();
     for (const row of scores) {
+      if (!row.score.isPresent()) {
+        continue;
+      }
       const levelKey = row.levelId.map((id) => id.value).orElse('');
       const candidate: RankingCandidate = {
         player: row.player,
-        points: row.score.points,
+        points: row.score.value.points,
         reachedAt: row.at.getTime(),
       };
       const levels = bestByUserAndLevel.get(row.userId.value) ?? new Map();

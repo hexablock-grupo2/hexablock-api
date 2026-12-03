@@ -8,7 +8,8 @@ interface ValidCase {
   levelId?: string;
   result: () => GameResult;
   expectedOutcome: 'victory' | 'defeat';
-  points: number;
+  points: number | null;
+  stars?: number;
 }
 
 const validCases: ValidCase[] = [
@@ -23,7 +24,8 @@ const validCases: ValidCase[] = [
     levelId: 'hexa-fit-01',
     result: () => GameResultMother.fitVictory('hexa-fit-01'),
     expectedOutcome: 'victory',
-    points: 100,
+    points: null,
+    stars: 3,
   },
   {
     gameId: 'hexa-sort',
@@ -49,13 +51,41 @@ describe('SubmitResultUseCase', () => {
   // api-from-class-diagram-v0/U7/T1
   it.each(validCases)(
     'should_store_one_score_when_a_valid_result_is_submitted ($gameId)',
-    async ({ gameId, levelId, result, expectedOutcome, points }) => {
+    async ({ gameId, levelId, result, expectedOutcome, points, stars }) => {
       // Arrange
       const api = withLevelExisting(levelId);
       // Act
       await api.whenThePlayerSubmits(result());
       // Assert
-      api.thenOneScoreIsStored({ gameId, levelId, points, outcome: expectedOutcome });
+      api.thenOneScoreIsStored({ gameId, levelId, points, stars, outcome: expectedOutcome });
+    },
+  );
+
+  // pr7-review-fixes/U5/T12
+  it.each([
+    { label: 'score only', result: GameResultMother.linesGameOver(75), points: 75, stars: null },
+    {
+      label: 'stars only',
+      result: GameResultMother.fitVictory('hexa-fit-01', 0),
+      points: null,
+      stars: 0,
+    },
+  ])(
+    'should_store_score_and_stars_as_given_when_result_is_accepted ($label)',
+    async ({ result, points, stars }) => {
+      // Arrange
+      const levelId = result.levelId.map((id) => id.value).orElse('');
+      const api = withLevelExisting(levelId === '' ? undefined : levelId);
+      // Act
+      await api.whenThePlayerSubmits(result);
+      // Assert
+      api.thenOneScoreIsStored({
+        gameId: result.gameId.value,
+        levelId: levelId === '' ? undefined : levelId,
+        points,
+        stars,
+        outcome: result.outcome,
+      });
     },
   );
 

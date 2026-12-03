@@ -35,6 +35,112 @@ describe('progress and leaderboard routes', () => {
     expect(get.body).toEqual(body);
   });
 
+  // pr7-review-fixes/U5/T16
+  it('should_accept_fit_progress_push_when_best_scores_are_null', async () => {
+    // Arrange
+    const body = RequestMother.progress('hexa-fit', {
+      bestScore: null,
+      levels: [{ levelId: 'hexa-fit-01', completed: true, best: null, stars: 3 }],
+    });
+    const other = ApiTestClient.bearer(
+      (
+        await api.registerAndLogin(
+          RequestMother.register({ email: 'fit@example.com', username: 'fit_player' }),
+        )
+      ).accessToken,
+    );
+
+    // Act
+    const put = await api.http
+      .put('/progress')
+      .set(...other)
+      .send(body);
+    const get = await api.http.get('/progress').set(...other);
+
+    // Assert
+    expect(put.status).toBe(204);
+    expect(get.status).toBe(200);
+    expect(get.body).toEqual(body);
+  });
+
+  // pr7-review-fixes/U5/T17
+  it('should_treat_missing_score_fields_as_null_when_pushing_progress', async () => {
+    // Arrange
+    const body = [
+      {
+        gameId: 'hexa-sort',
+        levels: [{ levelId: 'hexa-sort-01', completed: true, stars: 0 }],
+      },
+    ];
+
+    // Act
+    const put = await api.http
+      .put('/progress')
+      .set(...bearer)
+      .send(body);
+    const get = await api.http.get('/progress').set(...bearer);
+
+    // Assert
+    expect(put.status).toBe(204);
+    const sort = get.body.find((entry: { gameId: string }) => entry.gameId === 'hexa-sort');
+    expect(sort).toEqual({
+      gameId: 'hexa-sort',
+      bestScore: null,
+      levels: [{ levelId: 'hexa-sort-01', completed: true, best: null, stars: 0 }],
+    });
+  });
+
+  // pr7-review-fixes/U5/T18
+  it('should_answer_422_when_fit_result_has_a_score', async () => {
+    // Arrange
+    const body = RequestMother.fitResult({ score: 100 });
+
+    // Act
+    const response = await api.http
+      .post('/leaderboards/hexa-fit/results')
+      .set(...bearer)
+      .send(body);
+
+    // Assert
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('result-rejected');
+  });
+
+  // pr7-review-fixes/U5/T18
+  it.each([
+    ['null score', RequestMother.fitResult({ score: null })],
+    ['missing score', RequestMother.fitResult()],
+  ])('should_accept_fit_result_when_it_has_%s', async (_name, body) => {
+    // Arrange
+    const request = api.http.post('/leaderboards/hexa-fit/results').set(...bearer);
+
+    // Act
+    const response = await request.send(body);
+
+    // Assert
+    expect(response.status).toBe(201);
+  });
+
+  // pr7-review-fixes/U5/T18
+  it('should_answer_422_when_sort_result_has_no_score', async () => {
+    // Arrange
+    const body = RequestMother.result('hexa-sort', {
+      outcome: 'victory',
+      levelId: 'hexa-sort-01',
+      score: null,
+    });
+
+    // Act
+    const response = await api.http
+      .post('/leaderboards/hexa-sort/results')
+      .set(...bearer)
+      .send(body);
+
+    // Assert
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('result-rejected');
+  });
+
   // api-from-class-diagram-v0/U12/T6
   it('should_answer_the_documented_status_when_calling_leaderboard_routes', async () => {
     // Arrange

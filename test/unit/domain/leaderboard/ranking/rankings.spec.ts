@@ -22,7 +22,8 @@ function row(name: string, points: number, t: number, level?: string): Leaderboa
     player: name,
     gameId: GameId.create('hexa-fit').getOrThrow(),
     levelId: Optional.ofNullable(level).map((id) => LevelId.create(id).getOrThrow()),
-    score: Score.create(points).getOrThrow(),
+    score: Optional.of(Score.create(points).getOrThrow()),
+    stars: Optional.none(),
     outcome: 'victory',
     at: new Date(T0 + t * 60_000),
   };
@@ -124,6 +125,18 @@ describe('both rankings', () => {
       expect(empty).toEqual([]);
     },
   );
+
+  it.each(bothRankings)('should_skip_rows_without_a_score_when_ranking (%s)', (_name, ranking) => {
+    // Arrange
+    const withoutScore: LeaderboardScore = { ...row('B', 0, 1, 'L1'), score: Optional.none() };
+    const scores = [row('A', 100, 1, 'L1'), withoutScore];
+
+    // Act
+    const board = ranking.rank(scores, 10);
+
+    // Assert
+    expect(summary(board)).toEqual([[1, 'A', 100]]);
+  });
 });
 
 describe('SumOfBestPerLevelRanking', () => {

@@ -28,15 +28,17 @@ export interface ScoreSpec {
   player: string;
   gameId: string;
   levelId?: string;
-  points: number;
+  points: number | null;
+  stars?: number;
   outcome?: GameOutcome;
 }
 
-/** The score expected to be saved, in plain values. */
+/** The score expected to be saved, in plain values. `null` points or stars mean none. */
 export interface ExpectedScore {
   gameId: string;
   levelId?: string;
-  points: number;
+  points: number | null;
+  stars?: number | null;
   outcome: GameOutcome;
 }
 
@@ -122,7 +124,8 @@ export class LeaderboardTestAPI {
         player: spec.player,
         gameId: GameId.create(spec.gameId).getOrThrow(),
         levelId: Optional.ofNullable(spec.levelId).map((id) => LevelId.create(id).getOrThrow()),
-        score: Score.create(spec.points).getOrThrow(),
+        score: Optional.ofNullable(spec.points).map((p) => Score.create(p).getOrThrow()),
+        stars: Optional.ofNullable(spec.stars),
         outcome: spec.outcome ?? 'victory',
         at: this.clock.now(),
       });
@@ -201,7 +204,8 @@ export class LeaderboardTestAPI {
     expect(saved.player).toBe(CALLER_NAME);
     expect(saved.gameId.value).toBe(expected.gameId);
     expect(saved.levelId.map((id) => id.value).orElse('none')).toBe(expected.levelId ?? 'none');
-    expect(saved.score.points).toBe(expected.points);
+    expect(saved.score.map((s) => s.points).orElse(-1)).toBe(expected.points ?? -1);
+    expect(saved.stars.orElse(-1)).toBe(expected.stars ?? -1);
     expect(saved.outcome).toBe(expected.outcome);
     expect(saved.at).toEqual(this.clock.now());
   }

@@ -1,10 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsInt,
+  IsOptional,
   IsString,
   Max,
   Min,
@@ -30,11 +31,18 @@ export class LevelProgressDto {
   @IsBoolean()
   completed!: boolean;
 
-  @ApiProperty({ example: 320, minimum: 0, maximum: INT32_MAX })
+  @ApiPropertyOptional({
+    example: 320,
+    minimum: 0,
+    maximum: INT32_MAX,
+    nullable: true,
+    description: 'Null or absent for games without points.',
+  })
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(INT32_MAX)
-  best!: number;
+  best?: number | null;
 
   @ApiProperty({ example: 3, minimum: 0, maximum: 3 })
   @IsInt()
@@ -48,11 +56,18 @@ export class ProgressDto {
   @IsString()
   gameId!: string;
 
-  @ApiProperty({ example: 320, minimum: 0, maximum: INT32_MAX })
+  @ApiPropertyOptional({
+    example: 320,
+    minimum: 0,
+    maximum: INT32_MAX,
+    nullable: true,
+    description: 'Null or absent for games without points.',
+  })
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(INT32_MAX)
-  bestScore!: number;
+  bestScore?: number | null;
 
   @ApiProperty({
     type: [LevelProgressDto],

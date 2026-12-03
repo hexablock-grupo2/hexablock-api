@@ -8,9 +8,12 @@ export class BestScorePerPlayerRanking implements IRankingPolicy {
   rank(scores: readonly LeaderboardScore[], limit: number): LeaderboardEntry[] {
     const bestByUser = new Map<string, RankingCandidate>();
     for (const row of scores) {
+      if (!row.score.isPresent()) {
+        continue;
+      }
       const candidate: RankingCandidate = {
         player: row.player,
-        points: row.score.points,
+        points: row.score.value.points,
         reachedAt: row.at.getTime(),
       };
       const current = bestByUser.get(row.userId.value);

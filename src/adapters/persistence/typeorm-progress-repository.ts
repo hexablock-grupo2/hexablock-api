@@ -30,11 +30,11 @@ export class TypeOrmProgressRepository implements IProgressRepository {
     await this.rows.save({
       userId: userId.value,
       gameId: progress.gameId.value,
-      bestScore: progress.bestScore.points,
+      bestScore: pointsOrNull(progress.bestScore),
       levels: [...progress.levels].map(([levelId, level]) => ({
         levelId,
         completed: level.completed,
-        best: level.best.points,
+        best: pointsOrNull(level.best),
         stars: level.stars,
       })),
     });
@@ -49,17 +49,25 @@ export class TypeOrmProgressRepository implements IProgressRepository {
   }
 }
 
+function pointsOrNull(score: Optional<Score>): number | null {
+  return score.isPresent() ? score.value.points : null;
+}
+
+function scoreOf(points: number | null): Optional<Score> {
+  return Optional.ofNullable(points).map((value) => Score.create(value).getOrThrow());
+}
+
 function toProgress(row: ProgressEntity): PlayerProgress {
-  const start = PlayerProgress.empty(GameId.create(row.gameId).getOrThrow()).withBestScore(
-    Score.create(row.bestScore).getOrThrow(),
-  );
+  const empty = PlayerProgress.empty(GameId.create(row.gameId).getOrThrow());
+  const bestScore = scoreOf(row.bestScore);
+  const start = bestScore.isPresent() ? empty.withBestScore(bestScore.value) : empty;
   return row.levels.reduce(
     (progress, level) =>
       progress.withLevel(
         LevelId.create(level.levelId).getOrThrow(),
         LevelProgress.create({
           completed: level.completed,
-          best: Score.create(level.best).getOrThrow(),
+          best: scoreOf(level.best),
           stars: level.stars,
         }).getOrThrow(),
       ),

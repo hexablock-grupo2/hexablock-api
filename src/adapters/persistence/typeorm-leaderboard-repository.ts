@@ -27,7 +27,8 @@ export class TypeOrmLeaderboardRepository implements ILeaderboardRepository {
       player: score.player,
       gameId: score.gameId.value,
       levelId: score.levelId.isPresent() ? score.levelId.value.value : null,
-      score: score.score.points,
+      score: score.score.isPresent() ? score.score.value.points : null,
+      stars: score.stars.isPresent() ? score.stars.value : null,
       outcome: score.outcome,
       at: score.at,
     });
@@ -50,7 +51,8 @@ function toScore(row: LeaderboardScoreEntity): LeaderboardScore {
     player: row.player,
     gameId: GameId.create(row.gameId).getOrThrow(),
     levelId: Optional.ofNullable(row.levelId).map((id) => LevelId.create(id).getOrThrow()),
-    score: Score.create(row.score).getOrThrow(),
+    score: Optional.ofNullable(row.score).map((points) => Score.create(points).getOrThrow()),
+    stars: Optional.ofNullable(row.stars),
     outcome: GameOutcome.create(row.outcome).getOrThrow(),
     at: row.at,
   };
