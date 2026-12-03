@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 const MANIFEST_NAME = 'manifest.json';
 
-/** Every `.json` path under `dir`, relative to `root`, with forward slashes. */
+/** Every `.json` path under `dir`, relative to `root`, with forward slashes. Skips symbolic links. */
 export function listJsonFiles(dir, root = dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isSymbolicLink()) return [];
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return listJsonFiles(path, root);
     return entry.name.endsWith('.json') ? [relative(root, path).split(sep).join('/')] : [];
