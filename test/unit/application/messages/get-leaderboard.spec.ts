@@ -18,7 +18,7 @@ const create = ({ gameId, levelId, limit }: RawQuery) =>
   createGetLeaderboard({
     gameId: GameId.create(gameId).getOrThrow(),
     levelId: Optional.ofNullable(levelId).map((id) => LevelId.create(id).getOrThrow()),
-    limit,
+    limit: Optional.ofNullable(limit),
   });
 
 const queryFor = (raw: RawQuery, userId = 'u1'): GetLeaderboard => ({

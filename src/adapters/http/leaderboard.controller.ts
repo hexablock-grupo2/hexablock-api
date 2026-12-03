@@ -62,7 +62,7 @@ export class LeaderboardController {
       createGetLeaderboard({
         gameId: gameIdFromPath(gameId),
         levelId: Optional.ofNullable(query.levelId).map(levelIdFromRequest),
-        limit: query.limit,
+        limit: Optional.ofNullable(query.limit),
       }),
     );
     return unwrap(await this.board.execute({ token, message })).map(toEntryDto);

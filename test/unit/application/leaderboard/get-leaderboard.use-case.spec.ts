@@ -1,3 +1,5 @@
+import { DEFAULT_LEADERBOARD_LIMIT } from '../../../../src/application/messages/leaderboard/get-leaderboard';
+import { Optional } from '../../../../src/common/optional';
 import { LeaderboardTestAPI } from '../../../support/apis/leaderboard.test-api';
 
 const GAME_IDS = ['hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge'];
@@ -84,6 +86,35 @@ describe('GetLeaderboardUseCase', () => {
       { rank: 2, player: 'P2', points: 40 },
       { rank: 3, player: 'P3', points: 30 },
     );
+  });
+
+  // pr7-review-fixes/U3/T1
+  it('should_use_default_limit_when_limit_is_none', async () => {
+    // Arrange
+    const players = Array.from({ length: 12 }, (_, i) => ({
+      player: `P${i + 1}`,
+      gameId: 'hexa-lines',
+      points: (i + 1) * 10,
+    }));
+    const api = new LeaderboardTestAPI().givenScores(...players);
+    // Act
+    await api.whenTheBoardIsRequestedWith('hexa-lines', Optional.none(), Optional.none());
+    // Assert
+    api.thenTheBoardHasEntries(DEFAULT_LEADERBOARD_LIMIT);
+  });
+
+  // pr7-review-fixes/U3/T2
+  it('should_rank_overall_board_when_level_is_none', async () => {
+    // Arrange
+    const api = new LeaderboardTestAPI().givenScores(
+      { player: 'A', gameId: 'hexa-sort', levelId: 'hexa-sort-01', points: 30 },
+      { player: 'A', gameId: 'hexa-sort', levelId: 'hexa-sort-02', points: 40 },
+      { player: 'B', gameId: 'hexa-sort', levelId: 'hexa-sort-01', points: 60 },
+    );
+    // Act
+    await api.whenTheBoardIsRequestedWith('hexa-sort', Optional.none(), Optional.of(10));
+    // Assert
+    api.thenTheRanksAre({ rank: 1, player: 'A', points: 70 }, { rank: 2, player: 'B', points: 60 });
   });
 
   // api-from-class-diagram-v0/U7/T13
