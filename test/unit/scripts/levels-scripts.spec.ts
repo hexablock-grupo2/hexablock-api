@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { levelJson, makeTempDir, writeFile } from '../../support/levels-dir';
 
@@ -87,6 +87,51 @@ describe('levels scripts', () => {
       'fixtures/fit-solvability/unsolvable-a.json': sha256('{"a":1}'),
       'hexa-sort/hexa-sort-01.json': sha256(sort),
     });
+  });
+
+  // FIX-A/F4
+  it('should_remove_level_files_missing_from_source_when_sync_runs', () => {
+    // Arrange
+    const source = tempDir();
+    const target = tempDir();
+    const kept = levelJson('hexa-sort', 'hexa-sort-01');
+    writeFile(source, 'hexa-sort/hexa-sort-01.json', kept);
+    writeFile(target, 'hexa-sort/hexa-sort-01.json', 'old');
+    writeFile(target, 'hexa-sort/hexa-sort-02.json', '{}');
+    writeFile(target, 'fixtures/fit-solvability/gone.json', '{}');
+    writeFile(target, 'hexa-sort/notes.txt', 'untouched');
+
+    // Act
+    const result = run(SYNC_SCRIPT, [source, target]);
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(existsSync(join(target, 'hexa-sort/hexa-sort-02.json'))).toBe(false);
+    expect(existsSync(join(target, 'fixtures/fit-solvability/gone.json'))).toBe(false);
+    expect(existsSync(join(target, 'hexa-sort/notes.txt'))).toBe(true);
+    expect(readManifest(target)).toEqual({ 'hexa-sort/hexa-sort-01.json': sha256(kept) });
+  });
+
+  // FIX-A/F4
+  it('should_skip_symlinks_when_listing_level_files', () => {
+    // Arrange
+    const dir = tempDir();
+    const outside = tempDir();
+    writeFile(dir, 'hexa-sort/hexa-sort-01.json', levelJson('hexa-sort', 'hexa-sort-01'));
+    writeFile(outside, 'secret.json', '{}');
+    try {
+      symlinkSync(join(outside, 'secret.json'), join(dir, 'hexa-sort/link.json'));
+      symlinkSync(outside, join(dir, 'linked-dir'));
+    } catch {
+      return; // The platform refuses symlinks: nothing to check.
+    }
+
+    // Act
+    const result = run(MANIFEST_SCRIPT, [dir]);
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(Object.keys(readManifest(dir))).toEqual(['hexa-sort/hexa-sort-01.json']);
   });
 
   // pr7-review-fixes/U7/T11

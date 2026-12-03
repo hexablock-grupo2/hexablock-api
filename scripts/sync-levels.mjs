@@ -1,11 +1,14 @@
 // Copies the app's level and fixture .json files into levels/ and refreshes the manifest.
 // Usage: node scripts/sync-levels.mjs <app levels dir> [target levels dir]   (target: <repo>/levels)
-import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listJsonFiles, writeManifest } from './levels-manifest.mjs';
 
-/** Copies every `.json` under `source` (except its manifest) to `target`; returns the paths. */
+/**
+ * Copies every `.json` under `source` (except its manifest) to `target`, removes the `.json`
+ * files inside folders of `target` that `source` no longer has, and returns the copied paths.
+ */
 export function syncLevels(source, target) {
   if (!existsSync(source) || !statSync(source).isDirectory()) {
     throw new Error(`Source levels directory not found: ${source}`);
@@ -15,6 +18,11 @@ export function syncLevels(source, target) {
     mkdirSync(dirname(join(target, path)), { recursive: true });
     copyFileSync(join(source, path), join(target, path));
   }
+  const kept = new Set(files);
+  const stale = existsSync(target)
+    ? listJsonFiles(target).filter((path) => path.includes('/') && !kept.has(path))
+    : [];
+  for (const path of stale) rmSync(join(target, path));
   writeManifest(target);
   return files;
 }
