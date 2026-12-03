@@ -37,35 +37,57 @@ describe('GetLeaderboardUseCase', () => {
     const api = new LeaderboardTestAPI()
       .givenTheLevelExists('hexa-fit-01')
       .givenScores(
-        { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: 80 },
-        { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: 100 },
-        { player: 'B', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: 90 },
-        { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-02', points: 500 },
+        { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: null, stars: 1 },
+        { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: null, stars: 3 },
+        { player: 'B', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: null, stars: 2 },
+        { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-02', points: null, stars: 3 },
       );
     // Act
     await api.whenTheBoardIsRequested('hexa-fit', 'hexa-fit-01');
     // Assert
-    api.thenTheRanksAre(
-      { rank: 1, player: 'A', points: 100 },
-      { rank: 2, player: 'B', points: 90 },
-    );
+    api.thenTheRanksAre({ rank: 1, player: 'A', stars: 3 }, { rank: 2, player: 'B', stars: 2 });
+  });
+
+  // pr7-review-fixes/U8/T10
+  it('should_return_level_not_found_when_variant_has_no_level_ranking', async () => {
+    // Arrange
+    const api = new LeaderboardTestAPI()
+      .givenTheLevelExists('hexa-fit-01')
+      .givenScores({ player: 'A', gameId: 'hexa-merge', points: 100 });
+    // Act
+    await api.whenTheBoardIsRequested('hexa-merge', 'hexa-fit-01');
+    // Assert
+    api.thenItIsRejectedWith('level-not-found');
+  });
+
+  // pr7-review-fixes/U8/T11
+  it('should_rank_level_board_with_factory_level_ranking_when_level_is_given', async () => {
+    // Arrange
+    const api = new LeaderboardTestAPI()
+      .givenTheLevelExists('hexa-sort-01')
+      .givenScores(
+        { player: 'A', gameId: 'hexa-sort', levelId: 'hexa-sort-01', points: 60 },
+        { player: 'A', gameId: 'hexa-sort', levelId: 'hexa-sort-01', points: 90 },
+        { player: 'B', gameId: 'hexa-sort', levelId: 'hexa-sort-01', points: 70 },
+      );
+    // Act
+    await api.whenTheBoardIsRequested('hexa-sort', 'hexa-sort-01');
+    // Assert
+    api.thenTheRanksAre({ rank: 1, player: 'A', points: 90 }, { rank: 2, player: 'B', points: 70 });
   });
 
   // api-from-class-diagram-v0/U7/T11
   it('should_rank_the_overall_board_with_the_variant_ranking_when_no_level_is_given', async () => {
     // Arrange
     const api = new LeaderboardTestAPI().givenScores(
-      { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: 100 },
-      { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-02', points: 50 },
-      { player: 'B', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: 120 },
+      { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: null, stars: 2 },
+      { player: 'A', gameId: 'hexa-fit', levelId: 'hexa-fit-02', points: null, stars: 3 },
+      { player: 'B', gameId: 'hexa-fit', levelId: 'hexa-fit-01', points: null, stars: 3 },
     );
     // Act
     await api.whenTheBoardIsRequested('hexa-fit');
     // Assert
-    api.thenTheRanksAre(
-      { rank: 1, player: 'A', points: 150 },
-      { rank: 2, player: 'B', points: 120 },
-    );
+    api.thenTheRanksAre({ rank: 1, player: 'A', stars: 5 }, { rank: 2, player: 'B', stars: 3 });
   });
 
   // api-from-class-diagram-v0/U7/T12

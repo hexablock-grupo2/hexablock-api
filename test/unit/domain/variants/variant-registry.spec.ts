@@ -23,6 +23,10 @@ class FakeVariantPolicyFactory implements IVariantPolicyFactory {
     return Optional.none();
   }
 
+  createLevelRanking(): Optional<IRankingPolicy> {
+    return Optional.none();
+  }
+
   createBoardRanking(): IRankingPolicy {
     return { rank: () => [] };
   }

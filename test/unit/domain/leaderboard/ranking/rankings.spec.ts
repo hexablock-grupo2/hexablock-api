@@ -1,7 +1,8 @@
 import { Optional } from '../../../../../src/common/optional';
 import { LeaderboardScore } from '../../../../../src/domain/leaderboard/leaderboard-score';
-import { BestScorePerPlayerRanking } from '../../../../../src/domain/leaderboard/ranking/best-score-per-player-ranking';
+import { BestPerPlayerRanking } from '../../../../../src/domain/leaderboard/ranking/best-per-player-ranking';
 import { SumOfBestPerLevelRanking } from '../../../../../src/domain/leaderboard/ranking/sum-of-best-per-level-ranking';
+import { ScoreMetric, StarsMetric } from '../../../../../src/domain/leaderboard/ranking-metric';
 import { IRankingPolicy } from '../../../../../src/domain/leaderboard/ranking-policy';
 import { GameId } from '../../../../../src/domain/shared/game-id';
 import { LevelId } from '../../../../../src/domain/shared/level-id';
@@ -20,7 +21,7 @@ function row(name: string, points: number, t: number, level?: string): Leaderboa
   return {
     userId: UserId.create(`u-${name}`).getOrThrow(),
     player: name,
-    gameId: GameId.create('hexa-fit').getOrThrow(),
+    gameId: GameId.create('hexa-sort').getOrThrow(),
     levelId: Optional.ofNullable(level).map((id) => LevelId.create(id).getOrThrow()),
     score: Optional.of(Score.create(points).getOrThrow()),
     stars: Optional.none(),
@@ -29,16 +30,25 @@ function row(name: string, points: number, t: number, level?: string): Leaderboa
   };
 }
 
+/** A stored Fit result of player `name`: stars and no points. */
+function starRow(name: string, stars: number, t: number, level: string): LeaderboardScore {
+  return { ...row(name, 0, t, level), score: Optional.none(), stars: Optional.of(stars) };
+}
+
 const summary = (board: ReturnType<IRankingPolicy['rank']>) =>
-  board.map((entry) => [entry.rank, entry.player, entry.score.points]);
+  board.map((entry) => [
+    entry.rank,
+    entry.player,
+    entry.score.map((score) => score.points).orElse(entry.stars.orElse(-1)),
+  ]);
 
 const bothRankings: [string, IRankingPolicy][] = [
-  ['BestScorePerPlayerRanking', new BestScorePerPlayerRanking()],
-  ['SumOfBestPerLevelRanking', new SumOfBestPerLevelRanking()],
+  ['BestPerPlayerRanking', new BestPerPlayerRanking(new ScoreMetric())],
+  ['SumOfBestPerLevelRanking', new SumOfBestPerLevelRanking(new ScoreMetric())],
 ];
 
-describe('BestScorePerPlayerRanking', () => {
-  const ranking = new BestScorePerPlayerRanking();
+describe('BestPerPlayerRanking', () => {
+  const ranking = new BestPerPlayerRanking(new ScoreMetric());
 
   // api-from-class-diagram-v0/U4/T22
   it('should_rank_each_player_by_their_best_score_when_using_best_per_player', () => {
@@ -126,7 +136,8 @@ describe('both rankings', () => {
     },
   );
 
-  it.each(bothRankings)('should_skip_rows_without_a_score_when_ranking (%s)', (_name, ranking) => {
+  // pr7-review-fixes/U8/T8
+  it.each(bothRankings)('should_skip_rows_when_metric_value_is_missing (%s)', (_name, ranking) => {
     // Arrange
     const withoutScore: LeaderboardScore = { ...row('B', 0, 1, 'L1'), score: Optional.none() };
     const scores = [row('A', 100, 1, 'L1'), withoutScore];
@@ -137,10 +148,131 @@ describe('both rankings', () => {
     // Assert
     expect(summary(board)).toEqual([[1, 'A', 100]]);
   });
+
+  it.each([
+    ['BestPerPlayerRanking', new BestPerPlayerRanking(new StarsMetric())],
+    ['SumOfBestPerLevelRanking', new SumOfBestPerLevelRanking(new StarsMetric())],
+  ])('should_skip_rows_when_stars_are_missing (%s)', (_name, ranking) => {
+    // Arrange
+    const scores = [starRow('A', 2, 1, 'L1'), row('B', 100, 1, 'L1')];
+
+    // Act
+    const board = ranking.rank(scores, 10);
+
+    // Assert
+    expect(summary(board)).toEqual([[1, 'A', 2]]);
+  });
+});
+
+describe('Fit boards ranked by stars', () => {
+  // pr7-review-fixes/U8/T4
+  it('should_rank_fit_level_by_stars_when_players_have_different_stars', () => {
+    // Arrange
+    const ranking = new FitPolicies()
+      .createLevelRanking()
+      .orElse(new BestPerPlayerRanking(new ScoreMetric()));
+    const scores = [starRow('A', 1, 1, 'L1'), starRow('A', 3, 2, 'L1'), starRow('B', 2, 1, 'L1')];
+
+    // Act
+    const board = ranking.rank(scores, 10);
+
+    // Assert
+    expect(summary(board)).toEqual([
+      [1, 'A', 3],
+      [2, 'B', 2],
+    ]);
+    expect(board[0].score.isPresent()).toBe(false);
+  });
+
+  // pr7-review-fixes/U8/T5
+  it('should_rank_earlier_player_first_when_stars_are_equal', () => {
+    // Arrange
+    const ranking = new BestPerPlayerRanking(new StarsMetric());
+    const scores = [starRow('A', 3, 2, 'L1'), starRow('B', 3, 1, 'L1')];
+
+    // Act
+    const board = ranking.rank(scores, 10);
+
+    // Assert
+    expect(summary(board)).toEqual([
+      [1, 'B', 3],
+      [2, 'A', 3],
+    ]);
+  });
+
+  // pr7-review-fixes/U8/T6
+  it('should_sum_best_stars_per_level_when_ranking_fit_board', () => {
+    // Arrange
+    const ranking = new FitPolicies().createBoardRanking();
+    const scores = [
+      starRow('A', 1, 1, 'L1'),
+      starRow('A', 3, 2, 'L1'),
+      starRow('A', 2, 3, 'L2'),
+      starRow('B', 3, 1, 'L1'),
+      starRow('B', 0, 2, 'L2'),
+    ];
+
+    // Act
+    const board = ranking.rank(scores, 10);
+
+    // Assert
+    expect(summary(board)).toEqual([
+      [1, 'A', 5],
+      [2, 'B', 3],
+    ]);
+  });
+});
+
+describe('Sort board ranked by points', () => {
+  // pr7-review-fixes/U8/T7
+  it('should_keep_sorting_sort_board_by_score_sum', () => {
+    // Arrange
+    const ranking = new SortPolicies().createBoardRanking();
+    const scores = [row('A', 100, 1, 'L1'), row('A', 50, 2, 'L2'), row('B', 120, 1, 'L1')];
+
+    // Act
+    const board = ranking.rank(scores, 10);
+
+    // Assert
+    expect(summary(board)).toEqual([
+      [1, 'A', 150],
+      [2, 'B', 120],
+    ]);
+    expect(board[0].stars.isPresent()).toBe(false);
+  });
+});
+
+describe('the level ranking of each variant', () => {
+  // pr7-review-fixes/U8/T9
+  it.each<[string, IVariantPolicyFactory, boolean, 'score' | 'stars']>([
+    ['Fit', new FitPolicies(), true, 'stars'],
+    ['Sort', new SortPolicies(), true, 'score'],
+    ['Lines', new LinesPolicies(), false, 'score'],
+    ['Merge', new MergePolicies(), false, 'score'],
+  ])(
+    'should_build_level_and_board_ranking_per_variant_when_factory_is_asked (%s)',
+    (_n, factory, hasLevels, measures) => {
+      // Arrange
+      const both = { ...row('A', 100, 1, 'L1'), stars: Optional.of(2) };
+
+      // Act
+      const level = factory.createLevelRanking();
+      const board = factory.createBoardRanking().rank([both], 10);
+      const levelBoard = level.isPresent() ? level.value.rank([both], 10) : board;
+
+      // Assert
+      expect(level.isPresent()).toBe(hasLevels);
+      for (const entry of [...board, ...levelBoard]) {
+        expect(entry.stars.isPresent()).toBe(measures === 'stars');
+        expect(entry.score.isPresent()).toBe(measures === 'score');
+      }
+      expect(board).toHaveLength(1);
+    },
+  );
 });
 
 describe('SumOfBestPerLevelRanking', () => {
-  const ranking = new SumOfBestPerLevelRanking();
+  const ranking = new SumOfBestPerLevelRanking(new ScoreMetric());
 
   // api-from-class-diagram-v0/U4/T25
   it('should_sum_each_players_best_per_level_when_using_sum_of_bests', () => {
@@ -223,14 +355,6 @@ describe('the overall board of each variant', () => {
       [
         [1, 'B', 120],
         [2, 'A', 100],
-      ],
-    ],
-    [
-      'Fit',
-      new FitPolicies(),
-      [
-        [1, 'A', 150],
-        [2, 'B', 120],
       ],
     ],
     [

@@ -101,8 +101,8 @@ describe('player journey over HTTP', () => {
   );
 
   // api-from-class-diagram-v0/U13/T3
-  // Hexa Fit gives no points, so its board is not ranked by score (see the per-variant metrics).
-  it.each(GAME_IDS.filter((id) => id !== 'hexa-fit'))(
+  // Hexa Fit is ranked by stars (acceptedResult sends 2); the other games by points.
+  it.each(GAME_IDS)(
     'should_show_the_player_on_the_board_when_a_result_is_submitted (%s)',
     async (gameId) => {
       // Arrange
@@ -118,7 +118,11 @@ describe('player journey over HTTP', () => {
 
       // Assert
       expect(board.status).toBe(200);
-      expect(board.body).toEqual([{ rank: 1, player: 'ana_01', score: 250 }]);
+      const expected =
+        gameId === 'hexa-fit'
+          ? { rank: 1, player: 'ana_01', score: null, stars: 2 }
+          : { rank: 1, player: 'ana_01', score: 250, stars: null };
+      expect(board.body).toEqual([expected]);
     },
   );
 

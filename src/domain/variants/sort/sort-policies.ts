@@ -1,5 +1,7 @@
 import { Optional } from '../../../common/optional';
+import { BestPerPlayerRanking } from '../../leaderboard/ranking/best-per-player-ranking';
 import { SumOfBestPerLevelRanking } from '../../leaderboard/ranking/sum-of-best-per-level-ranking';
+import { ScoreMetric } from '../../leaderboard/ranking-metric';
 import { IRankingPolicy } from '../../leaderboard/ranking-policy';
 import { GameId } from '../../shared/game-id';
 import { ILevelSectionValidator } from '../level-section-validator';
@@ -20,7 +22,11 @@ export class SortPolicies implements IVariantPolicyFactory {
     return Optional.of(new SortLevelSectionValidator());
   }
 
+  createLevelRanking(): Optional<IRankingPolicy> {
+    return Optional.of(new BestPerPlayerRanking(new ScoreMetric()));
+  }
+
   createBoardRanking(): IRankingPolicy {
-    return new SumOfBestPerLevelRanking();
+    return new SumOfBestPerLevelRanking(new ScoreMetric());
   }
 }
