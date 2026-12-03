@@ -40,6 +40,21 @@ describe('endless result policies', () => {
     },
   );
 
+  // pr7-review-fixes/U5/T11
+  it.each(endlessCases)(
+    'should_reject_endless_result_when_score_is_missing (%s)',
+    (_name, policy, build) => {
+      // Arrange
+      const result = build({ score: null });
+
+      // Act
+      const rejection = rejectionOf(policy, result);
+
+      // Assert
+      expect(rejection).toBeInstanceOf(ResultRejection);
+    },
+  );
+
   // api-from-class-diagram-v0/U4/T2
   it.each(endlessCases)(
     'should_reject_an_endless_result_when_it_is_in_progress (%s)',
@@ -78,6 +93,30 @@ describe('endless result policies', () => {
 
 describe('FitResultPolicy', () => {
   const policy = new FitResultPolicy();
+
+  // pr7-review-fixes/U5/T8
+  it('should_reject_fit_result_when_it_has_a_score', () => {
+    // Arrange
+    const result = GameResultMother.fitVictory('hexa-fit-01', 2, { score: 100 });
+
+    // Act
+    const rejection = rejectionOf(policy, result);
+
+    // Assert
+    expect(rejection?.reason).toBe('Hexa Fit gives no points');
+  });
+
+  // pr7-review-fixes/U5/T9
+  it('should_accept_fit_result_when_score_is_missing', () => {
+    // Arrange
+    const result = GameResultMother.fitVictory('hexa-fit-01', 2, { score: null });
+
+    // Act
+    const checked = policy.check(result);
+
+    // Assert
+    expect(checked.isOk()).toBe(true);
+  });
 
   // api-from-class-diagram-v0/U4/T4
   it.each([0, 3])(
@@ -127,6 +166,18 @@ describe('FitResultPolicy', () => {
 
 describe('SortResultPolicy', () => {
   const policy = new SortResultPolicy();
+
+  // pr7-review-fixes/U5/T10
+  it('should_reject_sort_result_when_score_is_missing', () => {
+    // Arrange
+    const result = GameResultMother.sortVictory('hexa-sort-01', { score: null });
+
+    // Act
+    const rejection = rejectionOf(policy, result);
+
+    // Assert
+    expect(rejection).toBeInstanceOf(ResultRejection);
+  });
 
   // api-from-class-diagram-v0/U4/T7
   it('should_accept_a_sort_result_when_it_is_a_victory_with_level_and_no_stars', () => {

@@ -12,6 +12,9 @@ export class MergeResultPolicy implements IResultPolicy {
     if (result.stars.isPresent()) {
       return Result.err(new ResultRejection('Hexa Merge has no stars'));
     }
+    if (!result.score.isPresent()) {
+      return Result.err(new ResultRejection('Hexa Merge result needs a score'));
+    }
     if (result.outcome === 'inProgress') {
       return Result.err(new ResultRejection('Hexa Merge result must be a finished game'));
     }

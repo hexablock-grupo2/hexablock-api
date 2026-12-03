@@ -1,3 +1,4 @@
+import { Optional } from '../../common/optional';
 import { Result } from '../../common/result';
 import { DomainError } from '../shared/domain-error';
 import { GameId } from '../shared/game-id';
@@ -6,23 +7,23 @@ import { Score } from '../shared/score';
 import { LevelProgress } from './level-progress';
 
 /**
- * Aggregate root: one player's progress in one game. `levels` is keyed by the level id value.
- * The owner is not stored here; repositories key the aggregate by user.
+ * One player's progress in one game. `levels` is keyed by the level id value. `bestScore` is
+ * empty for games without points. The owner is not stored here; repositories key it by user.
  */
 export class PlayerProgress {
   private constructor(
     readonly gameId: GameId,
-    readonly bestScore: Score,
+    readonly bestScore: Optional<Score>,
     readonly levels: ReadonlyMap<string, LevelProgress>,
   ) {}
 
   static empty(gameId: GameId): PlayerProgress {
-    return new PlayerProgress(gameId, Score.zero(), new Map());
+    return new PlayerProgress(gameId, Optional.none(), new Map());
   }
 
   /** Returns a copy with this best score, replacing the current one. */
   withBestScore(score: Score): PlayerProgress {
-    return new PlayerProgress(this.gameId, score, this.levels);
+    return new PlayerProgress(this.gameId, Optional.of(score), this.levels);
   }
 
   /** Returns a copy with this level's progress, replacing any previous record of the level. */
@@ -49,7 +50,7 @@ export class PlayerProgress {
       const ours = levels.get(levelId);
       levels.set(levelId, ours === undefined ? theirs : ours.merge(theirs));
     }
-    const best = other.bestScore.isHigherThan(this.bestScore) ? other.bestScore : this.bestScore;
+    const best = Score.higherOf(this.bestScore, other.bestScore);
     return Result.ok(new PlayerProgress(this.gameId, best, levels));
   }
 }

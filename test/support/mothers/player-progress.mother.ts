@@ -7,7 +7,8 @@ import { LevelProgressMother } from './level-progress.mother';
 
 export interface PlayerProgressOverrides {
   gameId?: string;
-  bestScore?: number;
+  /** `null` means no best score (games without points). */
+  bestScore?: number | null;
   /** Level progress keyed by level id. */
   levels?: Readonly<Record<string, LevelProgress>>;
 }
@@ -22,7 +23,7 @@ export class PlayerProgressMother {
     return PlayerProgressMother.build({ ...overrides, bestScore: points });
   }
 
-  /** Hexa Fit progress with one completed level. */
+  /** Hexa Fit progress with one completed level: stars, no points. */
   static fitLevelCompleted(
     levelId = 'hexa-fit-01',
     stars = 3,
@@ -30,7 +31,7 @@ export class PlayerProgressMother {
   ): PlayerProgress {
     return PlayerProgressMother.build({
       gameId: 'hexa-fit',
-      bestScore: 100,
+      bestScore: null,
       levels: { [levelId]: LevelProgressMother.fitLevelCompleted(stars) },
       ...overrides,
     });
@@ -61,10 +62,10 @@ export class PlayerProgressMother {
   }
 
   private static build(overrides: PlayerProgressOverrides): PlayerProgress {
-    const { gameId = 'hexa-lines', bestScore = 0, levels = {} } = overrides;
-    const start = PlayerProgress.empty(GameId.create(gameId).getOrThrow()).withBestScore(
-      Score.create(bestScore).getOrThrow(),
-    );
+    const { gameId = 'hexa-lines', bestScore = null, levels = {} } = overrides;
+    const empty = PlayerProgress.empty(GameId.create(gameId).getOrThrow());
+    const start =
+      bestScore === null ? empty : empty.withBestScore(Score.create(bestScore).getOrThrow());
     return Object.entries(levels).reduce(
       (progress, [levelId, level]) =>
         progress.withLevel(LevelId.create(levelId).getOrThrow(), level),

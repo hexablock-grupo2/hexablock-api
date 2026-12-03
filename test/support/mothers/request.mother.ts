@@ -9,13 +9,13 @@ export interface RegisterBody {
 export interface LevelProgressBody {
   levelId: string;
   completed: boolean;
-  best: number;
+  best?: number | null;
   stars: number;
 }
 
 export interface ProgressBody {
   gameId: string;
-  bestScore: number;
+  bestScore?: number | null;
   levels: LevelProgressBody[];
 }
 
@@ -31,7 +31,7 @@ export interface ResultBody {
   gameId: string;
   levelId?: string;
   outcome: 'inProgress' | 'victory' | 'defeat';
-  score: number;
+  score?: number | null;
   stars?: number;
 }
 
@@ -97,6 +97,17 @@ export class RequestMother {
   /** A finished endless-game result: valid for Lines and Merge. */
   static result(gameId: string, overrides: Partial<ResultBody> = {}): ResultBody {
     return { gameId, outcome: 'defeat', score: 100, ...overrides };
+  }
+
+  /** A Hexa Fit victory on the first seeded level: stars, no score. */
+  static fitResult(overrides: Partial<ResultBody> = {}): ResultBody {
+    return {
+      gameId: 'hexa-fit',
+      levelId: 'hexa-fit-01',
+      outcome: 'victory',
+      stars: 3,
+      ...overrides,
+    };
   }
 
   /** A valid Hexa Fit level body (the section of `LevelDefinitionMother`). */

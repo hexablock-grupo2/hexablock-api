@@ -7,12 +7,7 @@ const GAME_IDS = ['hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge'] as const;
 function acceptedResult(gameId: string, score = 100): ResultBody {
   switch (gameId) {
     case 'hexa-fit':
-      return RequestMother.result(gameId, {
-        outcome: 'victory',
-        levelId: 'hexa-fit-01',
-        stars: 2,
-        score,
-      });
+      return RequestMother.fitResult({ stars: 2 });
     case 'hexa-sort':
       return RequestMother.result(gameId, { outcome: 'victory', levelId: 'hexa-sort-01', score });
     default:
@@ -106,7 +101,8 @@ describe('player journey over HTTP', () => {
   );
 
   // api-from-class-diagram-v0/U13/T3
-  it.each(GAME_IDS)(
+  // Hexa Fit gives no points, so its board is not ranked by score (see the per-variant metrics).
+  it.each(GAME_IDS.filter((id) => id !== 'hexa-fit'))(
     'should_show_the_player_on_the_board_when_a_result_is_submitted (%s)',
     async (gameId) => {
       // Arrange

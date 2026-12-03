@@ -5,12 +5,15 @@ import { GameId } from '../../../src/domain/shared/game-id';
 import { LevelId } from '../../../src/domain/shared/level-id';
 import { Score } from '../../../src/domain/shared/score';
 
-/** Plain values for the result fields. Use `Optional.none()` to remove a level or stars. */
+/**
+ * Plain values for the result fields. Use `Optional.none()` to remove a level or stars, and
+ * `null` to remove the score.
+ */
 export interface GameResultOverrides {
   gameId?: string;
   levelId?: Optional<string>;
   outcome?: GameOutcome;
-  score?: number;
+  score?: number | null;
   stars?: Optional<number>;
 }
 
@@ -25,6 +28,7 @@ export class GameResultMother {
     return GameResultMother.endless('hexa-merge', score, overrides);
   }
 
+  /** A won Hexa Fit level: it has stars and no score. */
   static fitVictory(
     levelId = 'hexa-fit-01',
     stars = 3,
@@ -34,7 +38,7 @@ export class GameResultMother {
       gameId: 'hexa-fit',
       levelId: Optional.of(levelId),
       outcome: 'victory',
-      score: 100,
+      score: null,
       stars: Optional.of(stars),
       ...overrides,
     });
@@ -84,7 +88,7 @@ export class GameResultMother {
       gameId: GameId.create(fields.gameId).getOrThrow(),
       levelId: fields.levelId.map((id) => LevelId.create(id).getOrThrow()),
       outcome: fields.outcome,
-      score: Score.create(fields.score).getOrThrow(),
+      score: Optional.ofNullable(fields.score).map((points) => Score.create(points).getOrThrow()),
       stars: fields.stars,
     }).getOrThrow();
   }

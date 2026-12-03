@@ -47,7 +47,7 @@ describe('TypeOrmProgressRepository', () => {
 
     // Assert
     const result = present(loaded);
-    expect(result.bestScore).toEqual(Score.create(100).getOrThrow());
+    expect(result.bestScore.isPresent()).toBe(false);
     expect(result.levels.size).toBe(2);
     expect(result).toEqual(progress);
   });
@@ -97,7 +97,22 @@ describe('TypeOrmProgressRepository', () => {
     // Assert
     expect(all).toHaveLength(1);
     expect(all[0].gameId.equals(fit)).toBe(true);
-    expect(all[0].bestScore.points).toBe(20);
+    expect(all[0].bestScore).toEqual(Optional.of(Score.create(20).getOrThrow()));
+  });
+
+  // pr7-review-fixes/U5/T13
+  it('should_round_trip_missing_score_when_saved_and_loaded', async () => {
+    // Arrange
+    const progress = PlayerProgressMother.fitLevelCompleted('hexa-fit-01', 2);
+    await repository.save(u1, progress);
+
+    // Act
+    const loaded = present(await repository.load(u1, fit));
+
+    // Assert
+    expect(loaded).toEqual(progress);
+    expect(loaded.bestScore.isPresent()).toBe(false);
+    expect(loaded.levels.get('hexa-fit-01')?.best.isPresent()).toBe(false);
   });
 
   it('should_keep_the_level_fields_when_a_level_is_not_completed', async () => {

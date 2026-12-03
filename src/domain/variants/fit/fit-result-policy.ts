@@ -12,6 +12,9 @@ export class FitResultPolicy implements IResultPolicy {
     if (!result.levelId.isPresent()) {
       return Result.err(new ResultRejection('Hexa Fit result needs a level'));
     }
+    if (result.score.isPresent()) {
+      return Result.err(new ResultRejection('Hexa Fit gives no points'));
+    }
     if (!result.stars.isPresent()) {
       return Result.err(new ResultRejection('Hexa Fit result needs stars'));
     }

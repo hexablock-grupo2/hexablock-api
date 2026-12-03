@@ -34,7 +34,7 @@ export class InitialSchema1796169600000 implements MigrationInterface {
         columns: [
           { name: 'user_id', type: text, isPrimary: true },
           { name: 'game_id', type: text, isPrimary: true },
-          { name: 'best_score', type: int },
+          { name: 'best_score', type: int, isNullable: true },
           { name: 'levels', type: json },
         ],
       }),
@@ -55,7 +55,8 @@ export class InitialSchema1796169600000 implements MigrationInterface {
           { name: 'player', type: text },
           { name: 'game_id', type: text },
           { name: 'level_id', type: text, isNullable: true },
-          { name: 'score', type: int },
+          { name: 'score', type: int, isNullable: true },
+          { name: 'stars', type: int, isNullable: true },
           { name: 'outcome', type: text },
           { name: 'at', type: date },
         ],

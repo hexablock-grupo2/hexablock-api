@@ -9,7 +9,7 @@ import { GameResultMother } from '../../../support/mothers/game-result.mother';
 type CreateWithStars = (stars: number) => Result<unknown, DomainError>;
 
 const levelProgressWith: CreateWithStars = (stars) =>
-  LevelProgress.create({ completed: true, best: Score.zero(), stars });
+  LevelProgress.create({ completed: true, best: Optional.of(Score.zero()), stars });
 
 const gameResultWith: CreateWithStars = (stars) => {
   const fit = GameResultMother.fitVictory();

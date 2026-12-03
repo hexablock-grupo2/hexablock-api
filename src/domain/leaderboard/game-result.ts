@@ -11,7 +11,7 @@ export interface GameResultProps {
   readonly gameId: GameId;
   readonly levelId: Optional<LevelId>;
   readonly outcome: GameOutcome;
-  readonly score: Score;
+  readonly score: Optional<Score>;
   readonly stars: Optional<number>;
 }
 
@@ -24,7 +24,7 @@ export class GameResult {
     readonly gameId: GameId,
     readonly levelId: Optional<LevelId>,
     readonly outcome: GameOutcome,
-    readonly score: Score,
+    readonly score: Optional<Score>,
     readonly stars: Optional<number>,
   ) {}
 

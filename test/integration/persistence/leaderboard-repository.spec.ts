@@ -14,15 +14,17 @@ const AT = new Date('2026-03-04T05:06:07.089Z');
 function score(
   gameId: string,
   levelId: string | null,
-  points: number,
+  points: number | null,
   outcome: GameOutcome = 'victory',
+  stars: number | null = null,
 ): LeaderboardScore {
   return {
     userId: UserId.create('u1').getOrThrow(),
     player: 'ana',
     gameId: GameId.create(gameId).getOrThrow(),
     levelId: Optional.ofNullable(levelId).map((id) => LevelId.create(id).getOrThrow()),
-    score: Score.create(points).getOrThrow(),
+    score: Optional.ofNullable(points).map((value) => Score.create(value).getOrThrow()),
+    stars: Optional.ofNullable(stars),
     outcome,
     at: AT,
   };
@@ -79,5 +81,41 @@ describe('TypeOrmLeaderboardRepository', () => {
     expect(found).toEqual([original]);
     expect(found[0].levelId.isPresent()).toBe(false);
     expect(found[0].at.getTime()).toBe(AT.getTime());
+  });
+
+  // pr7-review-fixes/U5/T13
+  it('should_round_trip_missing_score_when_saved_and_loaded', async () => {
+    // Arrange
+    const original = score('hexa-fit', 'hexa-fit-01', null);
+    await repository.save(original);
+
+    // Act
+    const found = await repository.findByGame(
+      GameId.create('hexa-fit').getOrThrow(),
+      Optional.none(),
+    );
+
+    // Assert
+    expect(found).toEqual([original]);
+    expect(found[0].score.isPresent()).toBe(false);
+  });
+
+  // pr7-review-fixes/U5/T14
+  it('should_round_trip_stars_and_missing_score_when_result_is_saved', async () => {
+    // Arrange
+    const withStars = score('hexa-fit', 'hexa-fit-01', null, 'victory', 3);
+    const zeroStars = score('hexa-fit', 'hexa-fit-02', null, 'victory', 0);
+    await repository.save(withStars);
+    await repository.save(zeroStars);
+
+    // Act
+    const found = await repository.findByGame(
+      GameId.create('hexa-fit').getOrThrow(),
+      Optional.none(),
+    );
+
+    // Assert
+    expect(found).toEqual([withStars, zeroStars]);
+    expect(found.map((row) => row.stars.orElse(-1))).toEqual([3, 0]);
   });
 });

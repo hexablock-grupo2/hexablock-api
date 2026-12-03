@@ -12,6 +12,9 @@ export class LinesResultPolicy implements IResultPolicy {
     if (result.stars.isPresent()) {
       return Result.err(new ResultRejection('Hexa Lines has no stars'));
     }
+    if (!result.score.isPresent()) {
+      return Result.err(new ResultRejection('Hexa Lines result needs a score'));
+    }
     if (result.outcome === 'inProgress') {
       return Result.err(new ResultRejection('Hexa Lines result must be a finished game'));
     }

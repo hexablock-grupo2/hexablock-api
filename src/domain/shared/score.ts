@@ -1,3 +1,4 @@
+import { Optional } from '../../common/optional';
 import { Result } from '../../common/result';
 import { DomainError } from './domain-error';
 
@@ -13,6 +14,17 @@ export class Score {
 
   static zero(): Score {
     return new Score(0);
+  }
+
+  /** The higher of two optional scores. A missing score never beats a present one. */
+  static higherOf(a: Optional<Score>, b: Optional<Score>): Optional<Score> {
+    if (!a.isPresent()) {
+      return b;
+    }
+    if (!b.isPresent()) {
+      return a;
+    }
+    return b.value.isHigherThan(a.value) ? b : a;
   }
 
   plus(other: Score): Score {

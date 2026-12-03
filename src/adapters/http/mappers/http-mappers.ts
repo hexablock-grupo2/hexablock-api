@@ -36,14 +36,14 @@ export function levelIdFromRequest(raw: string): LevelId {
 }
 
 export function toPlayerProgress(dto: ProgressDto): PlayerProgress {
-  let progress = PlayerProgress.empty(parsed(GameId.create(dto.gameId))).withBestScore(
-    parsed(Score.create(dto.bestScore)),
-  );
+  const empty = PlayerProgress.empty(parsed(GameId.create(dto.gameId)));
+  const bestScore = scoreFromRequest(dto.bestScore);
+  let progress = bestScore.isPresent() ? empty.withBestScore(bestScore.value) : empty;
   for (const level of dto.levels) {
     const record = parsed(
       LevelProgress.create({
         completed: level.completed,
-        best: parsed(Score.create(level.best)),
+        best: scoreFromRequest(level.best),
         stars: level.stars,
       }),
     );
@@ -55,11 +55,11 @@ export function toPlayerProgress(dto: ProgressDto): PlayerProgress {
 export function toProgressDto(progress: PlayerProgress): ProgressDto {
   return {
     gameId: progress.gameId.value,
-    bestScore: progress.bestScore.points,
+    bestScore: pointsOrNull(progress.bestScore),
     levels: [...progress.levels].map(([levelId, level]) => ({
       levelId,
       completed: level.completed,
-      best: level.best.points,
+      best: pointsOrNull(level.best),
       stars: level.stars,
     })),
   };
@@ -71,7 +71,7 @@ export function toGameResult(dto: SubmitResultRequestDto): GameResult {
       gameId: parsed(GameId.create(dto.gameId)),
       levelId: Optional.ofNullable(dto.levelId).map((id) => parsed(LevelId.create(id))),
       outcome: dto.outcome,
-      score: parsed(Score.create(dto.score)),
+      score: scoreFromRequest(dto.score),
       stars: Optional.ofNullable(dto.stars),
     }),
   );
@@ -79,6 +79,15 @@ export function toGameResult(dto: SubmitResultRequestDto): GameResult {
 
 export function toEntryDto(entry: LeaderboardEntry): LeaderboardEntryDto {
   return { rank: entry.rank, player: entry.player, score: entry.score.points };
+}
+
+/** A score from a request field: `null` or missing means no score. */
+function scoreFromRequest(raw: number | null | undefined): Optional<Score> {
+  return Optional.ofNullable(raw).map((points) => parsed(Score.create(points)));
+}
+
+function pointsOrNull(score: Optional<Score>): number | null {
+  return score.isPresent() ? score.value.points : null;
 }
 
 export function toLevelDto(level: LevelDefinition): LevelDto {

@@ -15,7 +15,10 @@ export interface LeaderboardScore {
   readonly player: string;
   readonly gameId: GameId;
   readonly levelId: Optional<LevelId>;
-  readonly score: Score;
+  /** Empty for variants without points. */
+  readonly score: Optional<Score>;
+  /** Empty for variants without stars. */
+  readonly stars: Optional<number>;
   readonly outcome: GameOutcome;
   readonly at: Date;
 }
