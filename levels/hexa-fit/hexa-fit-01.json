@@ -1,0 +1,58 @@
+{
+  "id": "hexa-fit-01",
+  "gameId": "hexa-fit",
+  "order": 1,
+  "schemaVersion": 1,
+  "section": {
+    "figure": [
+      {
+        "q": 0,
+        "r": 0
+      },
+      {
+        "q": 1,
+        "r": 0
+      },
+      {
+        "q": 2,
+        "r": 0
+      },
+      {
+        "q": 0,
+        "r": 1
+      }
+    ],
+    "pieces": [
+      {
+        "id": 1,
+        "cells": [
+          {
+            "q": 0,
+            "r": 0
+          },
+          {
+            "q": 1,
+            "r": 0
+          },
+          {
+            "q": 0,
+            "r": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "cells": [
+          {
+            "q": 0,
+            "r": 0
+          }
+        ]
+      }
+    ],
+    "thresholds": {
+      "maxMoves": 4,
+      "maxTimeMs": 48000
+    }
+  }
+}

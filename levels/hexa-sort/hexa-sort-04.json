@@ -1,0 +1,11 @@
+{
+  "id": "hexa-sort-04",
+  "gameId": "hexa-sort",
+  "order": 4,
+  "schemaVersion": 1,
+  "section": {
+    "radius": 2,
+    "goals": 4,
+    "colors": ["red", "blue", "yellow"]
+  }
+}

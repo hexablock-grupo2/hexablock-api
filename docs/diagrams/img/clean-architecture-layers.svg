@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="860" viewBox="0 0 1300 860" font-family="Helvetica, Arial, sans-serif">
+<style>
+  .t{font-size:22px;font-weight:700;fill:#1d2330}
+  .s{font-size:13px;fill:#4a5160}
+  .bt{font-size:16px;font-weight:700;fill:#1d2330}
+  .bp{font-size:12px;font-family:Menlo,Consolas,'DejaVu Sans Mono',monospace;fill:#3d4350}
+  .tx{font-size:13px;fill:#1d2330}
+  .lib{font-size:12px;font-weight:700;fill:#8a1c1c}
+  .ok{font-size:12px;fill:#2e6b2e;font-weight:700}
+  .sm{font-size:12px;fill:#3d4350}
+  .box{fill:#fff;stroke:#5b5b5b;stroke-width:1}
+  .mono{font-family:Menlo,Consolas,'DejaVu Sans Mono',monospace}
+</style>
+<defs>
+  <marker id="arr" viewBox="0 0 12 10" refX="11" refY="5" markerWidth="12" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,5 L1,9 z" fill="#1d2330"/></marker>
+  <marker id="arrc" viewBox="0 0 12 10" refX="11" refY="5" markerWidth="12" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,5 L1,9 z" fill="#3d7f7a"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text class="t" x="40" y="38">HexaBlock Suite (backend REST API) · Clean Architecture layers</text>
+<text class="s" x="40" y="60">Four layers plus src/common. Source-code dependencies point inward only: 4 → 3 → 2 → 1. Inside layer 3, each library is confined to one folder.</text>
+
+<!-- Layer 4 -->
+<rect x="70" y="84" width="780" height="124" rx="10" fill="#F4F5F7" stroke="#8A93A2" stroke-width="1.5"/>
+<rect x="70" y="84" width="780" height="32" rx="10" fill="#D5DAE1"/><rect x="70" y="106" width="780" height="10" fill="#D5DAE1"/>
+<text class="bt" x="86" y="106">Layer 4 · Frameworks &amp; Drivers</text>
+<text class="bp" x="420" y="106">src/frameworks/ · src/main.ts</text>
+<rect class="box" x="86" y="126" width="240" height="66" rx="4"/>
+<text class="tx" x="98" y="146" font-weight="700">Composition root</text>
+<text class="sm mono" x="98" y="164">nest/composition.ts</text>
+<text class="sm" x="98" y="181">builds adapters, use cases, chains</text>
+<rect class="box" x="338" y="126" width="240" height="66" rx="4"/>
+<text class="tx" x="350" y="146" font-weight="700">Nest bootstrap</text>
+<text class="sm mono" x="350" y="164">nest/ · main.ts · swagger.ts</text>
+<text class="lib" x="350" y="181">@nestjs/* (frameworks/nest)</text>
+<rect class="box" x="590" y="126" width="244" height="66" rx="4"/>
+<text class="tx" x="602" y="146" font-weight="700">Config, ORM, seed data</text>
+<text class="sm mono" x="602" y="164" style="font-size:11px">config/ · orm/seed (levels/*.json)</text>
+<text class="lib" x="602" y="181">typeorm (orm/, migrations)</text>
+
+<!-- Layer 3 -->
+<rect x="70" y="262" width="780" height="206" rx="10" fill="#ECF3FC" stroke="#6E9BD3" stroke-width="1.5"/>
+<rect x="70" y="262" width="780" height="32" rx="10" fill="#C4DAF5"/><rect x="70" y="284" width="780" height="10" fill="#C4DAF5"/>
+<text class="bt" x="86" y="284">Layer 3 · Interface Adapters</text>
+<text class="bp" x="420" y="284">src/adapters/</text>
+<rect class="box" x="86" y="304" width="244" height="68" rx="4"/>
+<text class="tx mono" x="98" y="324" font-weight="700">adapters/http</text>
+<text class="lib" x="98" y="343">@nestjs/* · class-validator</text>
+<text class="sm" x="98" y="361">controllers, DTOs, filter, mappers</text>
+<rect class="box" x="342" y="304" width="244" height="68" rx="4"/>
+<text class="tx mono" x="354" y="324" font-weight="700">adapters/persistence</text>
+<text class="lib" x="354" y="343">typeorm</text>
+<text class="sm" x="354" y="361">entities, 4 repositories</text>
+<rect class="box" x="598" y="304" width="236" height="68" rx="4"/>
+<text class="tx mono" x="610" y="324" font-weight="700">adapters/security</text>
+<text class="lib" x="610" y="343">jsonwebtoken · bcryptjs</text>
+<text class="sm" x="610" y="361">JwtTokenService, hasher</text>
+<rect class="box" x="86" y="384" width="370" height="68" rx="4"/>
+<text class="tx mono" x="98" y="404" font-weight="700">adapters/decorators</text>
+<text class="ok" x="98" y="423">no library (AOP by hand)</text>
+<text class="sm" x="98" y="441">logging, errors, metrics, auth, cache</text>
+<rect class="box" x="468" y="384" width="366" height="68" rx="4"/>
+<text class="tx mono" x="480" y="404" font-weight="700">adapters/system</text>
+<text class="ok" x="480" y="423">no library</text>
+<text class="sm" x="480" y="441">SystemClock, ConsoleLogger, UuidIdGenerator</text>
+
+<!-- Layer 2 -->
+<rect x="70" y="522" width="780" height="116" rx="10" fill="#F3EEFA" stroke="#9A7CC4" stroke-width="1.5"/>
+<rect x="70" y="522" width="780" height="32" rx="10" fill="#D9C9EF"/><rect x="70" y="544" width="780" height="10" fill="#D9C9EF"/>
+<text class="bt" x="86" y="544">Layer 2 · Use Cases (Application)</text>
+<text class="bp" x="420" y="544">src/application/</text>
+<rect class="box" x="86" y="564" width="244" height="58" rx="4"/>
+<text class="tx" x="98" y="584" font-weight="700">Use cases + messages</text>
+<text class="sm" x="98" y="602">9 use cases, commands, queries</text>
+<rect x="342" y="564" width="244" height="58" rx="4" fill="#CFEBC8" stroke="#5b9a55"/>
+<text class="tx" x="354" y="584" font-weight="700">Ports (green in class diagram)</text>
+<text class="sm" x="354" y="602">ICommandService, IQueryService, ...</text>
+<rect class="box" x="598" y="564" width="236" height="58" rx="4"/>
+<text class="tx" x="610" y="584" font-weight="700">AppError, ErrorCodes</text>
+<text class="ok" x="610" y="602">no Nest, no ORM, no library</text>
+
+<!-- Layer 1 -->
+<rect x="70" y="692" width="780" height="116" rx="10" fill="#FDF7E3" stroke="#C9A227" stroke-width="1.5"/>
+<rect x="70" y="692" width="780" height="32" rx="10" fill="#F6E2A0"/><rect x="70" y="714" width="780" height="10" fill="#F6E2A0"/>
+<text class="bt" x="86" y="714">Layer 1 · Entities (Domain)</text>
+<text class="bp" x="420" y="714">src/domain/</text>
+<rect class="box" x="86" y="734" width="244" height="58" rx="4"/>
+<text class="tx" x="98" y="754" font-weight="700">Entities and values</text>
+<text class="sm" x="98" y="772">User, PlayerProgress, GameResult ...</text>
+<rect class="box" x="342" y="734" width="244" height="58" rx="4"/>
+<text class="tx" x="354" y="754" font-weight="700">Variant policies</text>
+<text class="sm" x="354" y="772">factories, Strategy, registry</text>
+<rect class="box" x="598" y="734" width="236" height="58" rx="4"/>
+<text class="tx" x="610" y="754" font-weight="700">Ranking policies and metrics</text>
+<text class="ok" x="610" y="772">imports nothing from outside</text>
+
+<!-- dependency arrows (inward) -->
+<line x1="460" y1="210" x2="460" y2="260" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+<text class="sm" x="472" y="240">depends on</text>
+<line x1="460" y1="470" x2="460" y2="520" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+<text class="sm" x="472" y="500">depends on</text>
+<line x1="460" y1="640" x2="460" y2="690" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+<text class="sm" x="472" y="670">depends on</text>
+<line x1="700" y1="212" x2="700" y2="256" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="220" y1="212" x2="220" y2="256" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+
+<!-- common -->
+<rect x="20" y="84" width="38" height="724" rx="8" fill="#EEF6F5" stroke="#5B9A95" stroke-width="1.5"/>
+<text class="bt" transform="translate(45 446) rotate(-90)" text-anchor="middle">src/common · Result&lt;T, E&gt; · Optional&lt;T&gt; · no dependencies</text>
+<line x1="58" y1="146" x2="70" y2="146" stroke="#3d7f7a" stroke-width="2" marker-start="url(#arrc)"/>
+<line x1="58" y1="360" x2="70" y2="360" stroke="#3d7f7a" stroke-width="2" marker-start="url(#arrc)"/>
+<line x1="58" y1="590" x2="70" y2="590" stroke="#3d7f7a" stroke-width="2" marker-start="url(#arrc)"/>
+<line x1="58" y1="760" x2="70" y2="760" stroke="#3d7f7a" stroke-width="2" marker-start="url(#arrc)"/>
+
+<!-- rule box -->
+<rect x="880" y="84" width="400" height="152" rx="8" fill="#fff" stroke="#8A93A2" stroke-width="1.2"/>
+<text class="bt" x="896" y="110">Dependency rule</text>
+<text class="tx" x="896" y="134">Imports go inward only: 4 → 3 → 2 → 1.</text>
+<text class="tx" x="896" y="154">Layers 1 and 2 never import a framework,</text>
+<text class="tx" x="896" y="174">the ORM, an HTTP type or a crypto library.</text>
+<text class="tx" x="896" y="194">src/common may be used by every layer.</text>
+<text class="sm" x="896" y="218">Checked by test/architecture and the lint boundaries.</text>
+
+<!-- decorator chain -->
+<rect x="880" y="262" width="400" height="546" rx="8" fill="#ECF3FC" stroke="#6E9BD3" stroke-width="1.5"/>
+<text class="bt" x="896" y="288">Decorator chain per use case</text>
+<text class="sm" x="896" y="308">Outermost first. Built in the composition root; every</text>
+<text class="sm" x="896" y="324">link implements the same port, so none knows the others.</text>
+<g>
+<rect class="box" x="900" y="342" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="364" font-weight="700">1 · ErrorHandlingDecorator</text><text class="sm" x="914" y="382">exception → AppError('internal')</text>
+<rect class="box" x="900" y="420" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="442" font-weight="700">2 · LoggingDecorator</text><text class="sm" x="914" y="460">logs each call and its outcome</text>
+<rect class="box" x="900" y="498" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="520" font-weight="700">3 · MetricsDecorator</text><text class="sm" x="914" y="538">records duration and outcome</text>
+<rect class="box" x="900" y="576" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="598" font-weight="700">4 · Authentication*Decorator</text><text class="sm" x="914" y="616">protected use cases only: token → userId (+ role)</text>
+<rect class="box" x="900" y="654" width="360" height="52" rx="4"/><text class="tx mono" x="914" y="676" font-weight="700">5 · CachingQueryDecorator</text><text class="sm" x="914" y="694">leaderboard and levels queries, TTL only</text>
+<rect x="900" y="732" width="360" height="52" rx="4" fill="#F3EEFA" stroke="#9A7CC4"/><text class="tx" x="914" y="754" font-weight="700">6 · Use case (layer 2)</text><text class="sm" x="914" y="772">business logic, no logging, no auth, no cache</text>
+</g>
+<line x1="1080" y1="394" x2="1080" y2="418" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="1080" y1="472" x2="1080" y2="496" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="1080" y1="550" x2="1080" y2="574" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="1080" y1="628" x2="1080" y2="652" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="1080" y1="706" x2="1080" y2="730" stroke="#1d2330" stroke-width="2" marker-end="url(#arr)"/>
+</svg>

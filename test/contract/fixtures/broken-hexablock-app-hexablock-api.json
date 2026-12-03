@@ -1,0 +1,13 @@
+{
+  "consumer": { "name": "hexablock-app" },
+  "provider": { "name": "hexablock-api" },
+  "metadata": { "pactSpecification": { "version": "3.0.0" } },
+  "interactions": [
+    {
+      "description": "a request for the progress without a token that wrongly expects success",
+      "providerStates": [{ "name": "no player is logged in" }],
+      "request": { "method": "GET", "path": "/progress" },
+      "response": { "status": 200, "body": [{ "gameId": "hexa-fit" }] }
+    }
+  ]
+}

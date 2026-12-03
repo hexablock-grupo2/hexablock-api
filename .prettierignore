@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+package-lock.json
+docs
+.claude
+.github
+*.md
+commitlint.config.mjs

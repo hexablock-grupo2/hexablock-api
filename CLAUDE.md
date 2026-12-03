@@ -11,18 +11,18 @@ Instructions for Claude Code. Loaded at the start of every session. Keep it shor
 
 ## Stack and commands
 
-<!-- TODO: fill in once the stack is decided (ADR). Claude must use exactly these commands. -->
-- Language / framework: TODO
-- Install deps: `TODO`
-- Run app / server: `TODO`
-- Run all tests: `TODO`
-- Run a single test file: `TODO`
-- Lint / static analysis: `TODO`
-- Format: `TODO`
+<!-- Claude must use exactly these commands. -->
+- Language / framework: TypeScript (strict) on Node.js 22, NestJS; TypeORM (PostgreSQL in production, SQLite in-memory for tests). See docs/adr/0001-backend-stack-and-architecture.md.
+- Install deps: `npm ci`
+- Run app / server: `npm run start:dev`
+- Run all tests: `npm test`
+- Run a single test file: `npm test -- <path>`
+- Lint / static analysis: `npm run lint` (coverage gate: `npm run test:cov`)
+- Format: `npm run format`
 
 ## Non-negotiable architecture rules
 
-1. **Clean Architecture, 4 layers**, dependencies point inwards only. The domain layer imports nothing from frameworks, UI, DB or network. Folder ↔ layer mapping: TODO (see ADR).
+1. **Clean Architecture, 4 layers**, dependencies point inwards only. The domain layer imports nothing from frameworks, UI, DB or network. Folder ↔ layer mapping: `src/common` (Result, Optional; outside the layers), `src/domain` = Entities, `src/application` = Use cases, `src/adapters` = Interface adapters, `src/frameworks` = Frameworks & drivers (see ADR-0001).
 2. **One generic engine** (client): `HexBoard<TCell>`, `IGameRules<TCell, TMove, TState>`, `GameEngine<...>`, `IPieceSource<TPiece>`, `IScoringPolicy<TState>`, `IProgressModel`. Never duplicate board, rendering, persistence, game flow or use cases per variant. **No conditionals on the variant type** (no `switch`/`if` on game id or concrete rules class) inside the engine or the generic use cases.
 3. New variant or rule change = **new classes or configuration**, never edits to the engine (Open/Closed). Keep `docs/EXTENSIBILITY.md` true.
 4. **Strategy** and **Abstract Factory** are mandatory; other GoF patterns must be justified, not decorative.
