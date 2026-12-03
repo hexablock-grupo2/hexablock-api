@@ -1,5 +1,9 @@
 import { ApiTestClient } from '../../support/apis/api-test-client';
+import { FakeClock } from '../../support/fakes/fake-clock';
 import { RequestMother } from '../../support/mothers/request.mother';
+
+/** The default access token lifetime (`JWT_ACCESS_TTL_SECONDS`, 900 s). */
+const ACCESS_TOKEN_TTL_MS = 900_000;
 
 describe('progress and leaderboard routes', () => {
   let api: ApiTestClient;
@@ -176,9 +180,14 @@ describe('progress and leaderboard routes', () => {
     expect(sort.body).toEqual([]);
   });
 
-  // api-from-class-diagram-v0/U12/T19
-  it('should_answer_401_when_a_cached_board_is_requested_without_a_token', async () => {
+  // pr7-review-fixes/U3/T7
+  it('should_return_same_board_when_cached_board_is_read_without_token', async () => {
     // Arrange
+    await api.http
+      .post('/leaderboards/hexa-merge/results')
+      .set(...bearer)
+      .send(RequestMother.result('hexa-merge'))
+      .expect(201);
     const first = await api.http.get('/leaderboards/hexa-merge').set(...bearer);
 
     // Act
@@ -186,8 +195,110 @@ describe('progress and leaderboard routes', () => {
 
     // Assert
     expect(first.status).toBe(200);
-    expect(second.status).toBe(401);
-    expect(second.body.error.code).toBe('unauthenticated');
+    expect(second.status).toBe(200);
+    expect(second.body).toEqual(first.body);
+    expect(second.body).toHaveLength(1);
+  });
+
+  // pr7-review-fixes/U3/T6
+  it('should_return_board_when_request_has_no_token', async () => {
+    // Arrange
+    await api.http
+      .post('/leaderboards/hexa-sort/results')
+      .set(...bearer)
+      .send(RequestMother.result('hexa-sort', { outcome: 'victory', levelId: 'hexa-sort-01' }))
+      .expect(201);
+
+    // Act
+    const response = await api.http.get('/leaderboards/hexa-sort?levelId=hexa-sort-01');
+
+    // Assert
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([{ rank: 1, player: 'ana_01', score: 100 }]);
+  });
+
+  // pr7-review-fixes/U3/T8
+  it('should_still_require_token_when_submitting_result', async () => {
+    // Arrange
+    const request = api.http.post('/leaderboards/hexa-lines/results');
+
+    // Act
+    const response = await request.send(RequestMother.result('hexa-lines'));
+
+    // Assert
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('unauthenticated');
+  });
+
+  // pr7-review-fixes/U3/T9
+  it('should_still_require_token_when_reading_progress', async () => {
+    // Arrange
+    const request = api.http.get('/progress');
+
+    // Act
+    const response = await request;
+
+    // Assert
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('unauthenticated');
+  });
+
+  // pr7-review-fixes/U3/T11
+  it.each([
+    ['a blank level id', '/leaderboards/hexa-fit?levelId=%20'],
+    ['two level ids', '/leaderboards/hexa-fit?levelId=hexa-fit-01&levelId=hexa-fit-02'],
+  ])(
+    'should_answer_400_validation_failed_when_level_query_is_malformed (%s)',
+    async (_name, path) => {
+      // Arrange
+      const request = api.http.get(path);
+
+      // Act
+      const response = await request;
+
+      // Assert
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('validation-failed');
+    },
+  );
+});
+
+describe('public leaderboard reads with a bad token', () => {
+  const clock = new FakeClock();
+  let api: ApiTestClient;
+  let expiredToken: string;
+
+  beforeAll(async () => {
+    api = await ApiTestClient.start({}, { clock });
+    const tokens = await api.registerAndLogin();
+    await api.http
+      .post('/leaderboards/hexa-lines/results')
+      .set(...ApiTestClient.bearer(tokens.accessToken))
+      .send(RequestMother.result('hexa-lines'))
+      .expect(201);
+    expiredToken = tokens.accessToken;
+    clock.advance(ACCESS_TOKEN_TTL_MS + 1000);
+  });
+
+  afterAll(() => api.close());
+
+  // pr7-review-fixes/U3/T12
+  it.each([
+    ['a garbage bearer token', () => 'Bearer abc'],
+    ['a non-bearer scheme', () => 'Basic abc'],
+    ['an expired token', () => `Bearer ${expiredToken}`],
+  ])('should_return_board_when_public_read_has_invalid_token (%s)', async (_name, header) => {
+    // Arrange
+    const value = header();
+
+    // Act
+    const board = await api.http.get('/leaderboards/hexa-lines').set('Authorization', value);
+    const progress = await api.http.get('/progress').set('Authorization', value);
+
+    // Assert
+    expect(board.status).toBe(200);
+    expect(board.body).toEqual([{ rank: 1, player: 'ana_01', score: 100 }]);
+    expect(progress.status).toBe(401);
   });
 });
 

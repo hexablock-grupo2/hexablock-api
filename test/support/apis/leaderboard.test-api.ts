@@ -156,10 +156,7 @@ export class LeaderboardTestAPI {
       levelId: levelId.map((id) => LevelId.create(id).getOrThrow()),
       limit,
     }).getOrThrow();
-    this.outcome = await this.getLeaderboard.execute({
-      ...query,
-      userId: UserId.create(CALLER_ID).getOrThrow(),
-    });
+    this.outcome = await this.getLeaderboard.execute(query);
     return this;
   }
 

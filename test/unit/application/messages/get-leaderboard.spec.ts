@@ -6,7 +6,6 @@ import {
 } from '../../../../src/application/messages/leaderboard/get-leaderboard';
 import { GameId } from '../../../../src/domain/shared/game-id';
 import { LevelId } from '../../../../src/domain/shared/level-id';
-import { UserId } from '../../../../src/domain/users/user-id';
 
 interface RawQuery {
   gameId: string;
@@ -21,10 +20,7 @@ const create = ({ gameId, levelId, limit }: RawQuery) =>
     limit: Optional.ofNullable(limit),
   });
 
-const queryFor = (raw: RawQuery, userId = 'u1'): GetLeaderboard => ({
-  ...create(raw).getOrThrow(),
-  userId: UserId.create(userId).getOrThrow(),
-});
+const queryFor = (raw: RawQuery): GetLeaderboard => create(raw).getOrThrow();
 
 describe('createGetLeaderboard', () => {
   // api-from-class-diagram-v0/U3/T1
@@ -92,17 +88,18 @@ describe('createGetLeaderboard', () => {
 
 describe('GetLeaderboard.cacheKey', () => {
   // api-from-class-diagram-v0/U3/T4
-  it('should_build_the_same_cache_key_when_only_the_user_differs', () => {
+  it('should_build_key_from_game_level_and_limit_only', () => {
     // Arrange
     const raw = { gameId: 'hexa-fit', levelId: 'hexa-fit-01', limit: 20 };
-    const first = queryFor(raw, 'u1');
-    const second = queryFor(raw, 'u2');
+    const first = queryFor(raw);
+    const second = queryFor(raw);
 
     // Act
     const keys = [first.cacheKey(), second.cacheKey()];
 
     // Assert
     expect(keys[0]).toBe(keys[1]);
+    expect(first).not.toHaveProperty('userId');
   });
 
   // api-from-class-diagram-v0/U3/T5
@@ -133,16 +130,4 @@ describe('GetLeaderboard.cacheKey', () => {
       expect(keys[0]).not.toBe(keys[1]);
     },
   );
-
-  it('should_keep_the_cache_key_when_the_user_id_is_spread_in', () => {
-    // Arrange
-    const withoutUser = create({ gameId: 'hexa-fit', levelId: 'hexa-fit-01' }).getOrThrow();
-    const userId = UserId.create('u1').getOrThrow();
-
-    // Act
-    const query: GetLeaderboard = { ...withoutUser, userId };
-
-    // Assert
-    expect(query.cacheKey()).toBe(withoutUser.cacheKey());
-  });
 });

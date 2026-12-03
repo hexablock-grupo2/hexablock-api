@@ -76,7 +76,7 @@ export interface UseCases {
   readonly refresh: ICommandService<RefreshTokens, AuthTokens>;
   readonly pullProgress: IQueryService<WithToken<PullProgress>, PlayerProgress[]>;
   readonly pushProgress: ICommandService<WithToken<PushProgress>>;
-  readonly getLeaderboard: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>;
+  readonly getLeaderboard: IQueryService<GetLeaderboard, LeaderboardEntry[]>;
   readonly submitResult: ICommandService<WithToken<SubmitResult>>;
   readonly getLevels: IQueryService<GetLevels, LevelDefinition[]>;
   readonly putLevel: ICommandService<WithToken<PutLevel>, 'created' | 'updated'>;
@@ -99,7 +99,8 @@ export const USE_CASE_NAMES = Object.keys(USE_CASE_TOKENS) as (keyof UseCases)[]
 /**
  * The composition root: builds the database connection, the adapters and every use case with its
  * decorator chain, outermost first: error handling, logging, metrics, authentication (protected
- * use cases only), caching (leaderboard and levels only), then the use case itself.
+ * use cases only; leaderboard and level reads are public), caching (leaderboard and levels only),
+ * then the use case itself.
  */
 export async function buildComposition(
   config: AppConfig,
@@ -168,13 +169,10 @@ export async function buildComposition(
     ),
     getLeaderboard: observed(
       'GetLeaderboard',
-      new AuthenticationQueryDecorator(
-        new CachingQueryDecorator(
-          new GetLeaderboardUseCase(scores, levels, registry),
-          clock,
-          cacheTtlMs,
-        ),
-        tokens,
+      new CachingQueryDecorator(
+        new GetLeaderboardUseCase(scores, levels, registry),
+        clock,
+        cacheTtlMs,
       ),
     ),
     submitResult: observed(

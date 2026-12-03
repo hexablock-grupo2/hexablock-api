@@ -2,7 +2,6 @@ import { Optional } from '../../../common/optional';
 import { Result } from '../../../common/result';
 import { GameId } from '../../../domain/shared/game-id';
 import { LevelId } from '../../../domain/shared/level-id';
-import { UserId } from '../../../domain/users/user-id';
 import { AppError } from '../../errors/app-error';
 import { ErrorCodes } from '../../errors/error-codes';
 import { CacheKeyed } from '../../ports/driving/cache-keyed';
@@ -12,10 +11,9 @@ export const MAX_LEADERBOARD_LIMIT = 100;
 
 /**
  * Asks for the top `limit` entries of a game's board: one level's board, or the overall board
- * when `levelId` is `none`. Cached by game, level and limit, never by user.
+ * when `levelId` is `none`. Public: it carries no user, so it is cached by game, level and limit.
  */
 export interface GetLeaderboard extends CacheKeyed {
-  readonly userId: UserId;
   readonly gameId: GameId;
   readonly levelId: Optional<LevelId>;
   readonly limit: number;
@@ -29,13 +27,8 @@ export interface GetLeaderboardInput {
   readonly limit: Optional<number>;
 }
 
-/**
- * Builds the query without `userId`, which the authentication decorator adds. `cacheKey` is an
- * own property, so it survives that object spread.
- */
-export function createGetLeaderboard(
-  input: GetLeaderboardInput,
-): Result<Omit<GetLeaderboard, 'userId'>, AppError> {
+/** Builds the query, or fails with `validation-failed` when the limit is out of range. */
+export function createGetLeaderboard(input: GetLeaderboardInput): Result<GetLeaderboard, AppError> {
   const { gameId, levelId } = input;
   const limit = input.limit.orElse(DEFAULT_LEADERBOARD_LIMIT);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LEADERBOARD_LIMIT) {

@@ -41,7 +41,6 @@ describe('protected messages', () => {
     const push: PushProgress = { progress };
     // @ts-expect-error SubmitResult needs userId
     const submit: SubmitResult = { result };
-    // @ts-expect-error GetLeaderboard needs userId
     const leaderboard: GetLeaderboard = board;
     // @ts-expect-error PutLevel needs userId
     const put: PutLevel = fields;
@@ -51,11 +50,11 @@ describe('protected messages', () => {
     const login: Login = { email: 'ana@example.com', password: 'p' };
     const refresh: RefreshTokens = { refreshToken: 'r' };
     const levels: GetLevels = createGetLevels(gameId);
-    const messages: unknown[] = [pull, push, submit, leaderboard, put, envelope];
-    const publicMessages: unknown[] = [register, login, refresh, levels];
+    const messages: unknown[] = [pull, push, submit, put, envelope];
+    const publicMessages: unknown[] = [register, login, refresh, levels, leaderboard];
 
     // Assert
-    expect(messages).toHaveLength(6);
-    expect(publicMessages).toHaveLength(4);
+    expect(messages).toHaveLength(5);
+    expect(publicMessages).toHaveLength(5);
   });
 });
