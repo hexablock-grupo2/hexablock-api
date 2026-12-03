@@ -8,6 +8,14 @@ export interface RankingCandidate {
   readonly reachedAt: number;
 }
 
+/** True when `candidate` beats `current`: a higher value, or the same value reached earlier. */
+export function isBetter(candidate: RankingCandidate, current: RankingCandidate): boolean {
+  return (
+    candidate.value > current.value ||
+    (candidate.value === current.value && candidate.reachedAt < current.reachedAt)
+  );
+}
+
 /**
  * Orders by value (desc), then the time it was reached (asc), then player (asc), keeps at most
  * `limit` rows and numbers them from 1.
