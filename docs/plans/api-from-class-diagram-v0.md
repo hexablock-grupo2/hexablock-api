@@ -3,13 +3,13 @@
 Slug: `api-from-class-diagram-v0` · Date: 2026-12-02 · **Rev 6** · Status: **Implementation baseline** (recommended answers adopted provisionally, see section 10) · Branch: `feat/api-implementation` · Delivery: Mon 2026-12-14
 
 Sources read:
-- the v0 class diagram (`/root/HexaBlock/.kb/sources/original/diagrams-viewer(1).html`, extract `00-class-diagram-v0.txt`)
+- the v0 class diagram (the team's original `diagrams-viewer(1).html`, extract `00-class-diagram-v0.txt`)
 - the v3 client model (app PR #7, `docs/diagrams/src/class-model.mjs`). Its network-facing classes are identical to v0.
 - statement §3.3–§3.6 and §5
 - api `.kb/requirements.md` and `.kb/decisions.md`
 - "HexaBlock: architecture findings and fixes" (the findings report, 28 findings)
 - the app's KNOWN_ISSUES and DESIGN_DECISIONS on PR #8, plus the app branches `main`, PR #7, PR #9 and `feat/frontend` (read without checking them out)
-- the professor's testing classes 1 and 2 (`/root/HexaBlock/.kb/sources/text/testing-class-{1,2}.txt`) and statement §3.6
+- the professor's testing classes 1 and 2 (team sources, text extracts) and statement §3.6
 
 ---
 
