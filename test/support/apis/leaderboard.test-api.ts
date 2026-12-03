@@ -138,10 +138,22 @@ export class LeaderboardTestAPI {
     return this;
   }
 
-  async whenTheBoardIsRequested(gameId: string, levelId?: string, limit?: number): Promise<this> {
+  whenTheBoardIsRequested(gameId: string, levelId?: string, limit?: number): Promise<this> {
+    return this.whenTheBoardIsRequestedWith(
+      gameId,
+      Optional.ofNullable(levelId),
+      Optional.ofNullable(limit),
+    );
+  }
+
+  async whenTheBoardIsRequestedWith(
+    gameId: string,
+    levelId: Optional<string>,
+    limit: Optional<number>,
+  ): Promise<this> {
     const query = createGetLeaderboard({
       gameId: GameId.create(gameId).getOrThrow(),
-      levelId: Optional.ofNullable(levelId).map((id) => LevelId.create(id).getOrThrow()),
+      levelId: levelId.map((id) => LevelId.create(id).getOrThrow()),
       limit,
     }).getOrThrow();
     this.outcome = await this.getLeaderboard.execute({
@@ -178,6 +190,11 @@ export class LeaderboardTestAPI {
 
   thenTheRanksAre(...expected: ExpectedRank[]): this {
     expect(this.entries().map(toPlain)).toEqual(expected);
+    return this;
+  }
+
+  thenTheBoardHasEntries(count: number): this {
+    expect(this.entries()).toHaveLength(count);
     return this;
   }
 

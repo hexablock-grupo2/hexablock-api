@@ -11,6 +11,7 @@ import { PutLevel } from '../../../../src/application/messages/levels/put-level'
 import { PullProgress } from '../../../../src/application/messages/progress/pull-progress';
 import { PushProgress } from '../../../../src/application/messages/progress/push-progress';
 import { WithToken } from '../../../../src/application/ports/driving/with-token';
+import { Optional } from '../../../../src/common/optional';
 import { GameId } from '../../../../src/domain/shared/game-id';
 import { UserId } from '../../../../src/domain/users/user-id';
 import { GameResultMother } from '../../../support/mothers/game-result.mother';
@@ -25,7 +26,11 @@ describe('protected messages', () => {
     const gameId = GameId.create('hexa-fit').getOrThrow();
     const result = GameResultMother.fitVictory();
     const progress = [PlayerProgressMother.fitLevelCompleted()];
-    const board = createGetLeaderboard({ gameId }).getOrThrow();
+    const board = createGetLeaderboard({
+      gameId,
+      levelId: Optional.none(),
+      limit: Optional.none(),
+    }).getOrThrow();
     const level = { targetGameId: gameId, levelId: 'hexa-fit-01', gameId: 'hexa-fit' };
     const fields = { ...level, order: 1, schemaVersion: 1, section: {} };
 

@@ -23,10 +23,10 @@ export interface GetLeaderboard extends CacheKeyed {
 
 export interface GetLeaderboardInput {
   readonly gameId: GameId;
-  /** Defaults to `none`, the overall board. */
-  readonly levelId?: Optional<LevelId>;
-  /** Defaults to 10; must be an integer from 1 to 100. */
-  readonly limit?: number;
+  /** `none` asks for the overall board. */
+  readonly levelId: Optional<LevelId>;
+  /** `none` means 10; a given limit must be an integer from 1 to 100. */
+  readonly limit: Optional<number>;
 }
 
 /**
@@ -36,7 +36,8 @@ export interface GetLeaderboardInput {
 export function createGetLeaderboard(
   input: GetLeaderboardInput,
 ): Result<Omit<GetLeaderboard, 'userId'>, AppError> {
-  const { gameId, levelId = Optional.none<LevelId>(), limit = DEFAULT_LEADERBOARD_LIMIT } = input;
+  const { gameId, levelId } = input;
+  const limit = input.limit.orElse(DEFAULT_LEADERBOARD_LIMIT);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LEADERBOARD_LIMIT) {
     return Result.err(
       new AppError(
