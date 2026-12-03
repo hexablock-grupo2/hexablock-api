@@ -8,6 +8,7 @@ import { seedLevels } from '../../../src/frameworks/orm/seed/seed-levels';
 import { REPO_LEVELS_DIR } from '../../support/levels-dir';
 import { PlayerProgressMother } from '../../support/mothers/player-progress.mother';
 import { UserMother } from '../../support/mothers/user.mother';
+import { VariantRegistryMother } from '../../support/mothers/variant-registry.mother';
 import { openInMemoryDataSource } from './sqlite-data-source';
 
 describe('initial schema migration', () => {
@@ -79,7 +80,7 @@ describe('initial schema migration', () => {
     const owner = UserId.create('user-admin').getOrThrow();
 
     // Act
-    await seedLevels(levels, REPO_LEVELS_DIR);
+    await seedLevels(levels, VariantRegistryMother.allFour(), REPO_LEVELS_DIR);
     await users.save(admin);
     await progress.save(owner, fit);
     const fitLevels = await levels.findByGame(GameId.create('hexa-fit').getOrThrow());
