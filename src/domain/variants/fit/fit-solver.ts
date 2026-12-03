@@ -1,4 +1,4 @@
-import { HexCell } from './fit-level-section-validator';
+import { HexCell } from './hex-cell';
 
 /** Largest figure a Fit level may have, so the solvability check stays bounded. */
 export const MAX_FIT_FIGURE_CELLS = 64;

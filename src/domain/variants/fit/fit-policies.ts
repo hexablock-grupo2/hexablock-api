@@ -7,6 +7,7 @@ import { IResultPolicy } from '../result-policy';
 import { IVariantPolicyFactory } from '../variant-policy-factory';
 import { FitLevelSectionValidator } from './fit-level-section-validator';
 import { FitResultPolicy } from './fit-result-policy';
+import { FitSolver } from './fit-solver';
 
 /** The server rules of Hexa Fit: levels with stars, overall board ranked by sum of bests. */
 export class FitPolicies implements IVariantPolicyFactory {
@@ -17,7 +18,7 @@ export class FitPolicies implements IVariantPolicyFactory {
   }
 
   createLevelValidator(): Optional<ILevelSectionValidator<unknown>> {
-    return Optional.of(new FitLevelSectionValidator());
+    return Optional.of(new FitLevelSectionValidator(new FitSolver()));
   }
 
   createBoardRanking(): IRankingPolicy {

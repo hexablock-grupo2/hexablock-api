@@ -1,11 +1,8 @@
 import { Result } from '../../../common/result';
 import { InvalidLevel } from '../../levels/invalid-level';
 import { ILevelSectionValidator } from '../level-section-validator';
-
-export interface HexCell {
-  readonly q: number;
-  readonly r: number;
-}
+import { IFitSolver, MAX_FIT_FIGURE_CELLS, MAX_FIT_PIECES } from './fit-solver';
+import { HexCell } from './hex-cell';
 
 export interface FitPiece {
   readonly id: number;
@@ -94,8 +91,13 @@ function parseThresholds(value: unknown): Result<FitThresholds, InvalidLevel> {
   return Result.ok({ maxMoves: maxMoves as number, maxTimeMs: maxTimeMs as number });
 }
 
-/** Strategy for Hexa Fit levels. The pieces must cover exactly the figure's area (L55). */
+/**
+ * Strategy for Hexa Fit levels. The level must stay within the size limits, the pieces must cover
+ * exactly the figure's area (L55), and the solver must find an arrangement that covers the figure.
+ */
 export class FitLevelSectionValidator implements ILevelSectionValidator<FitSection> {
+  constructor(private readonly solver: IFitSolver) {}
+
   parse(section: unknown): Result<FitSection, InvalidLevel> {
     if (!isRecord(section)) {
       return invalid('section must be an object');
@@ -107,9 +109,25 @@ export class FitLevelSectionValidator implements ILevelSectionValidator<FitSecti
     const thresholds = parseThresholds(section.thresholds);
     if (thresholds.isErr()) return invalid(thresholds.error.reason);
 
+    if (figure.value.length > MAX_FIT_FIGURE_CELLS) {
+      return invalid(`the figure has more than ${MAX_FIT_FIGURE_CELLS} cells`);
+    }
+    if (pieces.value.length > MAX_FIT_PIECES) {
+      return invalid(`the level has more than ${MAX_FIT_PIECES} pieces`);
+    }
     const pieceArea = pieces.value.reduce((total, piece) => total + piece.cells.length, 0);
     if (pieceArea !== figure.value.length) {
       return invalid(`pieces cover ${pieceArea} cells but the figure has ${figure.value.length}`);
+    }
+    const verdict = this.solver.verdict(
+      figure.value,
+      pieces.value.map((piece) => piece.cells),
+    );
+    if (verdict === 'unsolvable') {
+      return invalid('the pieces cannot cover the figure');
+    }
+    if (verdict === 'too-complex') {
+      return invalid('the level is too complex to check');
     }
     return Result.ok({
       figure: figure.value,
