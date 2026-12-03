@@ -54,6 +54,24 @@ describe('levels routes', () => {
     expect(first.body.id).toBe('hexa-fit-16');
   });
 
+  // pr7-review-fixes/FIX-B/F5
+  it('should_return_the_stored_level_without_unknown_fields_when_put_level_succeeds', async () => {
+    // Arrange
+    const admin = ApiTestClient.bearer((await api.asAdmin()).accessToken);
+    const section = { ...(RequestMother.level().section as object), evil: 'x' };
+
+    // Act
+    const response = await api.http
+      .put('/games/hexa-fit/levels/hexa-fit-21')
+      .set(...admin)
+      .send(RequestMother.level({ order: 21, section }));
+
+    // Assert
+    expect(response.status).toBe(201);
+    expect(response.body.id).toBe('hexa-fit-21');
+    expect(response.body.section).not.toHaveProperty('evil');
+  });
+
   // pr7-review-fixes/U2/T8
   it('should_expose_id_when_listing_levels', async () => {
     // Arrange
