@@ -272,7 +272,7 @@ Status: `Recommended` (the team confirms) · `Settled (copied from app)` · `Nee
 | D13 | Hosting, HTTPS and CORS (app **P5**: APK + PWA, and the professor plays on another device) | **A**: a free-tier host with HTTPS and a managed Postgres, with CORS allowing the PWA's origin · **B**: run it only locally | **A.** The team picks the host in ADR-0001 (U0). A browser PWA cannot call the API without CORS (the APK needs none), and an unreachable API means sync, leaderboard and levels fail in the demo. | Recommended |
 | D14 | What the per-gameId board ranks for Fit and Sort. L365 requires one; the statement doesn't say what it ranks (app D6 / A6, open). | **A**: the sum of each user's best score per level · **B**: the user's best single-level score | **A**, but the statement is silent, so **the team decides and writes it in `SCORING.md`** together with the client. Each variant's policy builds its own board: Lines and Merge rank the best run (high-score model, L101), Fit and Sort use the chosen rule. Strategy again, with no `if` on the variant. | Needs app team |
 | D15 | Coverage gate in CI (section 13) | **A**: a jest coverage threshold. The numbers are a proposal: 90 % lines and branches on `src/domain` + `src/application`, 80 % overall. · **B**: report coverage only, with no gate | **A.** The professor wants the tests focused on the backend with as much coverage as possible (app P4), and a gate stops coverage from slipping as units land. The team sets the numbers. | Recommended |
-| D16 | Pact contract tests (statement §3.6: recommended, not required) | **A**: provider verification in CI against a consumer pact published by the client · **B**: no Pact. The OpenAPI document and the HTTP integration tests (section 13.3) act as the contract. | **A**, if the app team can afford the consumer side. Drift between the two repos (a renamed field, a changed error code or status) is the biggest source of cross-repo rework, and Pact catches it on every PR. Cost: consumer tests in the app (`pact_dart`) and a provider-verification job here (U14). If the app team can't do it, fall back to B. **Owner decision (2026-12-02): B.** The app team adapts its client to this API (including the auth flow), so the contract is the OpenAPI document, the HTTP integration tests and `docs/API_CONTRACT.md` (U13). | **Decided (owner): B** |
+| D16 | Pact contract tests (statement §3.6: recommended, not required) | **A**: provider verification in CI against a consumer pact published by the client · **B**: no Pact. The OpenAPI document and the HTTP integration tests (section 13.3) act as the contract. | **A**, if the app team can afford the consumer side. Drift between the two repos (a renamed field, a changed error code or status) is the biggest source of cross-repo rework, and Pact catches it on every PR. Cost: consumer tests in the app (`pact_dart`) and a provider-verification job here (U14). If the app team can't do it, fall back to B. **Owner decision (2026-12-02): B.** The app team adapts its client to this API (including the auth flow), so the contract is the OpenAPI document, the HTTP integration tests and `docs/API_CONTRACT.md` (U13). **Changed by the owner (2026-12-03): A.** Pact provider verification is done (`npm run test:contract` and the `contract` CI job); the pact is the binding contract and `docs/API_CONTRACT.md` explains it. | **Done: A** (owner, 2026-12-03) |
 | D17 | How a finished Lines game is reported (v0 `GameOutcome` has only `inProgress`, `victory` and `defeat`) | **A**: game-over is sent as `defeat` · **B**: add a new `gameOver` value | **A.** No change to the client's enum, and "no piece fits" (L49) is the endless game's defeat. | Recommended |
 | D18 | Sort defeats on the server | **A**: rejected, because a defeat doesn't complete a level (progress model "Niveles", L101) · **B**: accepted and stored | **A.** With D6 = B, accepting them later is a one-class change in the Sort policy. | Recommended |
 
@@ -282,7 +282,7 @@ Status: `Recommended` (the team confirms) · `Settled (copied from app)` · `Nee
 - D10 (level section fields): the two section validators and the seed files.
 - D11 (where libraries live in C3): the lint configuration.
 - D14 (what the per-game board ranks): the `createBoardRanking()` of each of the four factories.
-- D16 (Pact): **decided by the owner, B (no Pact)**. U14 is dropped. The client team gets `docs/API_CONTRACT.md` and the Swagger document instead.
+- D16 (Pact): decided B (no Pact) on 2026-12-02, **changed to A on 2026-12-03 and done**. U14 is done: provider verification runs in CI against the app's pact. `docs/API_CONTRACT.md` and the Swagger document explain it.
 - D13 (hosting): stays open. The code reads its configuration from the environment and can be hosted anywhere.
 
 ## 11. Issues found in the cross-checks
@@ -342,7 +342,7 @@ Feature branch: `feat/api-implementation`. Every unit commits to its own branch 
 | 5 | U6, U7, U8, U11 | U4 merged (U6–U8 and U11 use the real variant registry) |
 | 6 | U12 | U4–U11 merged |
 | 7 | U13, U15 | U12 merged |
-| — | U14 (Pact) | **dropped** (D16 = B, owner decision 2026-12-02) |
+| — | U14 (Pact) | **done** (D16 = A, owner decision 2026-12-03; first dropped under B on 2026-12-02) |
 
 ### 12.2 Shared contract every unit builds on (fixed by U2/U3)
 
@@ -420,7 +420,7 @@ Feature branch: `feat/api-implementation`. Every unit commits to its own branch 
   - **Decisions the client must follow:** D3, D6, D8, D10, D14, D17, D18, plus the note "drop the leaderboard cache after `submit`".
   - Mark the provisional items (D10 section fields, D14) as such.
 
-**U14 · Pact provider verification** · dropped (D16 = B). `docs/API_CONTRACT.md` (U13), the Swagger document and the HTTP integration tests (U12) are the contract.
+**U14 · Pact provider verification** · done (D16 = A, 2026-12-03; dropped first under D16 = B). `npm run test:contract` and the `contract` CI job verify the app's pact against the real API. `docs/API_CONTRACT.md` (U13), the Swagger document and the HTTP integration tests (U12) explain it.
 
 **U15 · Backend diagrams** · docs · `implementation` · sonnet · depends: U12 · owns `docs/diagrams/**`
 - Goal: the three diagrams required by statement §4 (class, layers, extensibility), source + exported image.
@@ -694,7 +694,7 @@ api-from-class-diagram-v0/U13 | none (docs part) | README, EXTENSIBILITY.md, API
 
 **U14, U15**
 ```
-api-from-class-diagram-v0/U14 | none | Dropped (D16 = B)
+api-from-class-diagram-v0/U14 | none | Done (D16 = A): the Pact verifier run is the test
 api-from-class-diagram-v0/U15 | none | Diagrams only (docs/diagrams/**, generator outside the root package): checked by inspection (stereotypes, colours, three SVGs, README links)
 ```
 
@@ -772,7 +772,7 @@ C1 (the domain) has no ports, so its tests use the Mothers directly with plain A
 | Integration: use cases with real repositories on an in-memory DB | The TypeORM repositories on SQLite `:memory:`: a save/load round trip per repository, keyed by `gameId` (and by user for progress) | none | U11 |
 | Integration: HTTP endpoints, including `gameId` filtering | supertest on every route: filtering by `gameId` on progress, leaderboard and levels, the error format and the status for each code (section 8), the 401 flow, and the CORS header | none | U12, U13 |
 | Integration: save and recover progress end to end for each variant | `test.each(['hexa-lines','hexa-fit','hexa-sort','hexa-merge'])`: register → login → `PUT /progress` → `GET /progress` | none | U13 |
-| Contract tests with Pact (recommended) | Not done (D16 = B, owner decision). The contract is the OpenAPI document (tested in U12), the HTTP integration tests and `docs/API_CONTRACT.md` | none: real API | U12, U13 |
+| Contract tests with Pact (recommended) | Done (D16 = A, owner decision 2026-12-03): provider verification of the app's pact (U14). The OpenAPI document (tested in U12), the HTTP integration tests and `docs/API_CONTRACT.md` explain it | none: real API | U12, U13, U14 |
 | CI on every PR | The CI job in section 9 runs every level, plus coverage (D15) | — | U1 |
 | (The architecture rule, not in §3.6) | Boundaries lint + an import-allowlist test in `test/architecture/` (copied from the app) | — | U1 |
 
