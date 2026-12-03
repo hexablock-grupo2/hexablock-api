@@ -4,7 +4,7 @@ Date: 2026-12-03 · Branch: `feat/api-implementation` (PR #7) · Source: "Revisi
 
 This plan covers every point of the review: three high (A1–A3), six medium (M1–M6), four low (B1–B4), and the Fit solvability proposal (S1). It also adds Pact contract tests (W11, owner decision).
 Each work unit (W1–W11) lists its layer, files, design, tests and what blocks it.
-**Rev 3.** The owner took every recommended option on 2026-12-03: each *(proposal)* below is now the decision. Hosting (D-E, W10) stays open and is out of scope. Section 0 shows the final status, and section 2 splits the work into units for `/orchestrate`.
+**Rev 3.** The owner took every recommended option on 2026-12-03: each _(proposal)_ below is now the decision. Hosting (D-E, W10) stays open and is out of scope. Section 0 shows the final status, and section 2 splits the work into units for `/orchestrate`.
 
 Project rules apply to every unit:
 
@@ -22,17 +22,17 @@ Project rules apply to every unit:
 
 Status after checking the app repo on 2026-12-03 (open PRs #7–#17; none were updated after the review was written) and the owner's answers the same day.
 
-| Id | Decision | Status | What was found or decided | Blocks |
-|---|---|---|---|---|
-| D-A | Score optional (A1) | **Settled by the app** | PR #16 makes the score, the level best and the player best `Optional<Score>`, with `Score.higherOf`. The backend follows. | W2 |
-| D-A2 | Fit leaderboard by stars (A2, D14) | **Decided (owner, 2026-12-03): the proposal** | Nothing in the app yet. Its `LeaderboardEntry` is still `rank, player, score: int` (diagram v4). The proposal stays: Fit ranked by stars, Sort by points. | W3 |
-| D-B | One source of levels (A3) | **Decided (owner, 2026-12-03): option C, the app holds the JSON** | The app has no level files yet, so this repo writes the first set (W7) under `levels/`; the app adopts them, and from then on `npm run levels:sync` copies the app's files here. | App decision F7 (PR #8): the 15 Fit and 10 Sort levels ship as JSON in the app (`AssetLevelSource`); PR #16 says the Fit levels come with their reader in layer 3 (not pushed yet). Nothing links them to the backend yet. *(Proposal updated: option C.)* The app repo owns the files; the backend copies them with a script and checks a hash manifest. Options A (shared repo plus submodule) and B (backend owns them) are still possible. | W5, W7 |
-| D-B2 | Level format (M1) | **Settled by the app** | `LevelDto.id` (not `levelId`), integer `PieceId`, and at least 2 colours in Sort (PRs #15–#17). Radius: the backend keeps 2 *(proposal)*. | W4 |
-| D-C | Fit solvability check (S1) | **Decided (owner, 2026-12-03): both the app and the API, for now** | The backend validator rejects unsolvable levels (W6), and the app's `FitLevelBuilder` does the same (app-side unit). Shared test fixtures keep both implementations in agreement. | W6 |
-| D-D | Login to read the leaderboard (M4) | **Decided (owner, 2026-12-03): public reads (B)** | App decision X1 (PR #8): only sync and uploading results need a session. Known issue G-11 asks to confirm "reading is public, uploading needs a session". The team still has to confirm. | W8 |
-| D-E | Hosting (M6) | **Open, out of scope (owner, 2026-12-03)** | Left as it is. | W10 |
-| D-F | Who designs the 25 levels (M2) | **Decided (owner, 2026-12-03): designed here, one by one, checked by the solver; the team reviews them** | No formula: each level is written for a reason and listed in `levels/README.md`. | W7 |
-| D16 | Pact contract tests | **Decided (owner, 2026-12-03): do Pact.** Changed from B to A. | The app is the consumer (`pact_dart`); this repo verifies the provider in CI (W11). | W11 |
+| Id   | Decision                           | Status                                                                                                   | What was found or decided                                                                                                                                                                | Blocks                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---- | ---------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-A  | Score optional (A1)                | **Settled by the app**                                                                                   | PR #16 makes the score, the level best and the player best `Optional<Score>`, with `Score.higherOf`. The backend follows.                                                                | W2                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| D-A2 | Fit leaderboard by stars (A2, D14) | **Decided (owner, 2026-12-03): the proposal**                                                            | Nothing in the app yet. Its `LeaderboardEntry` is still `rank, player, score: int` (diagram v4). The proposal stays: Fit ranked by stars, Sort by points.                                | W3                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| D-B  | One source of levels (A3)          | **Decided (owner, 2026-12-03): option C, the app holds the JSON**                                        | The app has no level files yet, so this repo writes the first set (W7) under `levels/`; the app adopts them, and from then on `npm run levels:sync` copies the app's files here.         | App decision F7 (PR #8): the 15 Fit and 10 Sort levels ship as JSON in the app (`AssetLevelSource`); PR #16 says the Fit levels come with their reader in layer 3 (not pushed yet). Nothing links them to the backend yet. _(Proposal updated: option C.)_ The app repo owns the files; the backend copies them with a script and checks a hash manifest. Options A (shared repo plus submodule) and B (backend owns them) are still possible. | W5, W7 |
+| D-B2 | Level format (M1)                  | **Settled by the app**                                                                                   | `LevelDto.id` (not `levelId`), integer `PieceId`, and at least 2 colours in Sort (PRs #15–#17). Radius: the backend keeps 2 _(proposal)_.                                                | W4                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| D-C  | Fit solvability check (S1)         | **Decided (owner, 2026-12-03): both the app and the API, for now**                                       | The backend validator rejects unsolvable levels (W6), and the app's `FitLevelBuilder` does the same (app-side unit). Shared test fixtures keep both implementations in agreement.        | W6                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| D-D  | Login to read the leaderboard (M4) | **Decided (owner, 2026-12-03): public reads (B)**                                                        | App decision X1 (PR #8): only sync and uploading results need a session. Known issue G-11 asks to confirm "reading is public, uploading needs a session". The team still has to confirm. | W8                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| D-E  | Hosting (M6)                       | **Open, out of scope (owner, 2026-12-03)**                                                               | Left as it is.                                                                                                                                                                           | W10                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| D-F  | Who designs the 25 levels (M2)     | **Decided (owner, 2026-12-03): designed here, one by one, checked by the solver; the team reviews them** | No formula: each level is written for a reason and listed in `levels/README.md`.                                                                                                         | W7                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| D16  | Pact contract tests                | **Decided (owner, 2026-12-03): do Pact.** Changed from B to A.                                           | The app is the consumer (`pact_dart`); this repo verifies the provider in CI (W11).                                                                                                      | W11                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ---
 
@@ -58,6 +58,7 @@ W1, W2 and W4 touch different files and can run in parallel. W11 can begin with 
 ## W1. Housekeeping without a decision (M3, B1, B3, B4) · size S
 
 **M3: remove the modelling stereotypes**
+
 - `docs/diagrams/src/class-model.mjs:60`: drop the `VO` and `EN` constants. Every class that uses them gets `''`. Keep `I = 'interface'` and `P = 'port'`; the port colour stays.
 - `docs/diagrams/src/class-model.mjs:196`: `'aggregate root'` becomes `''`. The group label on line 53, "Entities, aggregate and result values", becomes "Entities and result values".
 - `README.md:46`: "value objects, aggregates, variant policies, rankings" becomes "domain values, variant policies, rankings".
@@ -65,14 +66,17 @@ W1, W2 and W4 touch different files and can run in parallel. W11 can begin with 
 - Rebuild with `npm run build --prefix docs/diagrams/tools`, and commit `viewer.html` and the `img/` exports.
 
 **B1: no `?` in public signatures**
+
 - `src/application/messages/leaderboard/get-leaderboard.ts:27,29`: `GetLeaderboardInput` becomes `{ gameId; levelId: Optional<LevelId>; limit: Optional<number> }`. The default of 10 is applied with `limit.orElse(DEFAULT_LEADERBOARD_LIMIT)`. Update the callers (controller and tests).
 - `src/application/ports/driven/logger.ts:3-5`: `context: Optional<LogContext>`, with `type LogContext = Record<string, unknown>`. Update `ConsoleLogger` and the three decorators.
 - Tests: `should_use_default_limit_when_limit_is_none`, `should_rank_overall_board_when_level_is_none`. Adjust the existing logger tests.
 
 **B3: record the deviation in ADR-0001**
+
 - Add a "Deviation from the client" paragraph. `ICommandService<TCommand, TResult = void>` lets a command return data (login and refresh return tokens), which the client's version cannot. The reason: login is a command with a result, and a separate query would mean storing tokens on the server.
 
 **B4: stale references**
+
 - Rename the PR title: "v0" becomes "v4"/"current class diagram".
 - In `docs/plans/api-from-class-diagram-v0.md`, remove or rewrite the `/root/HexaBlock/.kb/…` paths. Keep the file name, since earlier commits link to it.
 
@@ -83,26 +87,31 @@ Commits: `docs(diagrams): drop modelling stereotypes`, `refactor(app): use optio
 ## W2. Optional score (A1) · after D-A · size M
 
 **Domain (`src/domain`)**
+
 - `shared/score.ts`: add `static higherOf(a: Optional<Score>, b: Optional<Score>): Optional<Score>`. A missing score never beats a present one, and the result is empty only when both are. It mirrors the client's `Score.higherOf`. `Score.zero()` stays for arithmetic.
 - `progress/level-progress.ts`: `best: Optional<Score>`; `merge` uses `Score.higherOf`.
 - `progress/player-progress.ts`: `bestScore: Optional<Score>`; `empty()` starts with `Optional.none()`. `withBestScore(score: Score)` stores `Optional.of(score)`. `merge` uses `Score.higherOf`.
 - `leaderboard/game-result.ts` and `leaderboard-score.ts`: `score: Optional<Score>`. Add `stars: Optional<number>` to `LeaderboardScore` (W3 needs it).
 
 **Variant result policies (Strategy, no conditionals in the use case)**
-- `FitResultPolicy`: rejects a result that has a score ("Hexa Fit gives no points"). It still needs a level and stars. *(proposal; the alternative is to ignore the score)*
+
+- `FitResultPolicy`: rejects a result that has a score ("Hexa Fit gives no points"). It still needs a level and stars. _(proposal; the alternative is to ignore the score)_
 - `SortResultPolicy`, `LinesResultPolicy`, `MergeResultPolicy`: reject a result without a score.
 
 **Application**
+
 - `SubmitResultUseCase` stores `score` and `stars` as they come. It already asks the variant's policy, so no new branching is needed.
 
 **Adapters**
-- DTOs, `progress.dto.ts:37,55` and `leaderboard.dto.ts:16,58`: `score`, `best` and `bestScore` become `@IsOptional()`, nullable in Swagger. Responses send `null` when there is no score; requests accept `null` or a missing field. *(proposal, to be fixed with the app team in `API_CONTRACT.md`)*
+
+- DTOs, `progress.dto.ts:37,55` and `leaderboard.dto.ts:16,58`: `score`, `best` and `bestScore` become `@IsOptional()`, nullable in Swagger. Responses send `null` when there is no score; requests accept `null` or a missing field. _(proposal, to be fixed with the app team in `API_CONTRACT.md`)_
 - `http-mappers.ts`: map `Optional` ↔ `number | null`.
 - Entities: `ProgressEntity.bestScore` becomes `int, nullable`; `StoredLevelProgress.best` becomes `number | null`. `LeaderboardScoreEntity.score` becomes `int, nullable`, plus a new `stars` column (`int, nullable`).
 - Repositories map `null` ↔ `Optional.none()`.
 - Migration: edit `src/frameworks/orm/migrations/initial-schema.ts` in place, because nothing has been deployed yet (D13 is open). If a database is live before this lands, add `0002-optional-score.ts` instead and register it in `data-source-options.ts`.
 
 **Tests** (unit, plus integration over SQLite and HTTP)
+
 - `should_keep_present_score_when_other_is_missing` (both orders), `should_be_empty_when_both_scores_are_missing`, `should_keep_higher_score_when_both_are_present`
 - `should_start_without_best_score_when_progress_is_empty`
 - `should_merge_levels_without_scores_when_variant_has_no_points`
@@ -136,17 +145,18 @@ export class StarsMetric implements IRankingMetric { … }   // reads row.stars
 - `ranking-order.ts`: `RankingCandidate.points` becomes `value`. The order stays the same: value descending, then the earliest `reachedAt` (whoever got there first), then player name.
 - `IVariantPolicyFactory` gets `createLevelRanking(): Optional<IRankingPolicy>`. It is `none` for games without levels, like `createLevelValidator()`.
 
-| Variant | `createLevelRanking()` | `createBoardRanking()` |
-|---|---|---|
-| Fit | `BestPerPlayerRanking(StarsMetric)` | `SumOfBestPerLevelRanking(StarsMetric)` |
-| Sort | `BestPerPlayerRanking(ScoreMetric)` | `SumOfBestPerLevelRanking(ScoreMetric)` |
-| Lines, Merge | `none` | `BestPerPlayerRanking(ScoreMetric)` |
+| Variant      | `createLevelRanking()`              | `createBoardRanking()`                  |
+| ------------ | ----------------------------------- | --------------------------------------- |
+| Fit          | `BestPerPlayerRanking(StarsMetric)` | `SumOfBestPerLevelRanking(StarsMetric)` |
+| Sort         | `BestPerPlayerRanking(ScoreMetric)` | `SumOfBestPerLevelRanking(ScoreMetric)` |
+| Lines, Merge | `none`                              | `BestPerPlayerRanking(ScoreMetric)`     |
 
 - `GetLeaderboardUseCase` (`get-leaderboard.use-case.ts:41-43`) no longer constructs a ranking. It asks the factory: `query.levelId.isPresent() ? factory.createLevelRanking() : Optional.of(factory.createBoardRanking())`. When the level ranking is `none`, the answer is `levelNotFound`, as today.
 - `LeaderboardEntryDto`: `score: number | null` and `stars: number | null`.
 - `docs/EXTENSIBILITY.md`: a new variant now also picks its metric and its level ranking.
 
 **Tests**
+
 - `should_rank_fit_level_by_stars_when_players_have_different_stars`
 - `should_rank_earlier_player_first_when_stars_are_equal`
 - `should_sum_best_stars_per_level_when_ranking_fit_board`
@@ -198,6 +208,7 @@ Each file has exactly the client's `LevelDto` shape: `{ id, gameId, order, schem
 - With option A (submodule), the manifest and the copy script are not needed. Both repos point at the same commit of `hexablock-levels`.
 
 **Tests (backend)**
+
 - `should_pass_variant_validator_when_seed_level_file_is_loaded` (every file; this replaces the U11 test over TS levels)
 - `should_match_file_name_when_level_id_is_read`
 - `should_have_unique_ids_and_contiguous_order_when_levels_of_a_game_are_loaded`
@@ -211,11 +222,13 @@ Commit: `feat(seed): load levels from shared json files`.
 ## W6. Check that a Fit level can be solved (S1) · D-C decided: app and API · after W4 · size M (API) + M (app)
 
 **Why in both repos (owner decision 2026-12-03, "for now"):**
+
 - The API check protects every level that is downloaded or uploaded with `PUT`.
 - The app check protects the levels it bundles, and catches a bad level offline.
 - The two implementations must agree, so both repos test against the same fixtures (below).
 
 **Design**
+
 - New `src/domain/variants/fit/fit-solver.ts`, a pure domain class with no dependencies: `hasSolution(figure: readonly HexCell[], pieces: readonly FitPiece[]): boolean`.
 - `FitLevelSectionValidator` receives it in its constructor (`FitPolicies` builds `new FitLevelSectionValidator(new FitSolver())`). After the area check it returns `invalid('the pieces cannot cover the figure')` when there is no solution. That answers `422 invalid-level` on `PUT`.
 - Algorithm, an exact cover with backtracking:
@@ -227,6 +240,7 @@ Commit: `feat(seed): load levels from shared json files`.
 - Limit: a new `MAX_FIT_FIGURE_CELLS = 64` and `MAX_FIT_PIECES = 16`. Bigger levels are rejected before the search, which keeps `PUT` bounded. Real levels have at most 36 cells and about 10 pieces, so the check takes milliseconds.
 
 **Tests**
+
 - `should_accept_level_when_pieces_can_cover_figure`
 - `should_reject_level_when_area_matches_but_no_arrangement_exists`
 - `should_reject_level_when_a_piece_fits_nowhere_in_the_figure`
@@ -236,10 +250,12 @@ Commit: `feat(seed): load levels from shared json files`.
 - Rotation: `should_return_original_piece_when_rotated_six_times`, `should_match_client_rotation_when_rotated_once` (fixed example from `rotated60`)
 
 **Shared fixtures, so both repos agree**
+
 - A folder of small level files, `fixtures/fit-solvability/` (`solvable-*.json` and `unsolvable-*.json`), lives next to the shared levels (wherever D-B puts them). Both repos copy it the same way they copy the levels.
 - Each repo has one parametrised test: `should_match_expected_verdict_when_fixture_is_checked`. Every `solvable-*` file passes and every `unsolvable-*` file fails. If the two implementations ever disagree on a case, one of the two CI runs fails.
 
 **App side (app repo, separate PR; the app team or us, as the team decides)**
+
 - `packages/hexa_variants/lib/src/hexa_fit/fit_solver.dart`: the same algorithm in Dart. It uses `Piece.rotated60` and `placedAt`, which already exist, and imports no framework.
 - `FitLevelBuilder.build()` returns `Failure(InvalidLevel('<id>: the pieces cannot cover the figure'))` after the area check. Its doc comment "It does not check that the pieces can really be arranged…" goes away.
 - Remove the "known limitation" note from PR #16 / `KNOWN_ISSUES.md`.
@@ -302,6 +318,7 @@ pact_dart tests over the HTTP gateways   ──pact file──▶  Verifier repl
 ```
 
 **Consumer side (app repo, separate PR)**
+
 - `pact_dart` (dev dependency) tests over the layer 3 HTTP adapters: `HttpAuthGateway`, `HttpProgressGateway`, `HttpLeaderboardGateway` and `CachedRemoteLevelSource`.
   - Each test declares a request and the response the app needs, using matchers (types, not exact values).
   - It runs the real gateway against the Pact mock server, and the gateway must parse the response into domain objects.
@@ -313,9 +330,10 @@ pact_dart tests over the HTTP gateways   ──pact file──▶  Verifier repl
   - `GET` levels;
   - errors: `401`, `404 level-not-found`, `422 invalid-level`.
 - Output: `pacts/hexablock-app-hexablock-api.json`, committed in the app repo.
-- Risk: the app's HTTP gateways must exist first (layer 3 is not on `main` yet; `feat/frontend` has some), and app tests are owned by another team member. The team must agree who writes the consumer tests. *(If nobody can, we write them, since we know the API.)*
+- Risk: the app's HTTP gateways must exist first (layer 3 is not on `main` yet; `feat/frontend` has some), and app tests are owned by another team member. The team must agree who writes the consumer tests. _(If nobody can, we write them, since we know the API.)_
 
 **Provider side (this repo)**
+
 - New dev dependency `@pact-foundation/pact`. The owner asked for Pact, and the dependency is approved together with this plan.
 - `test/contract/pact-provider.spec.ts`, in the ESM Jest project because Nest 12 is ESM-only:
   - starts the app with `createApp()` on SQLite `:memory:` and a random port;
@@ -327,7 +345,7 @@ pact_dart tests over the HTTP gateways   ──pact file──▶  Verifier repl
   - `hexa-fit-01 has results from two players`;
   - `no player is logged in`.
 - Auth: a `requestFilter` replaces the pact's placeholder bearer token with a real JWT signed for the state's player. The pact then doesn't depend on secrets or token expiry.
-- Where the pact file comes from *(proposal: no broker at first)*:
+- Where the pact file comes from _(proposal: no broker at first)_:
   - Copy it from the app repo into `test/contract/pacts/`, with the same sync script as the levels (W5).
   - A PactFlow broker (free tier) is the later option. It needs an account and a CI secret, which the owner must set up.
 - Scripts and CI:
@@ -353,14 +371,14 @@ Commits: `test(contract): verify the app pact against the api`, `ci: add the con
 
 ## Changes the app team needs to make (for coordination, not this repo)
 
-| From | App change |
-|---|---|
-| W3 | `LeaderboardEntry`: `score` optional, `stars` added; the leaderboard screen shows stars for Fit |
+| From  | App change                                                                                                       |
+| ----- | ---------------------------------------------------------------------------------------------------------------- |
+| W3    | `LeaderboardEntry`: `score` optional, `stars` added; the leaderboard screen shows stars for Fit                  |
 | W4/W5 | Bundle the shared JSON levels (sync script and manifest test); `FitLevelReader` reads integer piece ids and `id` |
-| W6 | `FitSolver` in Dart, called by `FitLevelBuilder`, plus the shared solvability fixtures |
-| W11 | Pact consumer tests (`pact_dart`) over the HTTP gateways, with the pact file committed |
-| W8 | If D-D = A: auth decorator for queries, plus `IAuthGateway.refresh` and a retry after a 401 |
-| B2 | Align the username and password rules |
+| W6    | `FitSolver` in Dart, called by `FitLevelBuilder`, plus the shared solvability fixtures                           |
+| W11   | Pact consumer tests (`pact_dart`) over the HTTP gateways, with the pact file committed                           |
+| W8    | If D-D = A: auth decorator for queries, plus `IAuthGateway.refresh` and a retry after a 401                      |
+| B2    | Align the username and password rules                                                                            |
 
 ## Risk notes
 
@@ -376,19 +394,19 @@ IDs are `pr7-review-fixes/U<n>`. Every unit works on its own branch made from `f
 
 Done checks for every unit: `npm run test:cov` (D15 coverage gate holds), `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`. Tests use AAA and `should_<expected>_when_<condition>`.
 
-| Unit | Wave | From | Goal | Layer | Files it owns | Depends on | Task type | Model |
-|---|---|---|---|---|---|---|---|---|
-| U1 | 1 | W1 (M3, B3, B4) | Drop the modelling stereotypes, record the command-result deviation, remove local paths | docs | `docs/diagrams/src/class-model.mjs`, `docs/diagrams/viewer.html`, `docs/diagrams/img/*`, `README.md` (line 46 only), `docs/adr/0001-backend-stack-and-architecture.md`, `docs/plans/api-from-class-diagram-v0.md` | — | mechanical | haiku |
-| U2 | 1 | W4 (M1) | Level format aligned with the client: `id`, integer piece ids, at least 2 Sort colours | 1 domain, 3 adapters, 4 seed | `src/domain/variants/fit/fit-level-section-validator.ts`, `src/domain/variants/sort/sort-level-section-validator.ts`, `src/adapters/http/dto/level.dto.ts`, the level part of `src/adapters/http/mappers/http-mappers.ts`, `src/frameworks/orm/seed/fit-levels.ts`, `src/frameworks/orm/seed/sort-levels.ts`, their tests and the level test mothers | — | implementation | sonnet |
-| U3 | 1 | W1 (B1) + W8 (M4, D-D = B) | No `?` in public signatures; public leaderboard reads | 2 application, 3 adapters, 4 composition | `src/application/messages/leaderboard/get-leaderboard.ts`, `src/application/use-cases/leaderboard/get-leaderboard.use-case.ts`, `src/application/ports/driven/logger.ts`, `src/adapters/system/console-logger.ts`, `src/adapters/decorators/{logging,error-handling,metrics}-decorator.ts`, `src/adapters/http/leaderboard.controller.ts`, `src/frameworks/nest/composition.ts`, new `docs/adr/0002-public-leaderboard-reads.md`, their tests | — | security-sensitive | opus |
-| U4 | 1 | W6 (S1), solver only | `FitSolver`: exact cover with backtracking, 6 rotations, identical-shape pruning; shared fixtures | 1 domain | new `src/domain/variants/fit/fit-solver.ts` and its test, new `levels/fixtures/fit-solvability/*.json` | — | engine-design | opus |
-| U5 | 2 | W2 (A1, D-A) | Optional score end to end; `stars` stored with each result | all four | `src/domain/shared/score.ts`, `src/domain/progress/*`, `src/domain/leaderboard/{game-result,leaderboard-score}.ts`, the four `*-result-policy.ts`, `submit-result.use-case.ts`, `progress.dto.ts`, `leaderboard.dto.ts`, the progress/result part of `http-mappers.ts`, the persistence entities and repositories, `initial-schema.ts` (edited in place), their tests and mothers | U2, U3 | implementation | sonnet |
-| U6 | 2 | W6 (S1), wiring | The Fit validator rejects unsolvable levels and levels over the size limits; parametrised fixture test | 1 domain | `fit-level-section-validator.ts`, `fit-policies.ts`, their tests, new fixture test | U2, U4 | implementation | sonnet |
-| U7 | 2 | W5 (A3, D-B = C) | Seed from `levels/**` JSON files with a hash manifest; sync script | 4 frameworks | `src/frameworks/orm/seed/*` (replaces `fit-levels.ts`/`sort-levels.ts` with `json-level-files.ts`), `src/frameworks/config/app-config.ts` (`LEVELS_DIR`), `src/frameworks/nest/startup-data.ts` if needed, new `scripts/levels-manifest.mjs`, `scripts/sync-levels.mjs`, `levels/hexa-fit/*.json`, `levels/hexa-sort/*.json` (the current levels as JSON), `levels/manifest.json`, `package.json` (scripts only), their tests | U2, U4 | implementation | sonnet |
-| U8 | 3 | W3 (A2, D-A2) | Each variant ranks by its own metric (`IRankingMetric`, `ScoreMetric`, `StarsMetric`, `createLevelRanking()`) | 1 domain, 2 application, 3 adapters | `src/domain/leaderboard/**`, `src/domain/variants/variant-policy-factory.ts`, the four `*-policies.ts`, `get-leaderboard.use-case.ts`, `leaderboard.dto.ts`, the leaderboard part of `http-mappers.ts`, their tests | U5 | implementation | sonnet |
-| U9 | 3 | W7 (M2, D-F) | 15 Fit and 10 Sort levels designed one by one, growing difficulty | data | `levels/hexa-fit/*.json`, `levels/hexa-sort/*.json`, `levels/manifest.json`, new `levels/README.md` | U6, U7 | engine-design | opus |
-| U10 | 4 | W11 (D16 = A) | Pact provider verification with provider states; `contract` CI job | test, CI | `package.json`, `package-lock.json`, `jest.config.js` (keep contract tests out of `test:cov`), new `test/contract/**`, `.github/workflows/ci.yml` | U7, U8 | implementation | sonnet |
-| U11 | 5 | W9 (B2, M5, docs) | Contract, README, extensibility guide and diagrams match the code | docs | `docs/API_CONTRACT.md`, `README.md`, `docs/EXTENSIBILITY.md`, `docs/diagrams/**`, `docs/plans/api-from-class-diagram-v0.md` (D16 and U14 rows), `AI_USAGE.md` (PR #7 link only) | all | implementation | sonnet |
+| Unit | Wave | From                       | Goal                                                                                                          | Layer                                    | Files it owns                                                                                                                                                                                                                                                                                                                                                                                                                                 | Depends on | Task type          | Model  |
+| ---- | ---- | -------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------ | ------ |
+| U1   | 1    | W1 (M3, B3, B4)            | Drop the modelling stereotypes, record the command-result deviation, remove local paths                       | docs                                     | `docs/diagrams/src/class-model.mjs`, `docs/diagrams/viewer.html`, `docs/diagrams/img/*`, `README.md` (line 46 only), `docs/adr/0001-backend-stack-and-architecture.md`, `docs/plans/api-from-class-diagram-v0.md`                                                                                                                                                                                                                             | —          | mechanical         | haiku  |
+| U2   | 1    | W4 (M1)                    | Level format aligned with the client: `id`, integer piece ids, at least 2 Sort colours                        | 1 domain, 3 adapters, 4 seed             | `src/domain/variants/fit/fit-level-section-validator.ts`, `src/domain/variants/sort/sort-level-section-validator.ts`, `src/adapters/http/dto/level.dto.ts`, the level part of `src/adapters/http/mappers/http-mappers.ts`, `src/frameworks/orm/seed/fit-levels.ts`, `src/frameworks/orm/seed/sort-levels.ts`, their tests and the level test mothers                                                                                          | —          | implementation     | sonnet |
+| U3   | 1    | W1 (B1) + W8 (M4, D-D = B) | No `?` in public signatures; public leaderboard reads                                                         | 2 application, 3 adapters, 4 composition | `src/application/messages/leaderboard/get-leaderboard.ts`, `src/application/use-cases/leaderboard/get-leaderboard.use-case.ts`, `src/application/ports/driven/logger.ts`, `src/adapters/system/console-logger.ts`, `src/adapters/decorators/{logging,error-handling,metrics}-decorator.ts`, `src/adapters/http/leaderboard.controller.ts`, `src/frameworks/nest/composition.ts`, new `docs/adr/0002-public-leaderboard-reads.md`, their tests | —          | security-sensitive | opus   |
+| U4   | 1    | W6 (S1), solver only       | `FitSolver`: exact cover with backtracking, 6 rotations, identical-shape pruning; shared fixtures             | 1 domain                                 | new `src/domain/variants/fit/fit-solver.ts` and its test, new `levels/fixtures/fit-solvability/*.json`                                                                                                                                                                                                                                                                                                                                        | —          | engine-design      | opus   |
+| U5   | 2    | W2 (A1, D-A)               | Optional score end to end; `stars` stored with each result                                                    | all four                                 | `src/domain/shared/score.ts`, `src/domain/progress/*`, `src/domain/leaderboard/{game-result,leaderboard-score}.ts`, the four `*-result-policy.ts`, `submit-result.use-case.ts`, `progress.dto.ts`, `leaderboard.dto.ts`, the progress/result part of `http-mappers.ts`, the persistence entities and repositories, `initial-schema.ts` (edited in place), their tests and mothers                                                             | U2, U3     | implementation     | sonnet |
+| U6   | 2    | W6 (S1), wiring            | The Fit validator rejects unsolvable levels and levels over the size limits; parametrised fixture test        | 1 domain                                 | `fit-level-section-validator.ts`, `fit-policies.ts`, their tests, new fixture test                                                                                                                                                                                                                                                                                                                                                            | U2, U4     | implementation     | sonnet |
+| U7   | 2    | W5 (A3, D-B = C)           | Seed from `levels/**` JSON files with a hash manifest; sync script                                            | 4 frameworks                             | `src/frameworks/orm/seed/*` (replaces `fit-levels.ts`/`sort-levels.ts` with `json-level-files.ts`), `src/frameworks/config/app-config.ts` (`LEVELS_DIR`), `src/frameworks/nest/startup-data.ts` if needed, new `scripts/levels-manifest.mjs`, `scripts/sync-levels.mjs`, `levels/hexa-fit/*.json`, `levels/hexa-sort/*.json` (the current levels as JSON), `levels/manifest.json`, `package.json` (scripts only), their tests                 | U2, U4     | implementation     | sonnet |
+| U8   | 3    | W3 (A2, D-A2)              | Each variant ranks by its own metric (`IRankingMetric`, `ScoreMetric`, `StarsMetric`, `createLevelRanking()`) | 1 domain, 2 application, 3 adapters      | `src/domain/leaderboard/**`, `src/domain/variants/variant-policy-factory.ts`, the four `*-policies.ts`, `get-leaderboard.use-case.ts`, `leaderboard.dto.ts`, the leaderboard part of `http-mappers.ts`, their tests                                                                                                                                                                                                                           | U5         | implementation     | sonnet |
+| U9   | 3    | W7 (M2, D-F)               | 15 Fit and 10 Sort levels designed one by one, growing difficulty                                             | data                                     | `levels/hexa-fit/*.json`, `levels/hexa-sort/*.json`, `levels/manifest.json`, new `levels/README.md`                                                                                                                                                                                                                                                                                                                                           | U6, U7     | engine-design      | opus   |
+| U10  | 4    | W11 (D16 = A)              | Pact provider verification with provider states; `contract` CI job                                            | test, CI                                 | `package.json`, `package-lock.json`, `jest.config.js` (keep contract tests out of `test:cov`), new `test/contract/**`, `.github/workflows/ci.yml`                                                                                                                                                                                                                                                                                             | U7, U8     | implementation     | sonnet |
+| U11  | 5    | W9 (B2, M5, docs)          | Contract, README, extensibility guide and diagrams match the code                                             | docs                                     | `docs/API_CONTRACT.md`, `README.md`, `docs/EXTENSIBILITY.md`, `docs/diagrams/**`, `docs/plans/api-from-class-diagram-v0.md` (D16 and U14 rows), `AI_USAGE.md` (PR #7 link only)                                                                                                                                                                                                                                                               | all        | implementation     | sonnet |
 
 Notes on the split:
 
@@ -400,20 +418,20 @@ Notes on the split:
 
 ### Gaps found by the test plan, and how they are settled
 
-| Gap | Resolution |
-|---|---|
-| G1 public read with a bad token | The leaderboard read does not look at the `Authorization` header at all: a malformed or expired token still gets `200`. (U3/T12 becomes `should_return_board_when_public_read_has_invalid_token`.) |
-| G2 solver bound | `FitSolver` counts search nodes and stops at `MAX_FIT_SOLVER_NODES = 200_000`. It returns a verdict, `'solvable' \| 'unsolvable' \| 'too-complex'`; the validator rejects `too-complex` with "the level is too complex to check". U6/T7 expects `invalid` within 2 s. |
-| G3 route | The leaderboard route is `GET /leaderboards/{gameId}` (W8 text was wrong). |
-| G4 fixtures checked late | U4 also checks every fixture at solver level (U4/T12). U6 keeps the validator-level fixture test. |
-| G5 solver preconditions | The solver needs a non-empty figure; if the piece area differs from the figure it returns `unsolvable` without searching (U4/T13). |
-| G6 missed files | The `player-progress.ts:9` comment goes with U5; the `Overrides` type in `composition.ts` (`?` fields) goes with U3. |
-| G7 null best on push | Progress push accepts `null`/missing `best` and `bestScore` for every variant; only result submission is variant-checked. |
-| G8 current levels and the solver | U4 runs the solver over the current generated Fit levels and reports any unsolvable one. |
-| G9 fake solver | U4 defines `IFitSolver { verdict(figure, pieceShapes): FitSolverVerdict }` (Strategy, domain layer) and `FitSolver implements IFitSolver`. The validator receives `IFitSolver`. |
-| G10 loud skip | Jest `it.skip` titled "no consumer pact in test/contract/pacts" plus a `console.warn`. |
-| G11 order | U10 runs after U2 and U8, before U11. |
-| U9 untestable criteria | "Designed for a reason", difficulty curve and star tuning are checked by team review (D-F); U9 lists the reasoning per level in `levels/README.md`. |
+| Gap                              | Resolution                                                                                                                                                                                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1 public read with a bad token  | The leaderboard read does not look at the `Authorization` header at all: a malformed or expired token still gets `200`. (U3/T12 becomes `should_return_board_when_public_read_has_invalid_token`.)                                                                    |
+| G2 solver bound                  | `FitSolver` counts search nodes and stops at `MAX_FIT_SOLVER_NODES = 200_000`. It returns a verdict, `'solvable' \| 'unsolvable' \| 'too-complex'`; the validator rejects `too-complex` with "the level is too complex to check". U6/T7 expects `invalid` within 2 s. |
+| G3 route                         | The leaderboard route is `GET /leaderboards/{gameId}` (W8 text was wrong).                                                                                                                                                                                            |
+| G4 fixtures checked late         | U4 also checks every fixture at solver level (U4/T12). U6 keeps the validator-level fixture test.                                                                                                                                                                     |
+| G5 solver preconditions          | The solver needs a non-empty figure; if the piece area differs from the figure it returns `unsolvable` without searching (U4/T13).                                                                                                                                    |
+| G6 missed files                  | The `player-progress.ts:9` comment goes with U5; the `Overrides` type in `composition.ts` (`?` fields) goes with U3.                                                                                                                                                  |
+| G7 null best on push             | Progress push accepts `null`/missing `best` and `bestScore` for every variant; only result submission is variant-checked.                                                                                                                                             |
+| G8 current levels and the solver | U4 runs the solver over the current generated Fit levels and reports any unsolvable one.                                                                                                                                                                              |
+| G9 fake solver                   | U4 defines `IFitSolver { verdict(figure, pieceShapes): FitSolverVerdict }` (Strategy, domain layer) and `FitSolver implements IFitSolver`. The validator receives `IFitSolver`.                                                                                       |
+| G10 loud skip                    | Jest `it.skip` titled "no consumer pact in test/contract/pacts" plus a `console.warn`.                                                                                                                                                                                |
+| G11 order                        | U10 runs after U2 and U8, before U11.                                                                                                                                                                                                                                 |
+| U9 untestable criteria           | "Designed for a reason", difficulty curve and star tuning are checked by team review (D-F); U9 lists the reasoning per level in `levels/README.md`.                                                                                                                   |
 
 ## 3. Tests per unit (quality-control TEST-PLAN, opus)
 
