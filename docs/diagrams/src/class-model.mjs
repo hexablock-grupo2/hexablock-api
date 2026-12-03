@@ -10,8 +10,7 @@
 // layout : optional ELK options; run `ELK_SEARCH=1 node build-class-diagram.mjs ...`
 //          to compare seeds after a change.
 
-export const title = 'HexaBlock Suite (backend REST API) · Class diagram';
-export const subtitle =
+export const title = 'HexaBlock Suite (backend REST API) · Class diagram';export const subtitle =
   'Clean Architecture layers: layer 4 at the top, layer 1 below it, then src/common. Arrows point to the inner layer (or the same layer); ports are green.';
 export const patternsTitle = 'Design patterns';
 export const bands = {
@@ -24,10 +23,10 @@ export const bands = {
 export const layout = { 'elk.randomSeed': '52' };
 export const portColor = { head: '#CFEBC8', label: 'Port (interface between layers)' };
 export const notes = [
-  'Only inheritance, implementation, aggregation/composition and «uses» between collaborating classes are drawn. The 9 messages are one box (Messages); the 5 that carry userId satisfy the { userId } bound of the authentication decorators. HTTP DTOs and TypeORM entities are grouped too.',
-  'Result<T, E> and Optional<T> (src/common) appear in many signatures; they are drawn once, with the arrows from the domain types that use them.',
-  'The server has no game engine: it stores progress, scores and level definitions and applies per-variant rules chosen by VariantRegistry (Strategy + Abstract Factory, no `if` on the game id).',
-  'Decorator chain built by the composition root (outermost first): ErrorHandling, Logging, Metrics, Authentication (protected use cases), Caching (leaderboard and levels), use case.',
+  'Only inheritance, implementation, aggregation/composition and «uses» between collaborating classes are drawn. The 9 messages are one box (Messages); the 4 that carry userId satisfy the { userId } bound of the authentication decorators. HTTP DTOs and TypeORM entities are grouped too.',
+  'Result<T, E> and Optional<T> (src/common) appear in many signatures; they are drawn once, with the arrows from the domain types that use them. Scores, stars and logger context are Optional: a variant without points has no score.',
+  'The server has no game engine: it stores progress, scores and level definitions and applies per-variant rules chosen by VariantRegistry (Strategy + Abstract Factory, no `if` on the game id). Each variant also picks what its boards measure (IRankingMetric) and how they rank (IRankingPolicy).',
+  'Decorator chain built by the composition root (outermost first): ErrorHandling, Logging, Metrics, Authentication (protected use cases only; GetLeaderboard and GetLevels are public), Caching (leaderboard and levels), use case.',
 ];
 
 export const groups = [
@@ -49,7 +48,9 @@ export const groups = [
   { id: 'c1f', band: 'C1', sub: 'Variants · Abstract Factory and registry' },
   { id: 'c1s', band: 'C1', sub: 'Variants · Strategy: result policies' },
   { id: 'c1l', band: 'C1', sub: 'Variants · Strategy: level validators' },
+  { id: 'c1m', band: 'C1', sub: 'Variants · Strategy: Fit solvability check' },
   { id: 'c1k', band: 'C1', sub: 'Variants · Strategy: ranking policies' },
+  { id: 'c1n', band: 'C1', sub: 'Variants · Strategy: ranking metrics' },
   { id: 'c1e', band: 'C1', sub: 'Entities and result values' },
   { id: 'c1v', band: 'C1', sub: 'Identifiers and scores' },
   { id: 'c1w', band: 'C1', sub: 'User values' },
@@ -65,10 +66,19 @@ export const classes = [
   // ================================================================== C4 composition root
   K('CompositionRoot', 'c4a', 'CompositionRoot', 'composition root', [
     '- builds the 9 use cases (RegisterUser ... PutLevel), each wrapped in its decorator chain',
-    '- wraps with: error handling, logging, metrics, authentication, caching',
+    '- wraps with: error handling, logging, metrics, authentication (protected use cases only), caching (leaderboard and levels)',
     '- Composition exposes: dataSource, useCases, levels, users, hasher, ids, logger',
   ], [
-    '+ buildComposition(config: AppConfig, overrides: Overrides): Promise<Composition>',
+    '+ buildComposition(config: AppConfig, overrides: Overrides = NO_OVERRIDES): Promise<Composition>',
+  ]),
+  K('Overrides', 'c4a', 'Overrides', I, [
+    '+ progressRepository: Optional<IProgressRepository>',
+    '+ userRepository: Optional<IUserRepository>',
+    '+ leaderboardRepository: Optional<ILeaderboardRepository>',
+    '+ levelRepository: Optional<ILevelDefinitionRepository>',
+    '+ clock: Optional<IClock>',
+    '+ logger: Optional<ILogger>',
+    '+ NO_OVERRIDES: Overrides  (every part none)',
   ]),
   K('UseCases', 'c4a', 'UseCases', I, [
     '+ register: ICommandService<RegisterUser>',
@@ -76,7 +86,7 @@ export const classes = [
     '+ refresh: ICommandService<RefreshTokens, AuthTokens>',
     '+ pullProgress: IQueryService<WithToken<PullProgress>, PlayerProgress[]>',
     '+ pushProgress: ICommandService<WithToken<PushProgress>>',
-    '+ getLeaderboard: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>',
+    '+ getLeaderboard: IQueryService<GetLeaderboard, LeaderboardEntry[]>',
     '+ submitResult: ICommandService<WithToken<SubmitResult>>',
     '+ getLevels: IQueryService<GetLevels, LevelDefinition[]>',
     "+ putLevel: ICommandService<WithToken<PutLevel>, 'created' | 'updated'>",
@@ -85,18 +95,20 @@ export const classes = [
   // ================================================================== C4 bootstrap
   K('AppModule', 'c4b', 'AppModule', '', [], ['+ register(composition: Composition): DynamicModule']),
   K('CreateApp', 'c4b', 'createApp', '', [], ['+ createApp(config: AppConfig, overrides: Overrides): Promise<INestApplication>']),
-  K('AppConfig', 'c4b', 'AppConfig', I, ['+ port: number', '+ databaseUrl: string', '+ jwtAccessSecret: string', '+ cacheTtlSeconds: number'], ['+ loadConfig(env: Env, logger: Pick<ILogger, "warn">): AppConfig']),
+  K('AppConfig', 'c4b', 'AppConfig', I, ['+ port: number', '+ databaseUrl: string', '+ jwtAccessSecret: string', '+ cacheTtlSeconds: number', '+ levelsDir: string  (LEVELS_DIR)'], ['+ loadConfig(env: Env, logger: Pick<ILogger, "warn">): AppConfig']),
   K('DataSourceOptions', 'c4b', 'DataSourceOptions', '', ['+ MIGRATIONS: [InitialSchema1796169600000]'], ['+ buildDataSourceOptions(config: OrmConfig): DataSourceOptions  (migrationsRun)']),
   K('InitialSchema', 'c4b', 'InitialSchema1796169600000', 'migration', [], ['+ up(queryRunner: QueryRunner): Promise<void>', '+ down(queryRunner: QueryRunner): Promise<void>']),
   K('MigrationInterface', 'c4b', 'MigrationInterface (typeorm)', I, [], ['+ up(queryRunner): Promise<void>', '+ down(queryRunner): Promise<void>']),
   K('StartupData', 'c4b', 'StartupData', '', [], ['+ seedStartupData(composition: Composition, config: AppConfig): Promise<void>']),
-  K('SeedLevels', 'c4b', 'SeedLevels', '', ['+ SEED_LEVELS: SeedLevel[]  (15 Fit, 10 Sort)'], ['+ seedLevels(repository: ILevelDefinitionRepository): Promise<void>']),
+  K('SeedLevels', 'c4b', 'SeedLevels', '', [], ['+ seedLevels(repository: ILevelDefinitionRepository, levelsDir: string): Promise<void>', '+ toDefinition(level: SeedLevel): LevelDefinition']),
+  K('JsonLevelFiles', 'c4b', 'JsonLevelFiles', '', ['+ reads levels/<gameId>/*.json  (skips fixtures/)'], ['+ readJsonLevelFiles(levelsDir: string): SeedLevel[]']),
+  K('SeedLevel', 'c4b', 'SeedLevel', I, ['+ levelId: string', '+ gameId: string', '+ order: number', '+ schemaVersion: number', '+ section: unknown']),
 
   // ================================================================== C3 HTTP
   K('AuthController', 'c3h', 'AuthController', '', ['- registerUser: ICommandService<RegisterUser>', '- loginUser: ICommandService<Login, AuthTokens>', '- refreshTokens: ICommandService<RefreshTokens, AuthTokens>'], ['+ register(body): Promise<void>', '+ login(body): Promise<AuthTokensDto>', '+ refresh(body): Promise<AuthTokensDto>']),
   K('ProgressController', 'c3h', 'ProgressController', '', ['- pull: IQueryService<WithToken<PullProgress>, PlayerProgress[]>', '- push: ICommandService<WithToken<PushProgress>>'], ['+ getProgress(token): Promise<ProgressDto[]>', '+ putProgress(token, body): Promise<void>']),
-  K('LeaderboardController', 'c3h', 'LeaderboardController', '', ['- board: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>', '- submit: ICommandService<WithToken<SubmitResult>>'], ['+ getBoard(token, gameId, query): Promise<LeaderboardEntryDto[]>', '+ submitResult(token, gameId, body): Promise<void>']),
-  K('LevelsController', 'c3h', 'LevelsController', '', ['- getLevels: IQueryService<GetLevels, LevelDefinition[]>', '- putLevel: ICommandService<WithToken<PutLevel>, PutOutcome>'], ['+ get(gameId): Promise<LevelDto[]>', '+ put(token, gameId, levelId, body): Promise<LevelDto>']),
+  K('LeaderboardController', 'c3h', 'LeaderboardController', '', ['- board: IQueryService<GetLeaderboard, LeaderboardEntry[]>  (public)', '- submit: ICommandService<WithToken<SubmitResult>>'], ['+ getBoard(gameId, query): Promise<LeaderboardEntryDto[]>', '+ submitResult(token, gameId, body): Promise<void>']),
+  K('LevelsController', 'c3h', 'LevelsController', '', ['- getLevels: IQueryService<GetLevels, LevelDefinition[]>', '- putLevel: ICommandService<WithToken<PutLevel>, PutOutcome>'], ['+ get(gameId): Promise<LevelDto[]>  (LevelDto.id)', '+ put(token, gameId, levelId, body): Promise<LevelDto>']),
   K('HttpDtos', 'c3i', 'HttpDtos', '', ['+ RegisterRequestDto, LoginRequestDto, RefreshRequestDto, AuthTokensDto', '+ ProgressDto, LevelProgressDto, LevelDto, PutLevelRequestDto', '+ SubmitResultRequestDto, LeaderboardQueryDto, LeaderboardEntryDto', '+ ErrorEnvelopeDto, ErrorBodyDto (validated with class-validator)', '+ limits: INT32_MAX, MAX_PROGRESS_ENTRIES, MAX_LEVELS_PER_ENTRY']),
   K('HttpMappers', 'c3i', 'HttpMappers', '', [], ['+ gameIdFromPath(raw: string): GameId', '+ levelIdFromRequest(raw: string): LevelId', '+ toPlayerProgress(dto: ProgressDto): PlayerProgress', '+ toProgressDto(progress: PlayerProgress): ProgressDto', '+ toGameResult(dto: SubmitResultRequestDto): GameResult', '+ toEntryDto(entry: LeaderboardEntry): LeaderboardEntryDto', '+ toLevelDto(level: LevelDefinition): LevelDto', '+ toTokensDto(tokens: AuthTokens): AuthTokensDto']),
   K('HttpValidation', 'c3i', 'HttpValidation', '', [], ['+ createValidationPipe(): ValidationPipe', '+ MaxItemsPipe(max: number)  (PipeTransform)', '+ unwrap(result): T  /  AppErrorException']),
@@ -123,7 +135,7 @@ export const classes = [
   K('JwtTokenService', 'c3s', 'JwtTokenService', '', ['- config: JwtTokenConfig', '- clock: IClock'], ['+ issue(claims: TokenClaims): Promise<AuthTokens>', '+ verifyAccess(token: string): ' + R('TokenClaims', 'TokenRejected'), '+ verifyRefresh(token: string): ' + R('TokenClaims', 'TokenRejected')]),
   K('BcryptPasswordHasher', 'c3s', 'BcryptPasswordHasher', '', ['- cost: number'], ['+ hash(plain: string): Promise<PasswordHash>', '+ verify(plain: string, hash: PasswordHash): Promise<boolean>']),
   K('SystemClock', 'c3t', 'SystemClock', '', [], ['+ now(): Date']),
-  K('ConsoleLogger', 'c3t', 'ConsoleLogger', '', [], ['+ info(message: string, context?): void', '+ warn(message: string, context?): void', '+ error(message: string, context?): void']),
+  K('ConsoleLogger', 'c3t', 'ConsoleLogger', '', [], ['+ info(message: string, context: Optional<LogContext>): void', '+ warn(message: string, context: Optional<LogContext>): void', '+ error(message: string, context: Optional<LogContext>): void']),
   K('LoggerMetricsRecorder', 'c3t', 'LoggerMetricsRecorder', '', ['- logger: ILogger'], ['+ record(name: string, durationMs: number, outcome: string): void']),
   K('UuidIdGenerator', 'c3t', 'UuidIdGenerator', '', [], ['+ next(): string']),
 
@@ -137,7 +149,7 @@ export const classes = [
     '+ PullProgress { userId }  (protected)',
     '+ PushProgress { userId }  (protected)',
     '+ SubmitResult { userId }  (protected)',
-    '+ GetLeaderboard { userId } (protected, CacheKeyed)',
+    '+ GetLeaderboard { gameId, levelId: Optional<LevelId>, limit }  (public, CacheKeyed)',
     '+ PutLevel { userId }  (protected)',
   ]),
   K('WithToken', 'c2a', 'WithToken<M>', I, ['+ token: string', '+ message: Omit<M, "userId">']),
@@ -151,7 +163,7 @@ export const classes = [
   K('ITokenService', 'c2q', 'ITokenService', P, [], ['+ issue(claims: TokenClaims): Promise<AuthTokens>', '+ verifyAccess(token: string): ' + R('TokenClaims', 'TokenRejected'), '+ verifyRefresh(token: string): ' + R('TokenClaims', 'TokenRejected')], true),
   K('IPasswordHasher', 'c2q', 'IPasswordHasher', P, [], ['+ hash(plain: string): Promise<PasswordHash>', '+ verify(plain: string, hash: PasswordHash): Promise<boolean>'], true),
   K('IClock', 'c2q', 'IClock', P, [], ['+ now(): Date'], true),
-  K('ILogger', 'c2r', 'ILogger', P, [], ['+ info(message: string, context?): void', '+ warn(message: string, context?): void', '+ error(message: string, context?): void'], true),
+  K('ILogger', 'c2r', 'ILogger', P, ['+ LogContext = Record<string, unknown>'], ['+ info(message: string, context: Optional<LogContext>): void', '+ warn(message: string, context: Optional<LogContext>): void', '+ error(message: string, context: Optional<LogContext>): void'], true),
   K('IMetricsRecorder', 'c2r', 'IMetricsRecorder', P, [], ['+ record(name: string, durationMs: number, outcome: string): void'], true),
   K('IIdGenerator', 'c2r', 'IIdGenerator', P, [], ['+ next(): string'], true),
 
@@ -167,12 +179,12 @@ export const classes = [
   K('PutLevelUseCase', 'c2v', 'PutLevelUseCase', '', ['- levels: ILevelDefinitionRepository', '- registry: VariantRegistry'], ['+ execute(command: PutLevel): ' + R('PutOutcome', 'AppError')]),
 
   // ================================================================== C1 variants
-  K('IVariantPolicyFactory', 'c1f', 'IVariantPolicyFactory', I, ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): Optional<ILevelSectionValidator<unknown>>', '+ createBoardRanking(): IRankingPolicy']),
+  K('IVariantPolicyFactory', 'c1f', 'IVariantPolicyFactory', I, ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): Optional<ILevelSectionValidator<unknown>>', '+ createLevelRanking(): Optional<IRankingPolicy>', '+ createBoardRanking(): IRankingPolicy']),
   K('VariantRegistry', 'c1f', 'VariantRegistry', '', ['- factories: Map<string, IVariantPolicyFactory>'], ['+ register(factory: IVariantPolicyFactory): void', '+ byId(gameId: GameId): Optional<IVariantPolicyFactory>', '+ ids(): string[]']),
-  K('LinesPolicies', 'c1f', 'LinesPolicies', '', ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): none', '+ createBoardRanking(): IRankingPolicy']),
-  K('FitPolicies', 'c1f', 'FitPolicies', '', ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): Optional<...>', '+ createBoardRanking(): IRankingPolicy']),
-  K('SortPolicies', 'c1f', 'SortPolicies', '', ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): Optional<...>', '+ createBoardRanking(): IRankingPolicy']),
-  K('MergePolicies', 'c1f', 'MergePolicies', '', ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): none', '+ createBoardRanking(): IRankingPolicy']),
+  K('LinesPolicies', 'c1f', 'LinesPolicies', '', ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): none', '+ createLevelRanking(): none', '+ createBoardRanking(): IRankingPolicy']),
+  K('FitPolicies', 'c1f', 'FitPolicies', '', ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): Optional<...>', '+ createLevelRanking(): Optional<IRankingPolicy>', '+ createBoardRanking(): IRankingPolicy']),
+  K('SortPolicies', 'c1f', 'SortPolicies', '', ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): Optional<...>', '+ createLevelRanking(): Optional<IRankingPolicy>', '+ createBoardRanking(): IRankingPolicy']),
+  K('MergePolicies', 'c1f', 'MergePolicies', '', ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): none', '+ createLevelRanking(): none', '+ createBoardRanking(): IRankingPolicy']),
 
   K('IResultPolicy', 'c1s', 'IResultPolicy', I, [], ['+ check(result: GameResult): Result<void, ResultRejection>']),
   K('LinesResultPolicy', 'c1s', 'LinesResultPolicy', '', [], ['+ check(result: GameResult): Result<void, ResultRejection>']),
@@ -182,26 +194,33 @@ export const classes = [
   K('ResultRejection', 'c1s', 'ResultRejection', '', ['+ reason: string']),
 
   K('ILevelSectionValidator', 'c1l', 'ILevelSectionValidator<TSection>', I, [], ['+ parse(section: unknown): Result<TSection, InvalidLevel>']),
-  K('FitLevelSectionValidator', 'c1l', 'FitLevelSectionValidator', '', [], ['+ parse(section: unknown): Result<FitSection, InvalidLevel>']),
+  K('FitLevelSectionValidator', 'c1l', 'FitLevelSectionValidator', '', ['- solver: IFitSolver'], ['+ parse(section: unknown): Result<FitSection, InvalidLevel>']),
   K('SortLevelSectionValidator', 'c1l', 'SortLevelSectionValidator', '', [], ['+ parse(section: unknown): Result<SortSection, InvalidLevel>']),
   K('InvalidLevel', 'c1l', 'InvalidLevel', '', ['+ reason: string']),
+  K('IFitSolver', 'c1m', 'IFitSolver', I, [], ['+ verdict(figure: readonly HexCell[], pieceShapes: readonly (readonly HexCell[])[]): FitSolverVerdict']),
+  K('FitSolver', 'c1m', 'FitSolver', '', ['- maxNodes: number  (MAX_FIT_SOLVER_NODES = 200_000)', '+ MAX_FIT_FIGURE_CELLS = 64', '+ MAX_FIT_PIECES = 16'], ['+ verdict(figure, pieceShapes): FitSolverVerdict']),
+  K('FitSolverVerdict', 'c1m', 'FitSolverVerdict', 'enum', ["'solvable' | 'unsolvable' | 'too-complex'"]),
+  K('HexCell', 'c1m', 'HexCell', I, ['+ q: number', '+ r: number']),
   K('IRankingPolicy', 'c1k', 'IRankingPolicy', I, [], ['+ rank(scores: readonly LeaderboardScore[], limit: number): LeaderboardEntry[]']),
-  K('BestScorePerPlayerRanking', 'c1k', 'BestScorePerPlayerRanking', '', [], ['+ rank(scores, limit): LeaderboardEntry[]']),
-  K('SumOfBestPerLevelRanking', 'c1k', 'SumOfBestPerLevelRanking', '', [], ['+ rank(scores, limit): LeaderboardEntry[]']),
+  K('BestPerPlayerRanking', 'c1k', 'BestPerPlayerRanking', '', ['- metric: IRankingMetric'], ['+ rank(scores, limit): LeaderboardEntry[]']),
+  K('SumOfBestPerLevelRanking', 'c1k', 'SumOfBestPerLevelRanking', '', ['- metric: IRankingMetric'], ['+ rank(scores, limit): LeaderboardEntry[]']),
+  K('IRankingMetric', 'c1n', 'IRankingMetric', I, [], ['+ valueOf(row: LeaderboardScore): Optional<number>', '+ toEntry(rank: number, player: string, value: number): LeaderboardEntry']),
+  K('ScoreMetric', 'c1n', 'ScoreMetric', '', [], ['+ valueOf(row): Optional<number>  (points)', '+ toEntry(rank, player, value): LeaderboardEntry']),
+  K('StarsMetric', 'c1n', 'StarsMetric', '', [], ['+ valueOf(row): Optional<number>  (stars)', '+ toEntry(rank, player, value): LeaderboardEntry']),
 
   // ================================================================== C1 entities
   K('User', 'c1e', 'User', '', ['+ id: UserId', '+ email: Email', '+ username: Username', '+ passwordHash: PasswordHash', '+ role: Role']),
-  K('LeaderboardScore', 'c1e', 'LeaderboardScore', '', ['+ userId: UserId', '+ player: string', '+ gameId: GameId', '+ levelId: Optional<LevelId>', '+ score: Score', '+ outcome: GameOutcome', '+ at: Date']),
+  K('LeaderboardScore', 'c1e', 'LeaderboardScore', '', ['+ userId: UserId', '+ player: string', '+ gameId: GameId', '+ levelId: Optional<LevelId>', '+ score: Optional<Score>', '+ stars: Optional<number>', '+ outcome: GameOutcome', '+ at: Date']),
   K('LevelDefinition', 'c1e', 'LevelDefinition', '', ['+ levelId: LevelId', '+ gameId: GameId', '+ order: number', '+ schemaVersion: number', '+ section: unknown'], ['+ create(props): Result<LevelDefinition, InvalidLevel>']),
-  K('PlayerProgress', 'c1e', 'PlayerProgress', '', ['+ gameId: GameId', '+ bestScore: Score', '+ levels: ReadonlyMap<string, LevelProgress>'], ['+ withBestScore(score: Score): PlayerProgress', '+ withLevel(levelId: LevelId, p: LevelProgress): PlayerProgress', '+ merge(other: PlayerProgress): Result<PlayerProgress, DomainError>']),
-  K('LevelProgress', 'c1e', 'LevelProgress', '', ['+ completed: boolean', '+ best: Score', '+ stars: number'], ['+ merge(other: LevelProgress): LevelProgress']),
-  K('GameResult', 'c1e', 'GameResult', '', ['+ gameId: GameId', '+ levelId: Optional<LevelId>', '+ outcome: GameOutcome', '+ score: Score', '+ stars: Optional<number>']),
-  K('LeaderboardEntry', 'c1e', 'LeaderboardEntry', '', ['+ rank: number', '+ player: string', '+ score: Score']),
+  K('PlayerProgress', 'c1e', 'PlayerProgress', '', ['+ gameId: GameId', '+ bestScore: Optional<Score>', '+ levels: ReadonlyMap<string, LevelProgress>'], ['+ empty(gameId: GameId): PlayerProgress', '+ withBestScore(score: Score): PlayerProgress', '+ withLevel(levelId: LevelId, p: LevelProgress): PlayerProgress', '+ merge(other: PlayerProgress): Result<PlayerProgress, DomainError>']),
+  K('LevelProgress', 'c1e', 'LevelProgress', '', ['+ completed: boolean', '+ best: Optional<Score>', '+ stars: number'], ['+ merge(other: LevelProgress): LevelProgress']),
+  K('GameResult', 'c1e', 'GameResult', '', ['+ gameId: GameId', '+ levelId: Optional<LevelId>', '+ outcome: GameOutcome', '+ score: Optional<Score>', '+ stars: Optional<number>']),
+  K('LeaderboardEntry', 'c1e', 'LeaderboardEntry', '', ['+ rank: number', '+ player: string', '+ score: Optional<Score>', '+ stars: Optional<number>  (exactly one of score and stars is present)']),
 
   K('GameId', 'c1v', 'GameId', '', ['+ value: string'], ['+ equals(other: GameId): boolean']),
   K('LevelId', 'c1v', 'LevelId', '', ['+ value: string'], ['+ equals(other: LevelId): boolean']),
   K('UserId', 'c1v', 'UserId', '', ['+ value: string'], ['+ equals(other: UserId): boolean']),
-  K('Score', 'c1v', 'Score', '', ['+ points: number'], ['+ plus(other: Score): Score', '+ isHigherThan(other: Score): boolean']),
+  K('Score', 'c1v', 'Score', '', ['+ points: number'], ['+ zero(): Score', '+ plus(other: Score): Score', '+ isHigherThan(other: Score): boolean', '+ higherOf(a: Optional<Score>, b: Optional<Score>): Optional<Score>  (static)']),
   K('DomainError', 'c1v', 'DomainError', '', ['+ reason: string']),
   K('GameOutcome', 'c1v', 'GameOutcome', 'enum', ["'inProgress' | 'victory' | 'defeat'"]),
 
@@ -219,6 +238,7 @@ export const classes = [
 export const rels = [
   // ---------------- C4 composition root and bootstrap
   ['CompositionRoot', 'uses', 'UseCases', 'creates'],
+  ['CompositionRoot', 'uses', 'Overrides'],
   ['CompositionRoot', 'uses', 'AppConfig'],
   ['CompositionRoot', 'uses', 'DataSourceOptions'],
   ['CompositionRoot', 'uses', 'VariantRegistry', 'creates and fills'],
@@ -242,6 +262,7 @@ export const rels = [
   ['CompositionRoot', 'uses', 'ConsoleLogger', 'creates'],
   ['CompositionRoot', 'uses', 'LoggerMetricsRecorder', 'creates'],
   ['CompositionRoot', 'uses', 'UuidIdGenerator', 'creates'],
+  ['CreateApp', 'uses', 'Overrides'],
   ['CreateApp', 'uses', 'CompositionRoot'],
   ['CreateApp', 'uses', 'AppModule'],
   ['CreateApp', 'uses', 'StartupData'],
@@ -267,6 +288,9 @@ export const rels = [
   ['AppModule', 'uses', 'LeaderboardController'],
   ['AppModule', 'uses', 'LevelsController'],
   ['SeedLevels', 'uses', 'ILevelDefinitionRepository'],
+  ['SeedLevels', 'uses', 'JsonLevelFiles', 'reads the level files'],
+  ['SeedLevels', 'uses', 'SeedLevel'],
+  ['JsonLevelFiles', 'uses', 'SeedLevel', 'creates'],
 
   // ---------------- C3 HTTP
   ['AuthController', 'uses', 'ICommandService'],
@@ -310,8 +334,8 @@ export const rels = [
   ['AuthenticationCommandDecorator', 'uses', 'Authenticate'],
   ['AuthenticationQueryDecorator', 'uses', 'Authenticate'],
   ['Messages', 'impl', 'CacheKeyed', 'GetLeaderboard, GetLevels'],
-  ['AuthenticationCommandDecorator', 'uses', 'Messages', '{ userId } satisfied by 5 protected messages'],
-  ['AuthenticationQueryDecorator', 'uses', 'Messages', '{ userId } satisfied by 5 protected messages'],
+  ['AuthenticationCommandDecorator', 'uses', 'Messages', '{ userId } satisfied by 4 protected messages'],
+  ['AuthenticationQueryDecorator', 'uses', 'Messages', '{ userId } satisfied by 4 protected messages'],
   ['CachingQueryDecorator', 'uses', 'CacheKeyed', 'TQuery extends'],
   ['CachingQueryDecorator', 'uses', 'IClock'],
 
@@ -365,7 +389,7 @@ export const rels = [
   ['GetLeaderboardUseCase', 'uses', 'ILeaderboardRepository'],
   ['GetLeaderboardUseCase', 'uses', 'ILevelDefinitionRepository'],
   ['GetLeaderboardUseCase', 'uses', 'VariantRegistry'],
-  ['GetLeaderboardUseCase', 'uses', 'BestScorePerPlayerRanking', 'creates (per-level board)'],
+  ['GetLeaderboardUseCase', 'uses', 'IRankingPolicy', 'asks the factory for it'],
   ['GetLevelsUseCase', 'uses', 'ILevelDefinitionRepository'],
   ['GetLevelsUseCase', 'uses', 'VariantRegistry'],
   ['PutLevelUseCase', 'uses', 'ILevelDefinitionRepository'],
@@ -389,17 +413,34 @@ export const rels = [
   ['MergePolicies', 'impl', 'IVariantPolicyFactory'],
   ['IVariantPolicyFactory', 'uses', 'IResultPolicy', 'creates'],
   ['IVariantPolicyFactory', 'uses', 'ILevelSectionValidator', 'creates'],
-  ['IVariantPolicyFactory', 'uses', 'IRankingPolicy', 'creates'],
+  ['IVariantPolicyFactory', 'uses', 'IRankingPolicy', 'creates (level and board)'],
   ['LinesPolicies', 'uses', 'LinesResultPolicy', 'creates'],
   ['FitPolicies', 'uses', 'FitResultPolicy', 'creates'],
   ['SortPolicies', 'uses', 'SortResultPolicy', 'creates'],
   ['MergePolicies', 'uses', 'MergeResultPolicy', 'creates'],
   ['FitPolicies', 'uses', 'FitLevelSectionValidator', 'creates'],
   ['SortPolicies', 'uses', 'SortLevelSectionValidator', 'creates'],
-  ['LinesPolicies', 'uses', 'BestScorePerPlayerRanking', 'creates'],
-  ['MergePolicies', 'uses', 'BestScorePerPlayerRanking', 'creates'],
-  ['FitPolicies', 'uses', 'SumOfBestPerLevelRanking', 'creates'],
-  ['SortPolicies', 'uses', 'SumOfBestPerLevelRanking', 'creates'],
+  ['FitPolicies', 'uses', 'FitSolver', 'creates'],
+  ['FitLevelSectionValidator', 'uses', 'IFitSolver', 'solver'],
+  ['FitSolver', 'impl', 'IFitSolver'],
+  ['IFitSolver', 'uses', 'FitSolverVerdict'],
+  ['IFitSolver', 'uses', 'HexCell'],
+  ['LinesPolicies', 'uses', 'BestPerPlayerRanking', 'creates (board)'],
+  ['MergePolicies', 'uses', 'BestPerPlayerRanking', 'creates (board)'],
+  ['SortPolicies', 'uses', 'BestPerPlayerRanking', 'creates (level)'],
+  ['FitPolicies', 'uses', 'BestPerPlayerRanking', 'creates (level)'],
+  ['FitPolicies', 'uses', 'SumOfBestPerLevelRanking', 'creates (board)'],
+  ['SortPolicies', 'uses', 'SumOfBestPerLevelRanking', 'creates (board)'],
+  ['FitPolicies', 'uses', 'StarsMetric', 'creates'],
+  ['LinesPolicies', 'uses', 'ScoreMetric', 'creates'],
+  ['SortPolicies', 'uses', 'ScoreMetric', 'creates'],
+  ['MergePolicies', 'uses', 'ScoreMetric', 'creates'],
+  ['ScoreMetric', 'impl', 'IRankingMetric'],
+  ['StarsMetric', 'impl', 'IRankingMetric'],
+  ['BestPerPlayerRanking', 'aggr', 'IRankingMetric', 'metric', '1'],
+  ['SumOfBestPerLevelRanking', 'aggr', 'IRankingMetric', 'metric', '1'],
+  ['IRankingMetric', 'uses', 'LeaderboardScore'],
+  ['IRankingMetric', 'uses', 'LeaderboardEntry'],
   ['LinesResultPolicy', 'impl', 'IResultPolicy'],
   ['FitResultPolicy', 'impl', 'IResultPolicy'],
   ['SortResultPolicy', 'impl', 'IResultPolicy'],
@@ -408,7 +449,7 @@ export const rels = [
   ['FitLevelSectionValidator', 'impl', 'ILevelSectionValidator', bind('FitSection')],
   ['SortLevelSectionValidator', 'impl', 'ILevelSectionValidator', bind('SortSection')],
   ['ILevelSectionValidator', 'uses', 'InvalidLevel'],
-  ['BestScorePerPlayerRanking', 'impl', 'IRankingPolicy'],
+  ['BestPerPlayerRanking', 'impl', 'IRankingPolicy'],
   ['SumOfBestPerLevelRanking', 'impl', 'IRankingPolicy'],
   ['IRankingPolicy', 'uses', 'LeaderboardScore'],
   ['IRankingPolicy', 'uses', 'LeaderboardEntry'],
@@ -436,6 +477,12 @@ export const rels = [
   ['GameResult', 'uses', 'GameOutcome'],
   ['GameResult', 'uses', 'Score'],
   ['LeaderboardEntry', 'uses', 'Score'],
+  ['LeaderboardScore', 'uses', 'Optional', 'score, stars'],
+  ['PlayerProgress', 'uses', 'Optional', 'bestScore'],
+  ['LevelProgress', 'uses', 'Optional', 'best'],
+  ['GameResult', 'uses', 'Optional', 'score, stars'],
+  ['LeaderboardEntry', 'uses', 'Optional', 'score, stars'],
+  ['ILogger', 'uses', 'Optional', 'context'],
   ['PlayerProgress', 'uses', 'DomainError'],
   ['GameResult', 'uses', 'DomainError'],
 
@@ -445,7 +492,7 @@ export const rels = [
 ];
 
 export const patterns = [
-  ['Strategy', 'Behavioural', 'IResultPolicy · ILevelSectionValidator<TSection> · IRankingPolicy and their implementations'],
+  ['Strategy', 'Behavioural', 'IResultPolicy · ILevelSectionValidator<TSection> · IRankingPolicy · IRankingMetric (points or stars) · IFitSolver and their implementations'],
   ['Abstract Factory', 'Creational', 'IVariantPolicyFactory · LinesPolicies · FitPolicies · SortPolicies · MergePolicies · VariantRegistry'],
   ['Decorator (AOP, no library)', 'Structural', 'ErrorHandling · Logging · Metrics · Authentication (command, query) · Caching decorators over ICommandService / IQueryService'],
   ['Repository / Adapter', 'Structural', 'TypeOrm*Repository implement the storage ports; JwtTokenService, BcryptPasswordHasher, SystemClock ... implement the other driven ports'],
