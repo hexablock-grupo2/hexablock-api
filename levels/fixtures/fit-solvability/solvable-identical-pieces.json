@@ -1,0 +1,40 @@
+{
+  "id": "solvable-identical-pieces",
+  "gameId": "hexa-fit",
+  "order": 1,
+  "schemaVersion": 1,
+  "section": {
+    "figure": [
+      { "q": 0, "r": 0 },
+      { "q": 1, "r": 0 },
+      { "q": 0, "r": 1 },
+      { "q": 1, "r": 1 },
+      { "q": 0, "r": 2 },
+      { "q": 1, "r": 2 }
+    ],
+    "pieces": [
+      {
+        "id": 1,
+        "cells": [
+          { "q": 0, "r": 0 },
+          { "q": 1, "r": 0 }
+        ]
+      },
+      {
+        "id": 2,
+        "cells": [
+          { "q": 0, "r": 0 },
+          { "q": 1, "r": 0 }
+        ]
+      },
+      {
+        "id": 3,
+        "cells": [
+          { "q": 0, "r": 0 },
+          { "q": 1, "r": 0 }
+        ]
+      }
+    ],
+    "thresholds": { "maxMoves": 9, "maxTimeMs": 60000 }
+  }
+}
