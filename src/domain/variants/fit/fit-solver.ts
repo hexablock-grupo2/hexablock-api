@@ -80,7 +80,8 @@ function groupIntoKinds(pieceShapes: readonly (readonly HexCell[])[]): PieceKind
 /** One run of the search: the figure, which of its cells are covered, and the nodes spent. */
 class Search {
   private readonly cells: readonly HexCell[];
-  private readonly indexByKey: ReadonlyMap<string, number>;
+  /** Figure index of each cell, found by `r` and then `q`, without building keys. */
+  private readonly indexByRow: Map<number, Map<number, number>>;
   private readonly covered: boolean[];
   private nodes = 0;
   exceeded = false;
@@ -91,7 +92,12 @@ class Search {
     private readonly maxNodes: number,
   ) {
     this.cells = [...figure].sort(byRowThenColumn);
-    this.indexByKey = new Map(this.cells.map((cell, index) => [keyOf(cell), index]));
+    this.indexByRow = new Map();
+    this.cells.forEach(({ q, r }, index) => {
+      const row = this.indexByRow.get(r) ?? new Map<number, number>();
+      row.set(q, index);
+      this.indexByRow.set(r, row);
+    });
     this.covered = this.cells.map(() => false);
   }
 
@@ -128,7 +134,7 @@ class Search {
   private placement(orientation: readonly HexCell[], target: HexCell): number[] | undefined {
     const indexes: number[] = [];
     for (const { q, r } of orientation) {
-      const index = this.indexByKey.get(keyOf({ q: q + target.q, r: r + target.r }));
+      const index = this.indexByRow.get(r + target.r)?.get(q + target.q);
       if (index === undefined || this.covered[index]) return undefined;
       indexes.push(index);
     }

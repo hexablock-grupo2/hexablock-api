@@ -4,6 +4,7 @@ import {
   FitSolver,
   FitSolverVerdict,
   IFitSolver,
+  rotateCells60,
 } from '../../../../src/domain/variants/fit/fit-solver';
 import { HexCell } from '../../../../src/domain/variants/fit/hex-cell';
 import { LevelDefinitionMother } from '../../../support/mothers/level-definition.mother';
@@ -44,7 +45,58 @@ function barsSection(length: number, count: number): unknown {
   };
 }
 
-type Section = ReturnType<typeof LevelDefinitionMother.fitSection>;
+/** The shape's cells in the smallest of its six rotations, moved to the origin, as one string. */
+function canonicalKey(cells: readonly HexCell[]): string {
+  const keys: string[] = [];
+  let current = cells;
+  for (let step = 0; step < 6; step++) {
+    const sorted = [...current].sort((a, b) => a.r - b.r || a.q - b.q);
+    keys.push(sorted.map((c) => `${c.q - sorted[0].q},${c.r - sorted[0].r}`).join(';'));
+    current = rotateCells60(current);
+  }
+  return keys.sort()[0];
+}
+
+/** Every shape of `size` cells, counting a shape and its mirror image as different. */
+function shapesOfSize(size: number): HexCell[][] {
+  const neighbours = [
+    { q: 1, r: 0 },
+    { q: 0, r: 1 },
+    { q: -1, r: 1 },
+    { q: -1, r: 0 },
+    { q: 0, r: -1 },
+    { q: 1, r: -1 },
+  ];
+  let found = new Map<string, HexCell[]>([[canonicalKey([{ q: 0, r: 0 }]), [{ q: 0, r: 0 }]]]);
+  for (let n = 1; n < size; n++) {
+    const next = new Map<string, HexCell[]>();
+    for (const cells of found.values()) {
+      for (const cell of cells) {
+        for (const d of neighbours) {
+          const added = { q: cell.q + d.q, r: cell.r + d.r };
+          if (cells.some((c) => c.q === added.q && c.r === added.r)) continue;
+          const grown = [...cells, added];
+          next.set(canonicalKey(grown), grown);
+        }
+      }
+    }
+    found = next;
+  }
+  return [...found.values()];
+}
+
+/** 16 different shapes covering 64 cells: sizes 1 and 2, all three of size 3, all ten of size 4, a bar of 12. */
+function distinctShapes(): HexCell[][] {
+  return [
+    ...shapesOfSize(1),
+    ...shapesOfSize(2),
+    ...shapesOfSize(3),
+    ...shapesOfSize(4),
+    bar(12),
+  ];
+}
+
+type Section =ReturnType<typeof LevelDefinitionMother.fitSection>;
 
 function withSection(change: (section: Section) => void): unknown {
   const section = LevelDefinitionMother.fitSection();
@@ -346,7 +398,29 @@ describe('FitLevelSectionValidator', () => {
     const elapsedMs = performance.now() - started;
 
     // Assert
-    expect(parsed.isOk() || parsed.isErr()).toBe(true);
+    expect(parsed.isErr() && parsed.error.reason).toBe('the level is too complex to check');
+    expect(elapsedMs).toBeLessThan(2000);
+  });
+
+  // pr7-review-fixes/FIX-B/F3
+  it('should_finish_within_budget_when_level_has_sixteen_distinct_shapes', () => {
+    // Arrange: 16 pieces that are all different shapes (so shape pruning cannot help) and a
+    // figure of an 8x8 block minus one cell plus a far-away cell that nothing can cover.
+    const shapes = distinctShapes();
+    const section = {
+      figure: [...rectangle(8, 8).slice(0, 63), { q: 30, r: 30 }],
+      pieces: shapes.map((cells, index) => ({ id: index + 1, cells })),
+      thresholds: { maxMoves: 50, maxTimeMs: 60000 },
+    };
+    const started = performance.now();
+
+    // Act
+    const parsed = validator.parse(section);
+    const elapsedMs = performance.now() - started;
+
+    // Assert
+    expect(new Set(shapes.map(canonicalKey)).size).toBe(16);
+    expect(parsed.isErr() && parsed.error.reason).toBe('the level is too complex to check');
     expect(elapsedMs).toBeLessThan(2000);
   });
 
