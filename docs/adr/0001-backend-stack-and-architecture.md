@@ -64,6 +64,10 @@ Status: **Adopted** = the recommended answer used for the implementation baselin
 | D17 | How a finished Lines game is reported | A: game-over is sent as `defeat` | Adopted |
 | D18 | Sort defeats on the server | A: rejected, a defeat does not complete a level | Adopted |
 
+### Deviation from the client
+
+`ICommandService<TCommand, TResult = void>` lets a command return data. Login and refresh return tokens, which the client's version cannot do. Login is a command with a result; a separate query would mean storing the tokens on the server.
+
 ## Consequences
 
 - **Easier:** one entity set runs on PostgreSQL and on SQLite in memory; a new variant is one factory class and one `register()` line; each cross-cutting concern is one decorator.
