@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { HexCell } from '../../../../src/domain/variants/fit/fit-level-section-validator';
+import { HexCell } from '../../../../src/domain/variants/fit/hex-cell';
 import {
   FitSolver,
   FitSolverVerdict,

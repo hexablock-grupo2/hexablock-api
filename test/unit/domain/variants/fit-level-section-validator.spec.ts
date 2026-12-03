@@ -1,8 +1,48 @@
 import { InvalidLevel } from '../../../../src/domain/levels/invalid-level';
 import { FitLevelSectionValidator } from '../../../../src/domain/variants/fit/fit-level-section-validator';
+import {
+  FitSolver,
+  FitSolverVerdict,
+  IFitSolver,
+} from '../../../../src/domain/variants/fit/fit-solver';
+import { HexCell } from '../../../../src/domain/variants/fit/hex-cell';
 import { LevelDefinitionMother } from '../../../support/mothers/level-definition.mother';
 
-const validator = new FitLevelSectionValidator();
+const validator = new FitLevelSectionValidator(new FitSolver());
+
+/** Records its calls and answers a fixed verdict. */
+class FakeSolver implements IFitSolver {
+  calls = 0;
+
+  constructor(private readonly answer: FitSolverVerdict) {}
+
+  verdict(): FitSolverVerdict {
+    this.calls++;
+    return this.answer;
+  }
+}
+
+/** A `w` by `h` parallelogram of cells. */
+function rectangle(w: number, h: number): HexCell[] {
+  const cells: HexCell[] = [];
+  for (let r = 0; r < h; r++) {
+    for (let q = 0; q < w; q++) cells.push({ q, r });
+  }
+  return cells;
+}
+
+function bar(length: number): HexCell[] {
+  return Array.from({ length }, (_, q) => ({ q, r: 0 }));
+}
+
+/** A section with `count` pieces, each one a bar of `length` cells, covering a `length` by `count` figure. */
+function barsSection(length: number, count: number): unknown {
+  return {
+    figure: rectangle(length, count),
+    pieces: Array.from({ length: count }, (_, index) => ({ id: index + 1, cells: bar(length) })),
+    thresholds: { maxMoves: 50, maxTimeMs: 60000 },
+  };
+}
 
 type Section = ReturnType<typeof LevelDefinitionMother.fitSection>;
 
@@ -180,6 +220,147 @@ describe('FitLevelSectionValidator', () => {
 
     // Assert
     expect(parsed.isErr() && parsed.error.reason).toContain('repeated');
+  });
+
+  // pr7-review-fixes/U6/T1
+  it('should_reject_level_when_solver_finds_no_arrangement', () => {
+    // Arrange
+    const section = withSection((s) => {
+      s.pieces[1].cells = [
+        { q: 0, r: 0 },
+        { q: 3, r: 3 },
+      ];
+    });
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error.reason).toBe('the pieces cannot cover the figure');
+  });
+
+  // pr7-review-fixes/U6/T2
+  it('should_report_area_error_without_solving_when_areas_differ', () => {
+    // Arrange
+    const solver = new FakeSolver('solvable');
+    const section = LevelDefinitionMother.fitWithAreaMismatch(1).section;
+
+    // Act
+    const parsed = new FitLevelSectionValidator(solver).parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error.reason).toContain('pieces cover');
+    expect(solver.calls).toBe(0);
+  });
+
+  // pr7-review-fixes/U6/T3
+  it('should_accept_level_when_figure_has_max_cells', () => {
+    // Arrange
+    const section = barsSection(4, 16);
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isOk()).toBe(true);
+  });
+
+  // pr7-review-fixes/U6/T4
+  it('should_reject_level_when_figure_exceeds_max_cells', () => {
+    // Arrange
+    const solver = new FakeSolver('solvable');
+    const section = barsSection(5, 13);
+
+    // Act
+    const parsed = new FitLevelSectionValidator(solver).parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
+    expect(solver.calls).toBe(0);
+  });
+
+  // pr7-review-fixes/U6/T5
+  it('should_accept_level_when_piece_count_is_max', () => {
+    // Arrange
+    const section = barsSection(2, 16);
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isOk() && parsed.value.pieces).toHaveLength(16);
+  });
+
+  // pr7-review-fixes/U6/T6
+  it('should_reject_level_when_pieces_exceed_max_count', () => {
+    // Arrange
+    const solver = new FakeSolver('solvable');
+    const section = barsSection(2, 17);
+
+    // Act
+    const parsed = new FitLevelSectionValidator(solver).parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
+    expect(solver.calls).toBe(0);
+  });
+
+  // pr7-review-fixes/U6/T7
+  it('should_finish_within_budget_when_worst_case_level_at_limits_is_checked', () => {
+    // Arrange: 16 pieces of 4 cells in four shapes, and a figure of an 8x8 block minus its last
+    // cell plus a far-away cell. The search covers the block in countless ways before it finds
+    // that the lone cell cannot be covered.
+    const shapes: HexCell[][] = [
+      bar(4),
+      [
+        { q: 0, r: 0 },
+        { q: 1, r: 0 },
+        { q: 0, r: 1 },
+        { q: 1, r: 1 },
+      ],
+      [
+        { q: 0, r: 0 },
+        { q: 1, r: 0 },
+        { q: 2, r: 0 },
+        { q: 0, r: 1 },
+      ],
+      [
+        { q: 0, r: 0 },
+        { q: 1, r: 0 },
+        { q: 2, r: 0 },
+        { q: 1, r: 1 },
+      ],
+    ];
+    const section = {
+      figure: [...rectangle(8, 8).slice(0, 63), { q: 30, r: 30 }],
+      pieces: Array.from({ length: 16 }, (_, index) => ({
+        id: index + 1,
+        cells: shapes[index % shapes.length],
+      })),
+      thresholds: { maxMoves: 50, maxTimeMs: 60000 },
+    };
+    const started = performance.now();
+
+    // Act
+    const parsed = validator.parse(section);
+    const elapsedMs = performance.now() - started;
+
+    // Assert
+    expect(parsed.isOk() || parsed.isErr()).toBe(true);
+    expect(elapsedMs).toBeLessThan(2000);
+  });
+
+  // pr7-review-fixes/U6/T11
+  it('should_reject_level_when_solver_says_too_complex', () => {
+    // Arrange
+    const solver = new FakeSolver('too-complex');
+    const section = LevelDefinitionMother.validFit().section;
+
+    // Act
+    const parsed = new FitLevelSectionValidator(solver).parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error.reason).toBe('the level is too complex to check');
   });
 
   // api-from-class-diagram-v0/U4/T14

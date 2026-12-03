@@ -85,6 +85,49 @@ describe('levels routes', () => {
     expect(response.body.error.code).toBe('invalid-level');
   });
 
+  // pr7-review-fixes/U6/T9
+  it('should_answer_422_invalid_level_when_put_fit_level_is_unsolvable', async () => {
+    // Arrange
+    const admin = ApiTestClient.bearer((await api.asAdmin()).accessToken);
+    const section = RequestMother.level().section as { pieces: { cells: unknown[] }[] };
+    section.pieces[1].cells = [
+      { q: 0, r: 0 },
+      { q: 3, r: 3 },
+    ];
+
+    // Act
+    const response = await api.http
+      .put('/games/hexa-fit/levels/hexa-fit-18')
+      .set(...admin)
+      .send(RequestMother.level({ order: 18, section }));
+
+    // Assert
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('invalid-level');
+  });
+
+  // pr7-review-fixes/U6/T10
+  it('should_answer_422_invalid_level_when_put_fit_level_exceeds_limits', async () => {
+    // Arrange
+    const admin = ApiTestClient.bearer((await api.asAdmin()).accessToken);
+    const cells = Array.from({ length: 65 }, (_, q) => ({ q, r: 0 }));
+    const section = {
+      figure: cells,
+      pieces: [{ id: 1, cells }],
+      thresholds: { maxMoves: 10, maxTimeMs: 60000 },
+    };
+
+    // Act
+    const response = await api.http
+      .put('/games/hexa-fit/levels/hexa-fit-19')
+      .set(...admin)
+      .send(RequestMother.level({ order: 19, section }));
+
+    // Assert
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('invalid-level');
+  });
+
   // api-from-class-diagram-v0/U12/T17
   it('should_answer_403_and_keep_the_level_when_a_player_puts_a_level', async () => {
     // Arrange
