@@ -73,7 +73,6 @@ describe('error handling over http', () => {
   it.each([
     ['GET /progress', 'get', '/progress', undefined],
     ['PUT /progress', 'put', '/progress', RequestMother.progress('hexa-fit')],
-    ['GET /leaderboards/hexa-fit', 'get', '/leaderboards/hexa-fit', undefined],
     [
       'POST /leaderboards/hexa-fit/results',
       'post',

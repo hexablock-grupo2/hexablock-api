@@ -66,8 +66,8 @@ const ROUTES: RouteContract[] = [
   {
     method: 'get',
     path: '/leaderboards/{gameId}',
-    errors: ['400', '401', '404', '500'],
-    protectedRoute: true,
+    errors: ['400', '404', '500'],
+    protectedRoute: false,
     takesBody: false,
     success: { '200': true },
   },
@@ -170,5 +170,20 @@ describe('OpenAPI document', () => {
 
     // Assert
     expect(problems).toEqual([]);
+  });
+
+  // pr7-review-fixes/U3/T10
+  it('should_document_leaderboard_read_as_public_when_reading_openapi', () => {
+    // Arrange
+    const paths = document.paths;
+
+    // Act
+    const read = paths['/leaderboards/{gameId}']?.get;
+    const submit = paths['/leaderboards/{gameId}/results']?.post;
+
+    // Assert
+    expect(read?.security ?? []).toEqual([]);
+    expect(Object.keys(read?.responses ?? {})).not.toContain('401');
+    expect(submit?.security).toEqual([{ bearer: [] }]);
   });
 });

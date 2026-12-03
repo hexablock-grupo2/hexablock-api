@@ -34,29 +34,23 @@ import {
 import { ApiErrors } from './swagger/api-errors.decorator';
 
 @ApiTags('leaderboards')
-@ApiBearerAuth()
 @Controller('leaderboards')
 export class LeaderboardController {
   constructor(
     @Inject(USE_CASE_TOKENS.getLeaderboard)
-    private readonly board: IQueryService<WithToken<GetLeaderboard>, LeaderboardEntry[]>,
+    private readonly board: IQueryService<GetLeaderboard, LeaderboardEntry[]>,
     @Inject(USE_CASE_TOKENS.submitResult)
     private readonly submit: ICommandService<WithToken<SubmitResult>>,
   ) {}
 
+  /** Public: the `Authorization` header is never read here. */
   @Get(':gameId')
   @ApiOperation({ summary: "A game's board: one level, or the overall board without levelId" })
   @ApiOkResponse({ type: LeaderboardEntryDto, isArray: true })
-  @ApiErrors(
-    ErrorCodes.validationFailed,
-    ErrorCodes.unauthenticated,
-    ErrorCodes.unknownGame,
-    ErrorCodes.levelNotFound,
-  )
+  @ApiErrors(ErrorCodes.validationFailed, ErrorCodes.unknownGame, ErrorCodes.levelNotFound)
   async getBoard(
     @Param('gameId') gameId: string,
     @Query() query: LeaderboardQueryDto,
-    @BearerToken() token: string,
   ): Promise<LeaderboardEntryDto[]> {
     const message = unwrap(
       createGetLeaderboard({
@@ -65,10 +59,11 @@ export class LeaderboardController {
         limit: Optional.ofNullable(query.limit),
       }),
     );
-    return unwrap(await this.board.execute({ token, message })).map(toEntryDto);
+    return unwrap(await this.board.execute(message)).map(toEntryDto);
   }
 
   @Post(':gameId/results')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Submit a finished game or level result' })
   @ApiCreatedResponse({ description: 'The result was stored. The body is empty.' })
   @ApiErrors(
