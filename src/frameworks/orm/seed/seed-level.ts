@@ -6,5 +6,3 @@ export interface SeedLevel {
   readonly schemaVersion: number;
   readonly section: unknown;
 }
-
-export const SEED_SCHEMA_VERSION = 1;

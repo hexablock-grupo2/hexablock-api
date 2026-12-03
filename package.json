@@ -16,7 +16,9 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "levels:manifest": "node scripts/levels-manifest.mjs",
+    "levels:sync": "node scripts/sync-levels.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

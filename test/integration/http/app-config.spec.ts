@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { Env, loadConfig } from '../../../src/frameworks/config/app-config';
 
 const ACCESS_SECRET = 'access-secret-with-at-least-32-characters';
@@ -54,6 +55,30 @@ describe('loadConfig', () => {
       cacheTtlSeconds: 30,
     });
     expect(config.jwtAccessSecret).not.toBe(config.jwtRefreshSecret);
+  });
+
+  // pr7-review-fixes/U7/T12
+  it('should_default_levels_dir_to_repo_levels_when_env_is_unset', () => {
+    // Arrange
+    const env = {};
+
+    // Act
+    const { config } = load(env);
+
+    // Assert
+    expect(config.levelsDir).toBe(resolve(process.cwd(), 'levels'));
+  });
+
+  // pr7-review-fixes/U7/T13
+  it('should_use_levels_dir_when_env_is_set', () => {
+    // Arrange
+    const env = { LEVELS_DIR: '/data/app-levels' };
+
+    // Act
+    const { config } = load(env);
+
+    // Assert
+    expect(config.levelsDir).toBe(resolve('/data/app-levels'));
   });
 
   it('should_read_the_values_when_the_environment_sets_them', () => {
