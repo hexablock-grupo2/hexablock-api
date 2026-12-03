@@ -28,9 +28,9 @@
 The backend of the HexaBlock Suite, a mobile game with one generic engine and four variants: Hexa Lines, Hexa Fit, Hexa Sort and Hexa Merge. The game runs in the [client](https://github.com/hexablock-grupo2/hexablock-app); this server stores what the client needs to share between devices and players:
 
 - user accounts, with login and token refresh;
-- progress per user and `gameId`, merged so two devices never lose a record;
-- leaderboards per `gameId` and per level, from the results players submit;
-- level definitions, seeded at startup (15 Fit, 10 Sort) and editable by an admin.
+- progress per user and `gameId`, merged so two devices never lose a record. Scores are optional: a game without points (Hexa Fit) stores none, and a missing score never replaces a present one;
+- leaderboards per `gameId` and per level, from the results players submit. Each variant ranks by its own metric (Fit by stars, the others by points), and reading a board is public;
+- level definitions, seeded at startup from the JSON files in [`levels/`](levels) (15 Fit, 10 Sort) and editable by an admin.
 
 The server does not play or replay games; it checks only what the statement says each variant may send.
 
@@ -71,8 +71,8 @@ The generic game engine lives in the [game client repository](https://github.com
 
 ### One model per concept, one section per `gameId`
 
-- One progress model: [`PlayerProgress`](src/domain/progress/player-progress.ts) (a `gameId`, a best score and a map of [`LevelProgress`](src/domain/progress/level-progress.ts)), stored and merged the same way for every game.
-- One leaderboard model: [`LeaderboardScore`](src/domain/leaderboard/leaderboard-score.ts) rows, ranked by an [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts).
+- One progress model: [`PlayerProgress`](src/domain/progress/player-progress.ts) (a `gameId`, an optional best score and a map of [`LevelProgress`](src/domain/progress/level-progress.ts)), stored and merged the same way for every game with [`Score.higherOf`](src/domain/shared/score.ts).
+- One leaderboard model: [`LeaderboardScore`](src/domain/leaderboard/leaderboard-score.ts) rows (an optional score and optional stars), ranked by an [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts) that reads each row through an [`IRankingMetric`](src/domain/leaderboard/ranking-metric.ts) (`ScoreMetric` or `StarsMetric`).
 - One level model: [`LevelDefinition`](src/domain/levels/level-definition.ts) with `order`, `schemaVersion` and a `section` that is free JSON to the model. Only the variant's validator knows its shape: [Fit](src/domain/variants/fit/fit-level-section-validator.ts) `{figure, pieces, thresholds}`, [Sort](src/domain/variants/sort/sort-level-section-validator.ts) `{radius, goals, colors}`.
 - What differs per game (accepted results, level section, board ranking) is chosen by `gameId` through the [`VariantRegistry`](src/domain/variants/variant-registry.ts). There is no `switch` or `if` on a game id in the use cases or controllers.
 
@@ -99,11 +99,11 @@ How to support a new `gameId`: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.
 
 | Category | Pattern | Where (link to code) | Why |
 | --- | --- | --- | --- |
-| Creational | **Abstract Factory** (mandatory) | [`IVariantPolicyFactory`](src/domain/variants/variant-policy-factory.ts) and its four implementations: [`LinesPolicies`](src/domain/variants/lines/lines-policies.ts), [`FitPolicies`](src/domain/variants/fit/fit-policies.ts), [`SortPolicies`](src/domain/variants/sort/sort-policies.ts), [`MergePolicies`](src/domain/variants/merge/merge-policies.ts) | Each variant creates its family of rules (result policy, level validator, board ranking) together, so they always match. |
+| Creational | **Abstract Factory** (mandatory) | [`IVariantPolicyFactory`](src/domain/variants/variant-policy-factory.ts) and its four implementations: [`LinesPolicies`](src/domain/variants/lines/lines-policies.ts), [`FitPolicies`](src/domain/variants/fit/fit-policies.ts), [`SortPolicies`](src/domain/variants/sort/sort-policies.ts), [`MergePolicies`](src/domain/variants/merge/merge-policies.ts) | Each variant creates its family of rules (result policy, level validator, level ranking, board ranking) together, so they always match. |
 | Creational | **Registry** | [`VariantRegistry`](src/domain/variants/variant-registry.ts), filled in [`composition.ts`](src/frameworks/nest/composition.ts) | Finds the factory of a `gameId` without conditionals; a fifth variant is one `register()` line. |
 | Structural | **Decorator / Proxy** (AOP) | [`src/adapters/decorators/`](src/adapters/decorators) | Logging, metrics, errors, authentication and cache wrap the generic use cases. See [AOP](#aop). |
 | Structural | **Repository / Adapter** | [`TypeOrmProgressRepository`](src/adapters/persistence/typeorm-progress-repository.ts) and the other three repositories; [`BcryptPasswordHasher`](src/adapters/security/bcrypt-password-hasher.ts); [`JwtTokenService`](src/adapters/security/jwt-token-service.ts) | Use cases see only a port; the database or library can change without touching them. |
-| Behavioural | **Strategy** (mandatory) | [`IResultPolicy`](src/domain/variants/result-policy.ts), [`ILevelSectionValidator`](src/domain/variants/level-section-validator.ts), [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts) with [`BestScorePerPlayerRanking`](src/domain/leaderboard/ranking/best-score-per-player-ranking.ts) and [`SumOfBestPerLevelRanking`](src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts) | The rule that changes per game is a replaceable object, not a branch. |
+| Behavioural | **Strategy** (mandatory) | [`IResultPolicy`](src/domain/variants/result-policy.ts), [`ILevelSectionValidator`](src/domain/variants/level-section-validator.ts), [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts) with [`BestPerPlayerRanking`](src/domain/leaderboard/ranking/best-per-player-ranking.ts) and [`SumOfBestPerLevelRanking`](src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts), each parametrised by an [`IRankingMetric`](src/domain/leaderboard/ranking-metric.ts); [`IFitSolver`](src/domain/variants/fit/fit-solver.ts) | The rule that changes per game is a replaceable object, not a branch. The metric is a second strategy: what a board measures (points or stars) is separate from how it ranks. |
 | Behavioural | **Optional / Null Object** | [`Optional.none()`](src/common/optional.ts) returned by `createLevelValidator()` of Lines and Merge | "This game has no levels" is a value, so no `if gameId == ...` is needed. |
 
 ## SOLID Principles
@@ -158,7 +158,7 @@ Cross-cutting concerns are decorators over the generic use cases. No AOP library
 | Error handling | [`ErrorHandlingDecorator`](src/adapters/decorators/error-handling-decorator.ts): an exception becomes `internal`; the log keeps the service name and error class, never the message | all use cases |
 | Logging | [`LoggingDecorator`](src/adapters/decorators/logging-decorator.ts): name, outcome and duration, never the message or result | all |
 | Metrics | [`MetricsDecorator`](src/adapters/decorators/metrics-decorator.ts): duration and outcome per call | all |
-| Authentication | [`AuthenticationCommandDecorator`](src/adapters/decorators/authentication-command.decorator.ts), [`AuthenticationQueryDecorator`](src/adapters/decorators/authentication-query.decorator.ts): verify the access token, set `userId`, check the role | `PullProgress`, `PushProgress`, `GetLeaderboard`, `SubmitResult`, `PutLevel` (admin only) |
+| Authentication | [`AuthenticationCommandDecorator`](src/adapters/decorators/authentication-command.decorator.ts), [`AuthenticationQueryDecorator`](src/adapters/decorators/authentication-query.decorator.ts): verify the access token, set `userId`, check the role | `PullProgress`, `PushProgress`, `SubmitResult`, `PutLevel` (admin only). `GetLeaderboard` and `GetLevels` are public: no token is read |
 | Cache | [`CachingQueryDecorator`](src/adapters/decorators/caching-query-decorator.ts): ok results kept for `CACHE_TTL_SECONDS`, never errors | `GetLeaderboard`, `GetLevels` |
 
 The chain is built in [`composition.ts`](src/frameworks/nest/composition.ts), outermost first:
@@ -182,7 +182,7 @@ Authentication sits outside the cache, so an unauthenticated call never reads it
 | POST | `/auth/refresh` | Trade a refresh token for a new pair | No (refresh token in body) | 200 |
 | GET | `/progress` | Pull the caller's progress, one entry per game | Yes | 200 |
 | PUT | `/progress` | Push progress (array of `ProgressDto`), merged keeping the best | Yes | 204 |
-| GET | `/leaderboards/{gameId}` | Leaderboard of a game, or of a level with `?levelId=`; `?limit=` 1-100 (default 10) | Yes | 200 |
+| GET | `/leaderboards/{gameId}` | Leaderboard of a game, or of a level with `?levelId=`; `?limit=` 1-100 (default 10). Entries carry `score` and `stars`, one of them `null` | No (public) | 200 |
 | POST | `/leaderboards/{gameId}/results` | Submit a finished game or level result | Yes | 201, no body |
 | GET | `/games/{gameId}/levels` | Level definitions (`[]` for Lines and Merge); sends an `ETag`, answers 304 to a matching `If-None-Match` | No | 200 / 304 |
 | PUT | `/games/{gameId}/levels/{levelId}` | Create or replace a level | Yes, admin | 201 created / 200 replaced |
@@ -223,6 +223,7 @@ No secret is committed. Outside production a missing JWT secret is replaced by a
 | `CORS_ORIGINS` | empty (no origin allowed) | for a browser client | Comma-separated allowed origins |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | unset | to have an admin | Set both or neither; the password must be 8 to 72 bytes. The admin user (username `admin`) is created at startup if absent. An existing account with that email is left as it is (a player is not promoted; a warning is logged), and the start fails if `admin` is another email's username. |
 | `CACHE_TTL_SECONDS` | `30` | no | Lifetime of cached boards and level lists; `0` disables the wait |
+| `LEVELS_DIR` | the repo's [`levels/`](levels) folder | no | Folder with the level JSON files (`<LEVELS_DIR>/<gameId>/*.json`) seeded at startup |
 
 How the schema is created: in development and tests `DB_SYNCHRONIZE=true` builds the tables from the entities. In production (`DB_SYNCHRONIZE=false`) every pending migration in [`src/frameworks/orm/migrations/`](src/frameworks/orm/migrations) runs at startup, so an empty database needs no manual step. A change to an entity needs a new migration class, registered in [`data-source-options.ts`](src/frameworks/orm/data-source-options.ts).
 
@@ -259,12 +260,21 @@ npm start              # run the compiled build (needs the production variables 
 
 On first start the 15 Fit and 10 Sort levels are seeded. To log in as admin locally, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before starting.
 
+### Levels
+
+The levels are JSON files in [`levels/`](levels), one folder per game named by its id, one file per level named by the level id (`levels/hexa-fit/hexa-fit-01.json`). Each file has the client's `LevelDto` shape: `{ id, gameId, order, schemaVersion, section }`. At startup [`json-level-files.ts`](src/frameworks/orm/seed/json-level-files.ts) reads them and [`seed-levels.ts`](src/frameworks/orm/seed/seed-levels.ts) inserts the ones that are absent; it never overwrites an edited level. Set `LEVELS_DIR` to read another folder.
+
+- [`levels/fixtures/fit-solvability/`](levels/fixtures/fit-solvability): small Fit levels shared with the app (`solvable-*.json`, `unsolvable-*.json`) so both solvability checks agree. They are never seeded.
+- [`levels/manifest.json`](levels/manifest.json): the SHA-256 of every file, so a changed file that was not re-hashed fails a test. `npm run levels:manifest` regenerates it.
+- `npm run levels:sync -- <app levels dir>` copies the app's level and fixture files into `levels/` and refreshes the manifest. The app is the source of the files once it adopts them.
+
 ## Running Tests
 
 ```bash
 npm test                                  # all tests
 npm test -- test/integration/e2e          # one file or folder
 npm run test:cov                          # tests + coverage gate
+npm run test:contract                     # verify the app's Pact file against the API
 npm run lint                              # ESLint, includes the layer rule
 npm run typecheck                         # tsc --noEmit
 npm run format:check                      # Prettier (use `npm run format` to fix)
@@ -276,11 +286,11 @@ Test types:
 - **Integration** ([`test/integration/`](test/integration)): repositories on SQLite `:memory:`, and every HTTP route through supertest against the whole Nest app ([`http/`](test/integration/http)), including the `gameId` filtering, the error shape and CORS.
 - **End to end** ([`test/integration/e2e/`](test/integration/e2e)): the player journey for each of the four `gameId`s: register, login, push and pull progress, submit a result and read the board, list levels.
 - **Architecture** ([`test/architecture/`](test/architecture)): layer imports.
-- There are no Pact contract tests (owner decision); the contract is the OpenAPI document, the HTTP tests and [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
+- **Contract** ([`test/contract/`](test/contract)): Pact provider verification. The app is the consumer; its pact file goes in [`test/contract/pacts/`](test/contract/pacts) and `npm run test:contract` replays every interaction against the real API, with provider states seeded through the real repositories. With no pact the run is skipped with a warning, and a small sample pact always checks the harness. The pact is the binding contract; [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) and the OpenAPI document explain it. Contract tests are outside the coverage gate.
 
 Jest runs two projects ([`jest.config.js`](jest.config.js)). Nest 12 is ESM-only and Jest on Node 22 cannot `require` an ES module, so everything that boots the Nest app (`test/integration/http`, `test/integration/e2e`) runs as ESM with `--experimental-vm-modules` (the npm scripts pass it) and the rest runs as CommonJS. Coverage is split the same way; the gate is 80 % lines and branches overall and 90 % in `src/domain` and `src/application`.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `format:check`, `lint`, `typecheck` and `test:cov` on every pull request and on pushes to `main`.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `format:check`, `lint`, `typecheck` and `test:cov` on every pull request and on pushes to `main`. A second job, `contract`, runs `npm run test:contract`.
 
 ## Known limitations
 
@@ -296,6 +306,8 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `form
 - Two progress pushes at the same time are not atomic; one may overwrite the other. The next push fixes it, because the merge keeps the best of both and is idempotent.
 - The Fit and Sort level section fields (D10) and the overall board metric for Fit and Sort (D14) are provisional until the client team confirms them.
 - Hosting is not chosen yet (D13).
+- A Fit level is checked for solvability: an exact-cover search tries the pieces in all six rotations. The search is bounded by the size limits (64 cells, 16 pieces) and by a budget of `MAX_FIT_SOLVER_NODES = 200_000` steps. A level the solver cannot decide within the budget is rejected as "too complex to check", even if it could be solved. The app has its own copy of the check; the shared fixtures in `levels/fixtures/fit-solvability/` keep the two in agreement.
+- Fit results carry stars and no points, so the Fit boards rank by stars. Until the app reads `stars` and a nullable `score` in leaderboard entries, its leaderboard screen cannot show Fit boards.
 
 ## AI Usage Documentation
 

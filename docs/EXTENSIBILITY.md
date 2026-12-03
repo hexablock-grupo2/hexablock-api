@@ -9,7 +9,7 @@ The server never plays a game. A variant is a family of server rules behind one 
 
 ## Worked example: `hexa-fill` (a fifth variant)
 
-Assume `hexa-fill` has levels and ranks its overall board by best single score.
+Assume `hexa-fill` has levels, ranks each level by points and ranks its overall board by the sum of each player's best per level.
 
 ### 1. Files to CREATE
 
@@ -17,10 +17,28 @@ Assume `hexa-fill` has levels and ranks its overall board by best single score.
 | --- | --- | --- | --- |
 | 1 | `src/domain/variants/fill/fill-result-policy.ts` | [`IResultPolicy`](../src/domain/variants/result-policy.ts): which submitted results the game accepts (example: [`FitResultPolicy`](../src/domain/variants/fit/fit-result-policy.ts)) | Entities |
 | 2 | `src/domain/variants/fill/fill-level-section-validator.ts` | [`ILevelSectionValidator<FillSection>`](../src/domain/variants/level-section-validator.ts): checks the level `section` (example: [`SortLevelSectionValidator`](../src/domain/variants/sort/sort-level-section-validator.ts)). Only if the game has levels | Entities |
-| 3 | `src/domain/variants/fill/fill-policies.ts` | [`IVariantPolicyFactory`](../src/domain/variants/variant-policy-factory.ts): `gameId`, `createResultPolicy()`, `createLevelValidator()` (`Optional.none()` without levels), `createBoardRanking()` (example: [`FitPolicies`](../src/domain/variants/fit/fit-policies.ts)) | Entities |
-| 4 | `src/frameworks/orm/seed/fill-levels.ts` (optional) | [`SeedLevel[]`](../src/frameworks/orm/seed/seed-level.ts), then add it to `SEED_LEVELS` in [`seed-levels.ts`](../src/frameworks/orm/seed/seed-levels.ts) | Frameworks |
+| 3 | `src/domain/variants/fill/fill-policies.ts` | [`IVariantPolicyFactory`](../src/domain/variants/variant-policy-factory.ts): `gameId`, `createResultPolicy()`, `createLevelValidator()` and `createLevelRanking()` (both `Optional.none()` without levels), `createBoardRanking()` (example: [`FitPolicies`](../src/domain/variants/fit/fit-policies.ts)) | Entities |
+| 4 | `levels/hexa-fill/hexa-fill-01.json`, ... (optional) | One JSON file per level in [`levels/<gameId>/`](../levels), the folder named by the game id and each file by the level id (shape: `{ id, gameId, order, schemaVersion, section }`). The seed reads every game folder, so no code changes. Regenerate [`levels/manifest.json`](../levels/manifest.json) with `npm run levels:manifest` | Data |
 
-A game with no levels (like Lines and Merge) needs only files 1 and 3, with `createLevelValidator()` returning `Optional.none()`. If the game ranks its board like an existing one, `createBoardRanking()` reuses [`BestScorePerPlayerRanking`](../src/domain/leaderboard/ranking/best-score-per-player-ranking.ts) or [`SumOfBestPerLevelRanking`](../src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts), so no new ranking class is needed.
+A game with no levels (like Lines and Merge) needs only files 1 and 3, with `createLevelValidator()` and `createLevelRanking()` returning `Optional.none()`.
+
+#### Ranking: the metric and the two rankings
+
+A board needs two choices, both made in the factory:
+
+- **What it measures.** An [`IRankingMetric`](../src/domain/leaderboard/ranking-metric.ts) reads one number from a stored result and builds the entry. Pick [`ScoreMetric`](../src/domain/leaderboard/ranking-metric.ts) (points) or [`StarsMetric`](../src/domain/leaderboard/ranking-metric.ts) (stars), or add a new class implementing `IRankingMetric`. A row without that value is skipped.
+- **How it ranks.** [`BestPerPlayerRanking(metric)`](../src/domain/leaderboard/ranking/best-per-player-ranking.ts) keeps each player's best value; [`SumOfBestPerLevelRanking(metric)`](../src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts) adds each player's best per level. Both implement [`IRankingPolicy`](../src/domain/leaderboard/ranking-policy.ts), so a new way to rank is a new `IRankingPolicy`.
+
+`createLevelRanking()` ranks one level's board (`Optional.none()` for games without levels) and `createBoardRanking()` ranks the overall board. The use case never builds a ranking and never tests the game id: it asks the factory for the right one.
+
+| Variant | `createLevelRanking()` | `createBoardRanking()` |
+| --- | --- | --- |
+| Hexa Fit | `BestPerPlayerRanking(StarsMetric)` | `SumOfBestPerLevelRanking(StarsMetric)` |
+| Hexa Sort | `BestPerPlayerRanking(ScoreMetric)` | `SumOfBestPerLevelRanking(ScoreMetric)` |
+| Hexa Lines | `none` | `BestPerPlayerRanking(ScoreMetric)` |
+| Hexa Merge | `none` | `BestPerPlayerRanking(ScoreMetric)` |
+
+For `hexa-fill` the factory returns `Optional.of(new BestPerPlayerRanking(new ScoreMetric()))` and `new SumOfBestPerLevelRanking(new ScoreMetric())`; no new ranking class is needed. The result policy must agree with the metric: a variant ranked by points must reject a result without a score (as [`SortResultPolicy`](../src/domain/variants/sort/sort-result-policy.ts) does), and one ranked by stars must require stars.
 
 ### 2. Files to MODIFY (should be configuration/registration only)
 
@@ -36,7 +54,7 @@ A game with no levels (like Lines and Merge) needs only files 1 and 3, with `cre
 - The decorators in [`src/adapters/decorators/`](../src/adapters/decorators/).
 - The other four variants' classes.
 
-After the step above, `GET /games/hexa-fill/levels`, progress, results and leaderboards work for the new `gameId`. If it has no seed, `PUT /games/hexa-fill/levels/{levelId}` (admin) creates its levels.
+After the step above, `GET /games/hexa-fill/levels`, progress, results and leaderboards work for the new `gameId`. If it has no level files, `PUT /games/hexa-fill/levels/{levelId}` (admin) creates its levels.
 
 ### 4. Tests to add
 
@@ -48,8 +66,9 @@ After the step above, `GET /games/hexa-fill/levels`, progress, results and leade
 
 | Variation | Where it goes | Files touched |
 | --- | --- | --- |
-| New leaderboard ranking policy | A class implementing [`IRankingPolicy`](../src/domain/leaderboard/ranking-policy.ts) next to the two in `src/domain/leaderboard/ranking/`, returned by the variant's `createBoardRanking()`. Per-level boards always use `BestScorePerPlayerRanking`. | New ranking class + one line in that variant's `*-policies.ts`, plus its unit test |
-| New field in a level section | The variant's validator and its section type, and the seed levels. `schemaVersion` stays `1` while old levels still pass; a breaking change needs a new version handled by `LevelDefinition`. | The variant's `*-level-section-validator.ts`, its seed file, its unit test, [`API_CONTRACT.md`](API_CONTRACT.md) |
+| New leaderboard ranking policy | A class implementing [`IRankingPolicy`](../src/domain/leaderboard/ranking-policy.ts) next to the two in `src/domain/leaderboard/ranking/`, returned by the variant's `createBoardRanking()` or `createLevelRanking()`. | New ranking class + one line in that variant's `*-policies.ts`, plus its unit test |
+| New ranking metric (for example time) | A class implementing [`IRankingMetric`](../src/domain/leaderboard/ranking-metric.ts) in `src/domain/leaderboard/ranking-metric.ts`, passed to the rankings by the variant's factory. A new value also needs a field on the stored result and a column. | The metric class, the variant's `*-policies.ts`, its unit test |
+| New field in a level section | The variant's validator and its section type, and the level files. `schemaVersion` stays `1` while old levels still pass; a breaking change needs a new version handled by `LevelDefinition`. | The variant's `*-level-section-validator.ts`, its files in `levels/<gameId>/` (and `levels/manifest.json`), its unit test, [`API_CONTRACT.md`](API_CONTRACT.md) |
 | Accept another outcome (for example Sort defeats, D18) | The variant's result policy only | `*-result-policy.ts` and its test |
 | New cross-cutting concern (rate limit, audit) | A decorator over the generic use cases, see below | One new class + the chain in `composition.ts` |
 
