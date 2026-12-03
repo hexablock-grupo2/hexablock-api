@@ -7,13 +7,13 @@ const FIT_SECTION_EXAMPLE = {
     { q: 0, r: 0 },
     { q: 1, r: 0 },
   ],
-  pieces: [{ id: 'p1', cells: [{ q: 0, r: 0 }] }],
+  pieces: [{ id: 1, cells: [{ q: 0, r: 0 }] }],
   thresholds: { maxMoves: 6, maxTimeMs: 70000 },
 };
 
 export class LevelDto {
   @ApiProperty({ example: 'hexa-fit-01' })
-  levelId!: string;
+  id!: string;
 
   @ApiProperty({ example: 'hexa-fit' })
   gameId!: string;

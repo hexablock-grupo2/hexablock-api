@@ -27,14 +27,14 @@ export class LevelDefinitionMother {
       ],
       pieces: [
         {
-          id: 'p1',
+          id: 1,
           cells: [
             { q: 0, r: 0 },
             { q: 1, r: 0 },
           ],
         },
         {
-          id: 'p2',
+          id: 2,
           cells: [
             { q: 0, r: 0 },
             { q: 0, r: 1 },

@@ -25,7 +25,7 @@ describe('levels routes', () => {
     expect(fit.body).toHaveLength(15);
     expect(Object.keys(fit.body[0]).sort()).toEqual([
       'gameId',
-      'levelId',
+      'id',
       'order',
       'schemaVersion',
       'section',
@@ -51,7 +51,38 @@ describe('levels routes', () => {
     // Assert
     expect(first.status).toBe(201);
     expect(second.status).toBe(200);
-    expect(first.body.levelId).toBe('hexa-fit-16');
+    expect(first.body.id).toBe('hexa-fit-16');
+  });
+
+  // pr7-review-fixes/U2/T8
+  it('should_expose_id_when_listing_levels', async () => {
+    // Arrange
+    const path = '/games/hexa-sort/levels';
+
+    // Act
+    const response = await api.http.get(path);
+
+    // Assert
+    expect(response.body[0].id).toBe('hexa-sort-01');
+    expect(response.body[0]).not.toHaveProperty('levelId');
+  });
+
+  // pr7-review-fixes/U2/T9
+  it('should_answer_422_invalid_level_when_put_level_has_string_piece_id', async () => {
+    // Arrange
+    const admin = ApiTestClient.bearer((await api.asAdmin()).accessToken);
+    const section = RequestMother.level().section as { pieces: { id: unknown }[] };
+    section.pieces[0].id = 'p1';
+
+    // Act
+    const response = await api.http
+      .put('/games/hexa-fit/levels/hexa-fit-17')
+      .set(...admin)
+      .send(RequestMother.level({ order: 17, section }));
+
+    // Assert
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('invalid-level');
   });
 
   // api-from-class-diagram-v0/U12/T17
@@ -69,7 +100,7 @@ describe('levels routes', () => {
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe('forbidden');
     const levels = await api.http.get('/games/hexa-fit/levels');
-    expect(levels.body[0].levelId).toBe('hexa-fit-01');
+    expect(levels.body[0].id).toBe('hexa-fit-01');
     expect(levels.body[0].section.figure).toHaveLength(4);
   });
 

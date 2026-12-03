@@ -85,6 +85,6 @@ export class LevelsController {
     };
     const outcome = unwrap(await this.putLevel.execute({ token, message }));
     response.status(outcome === 'created' ? 201 : 200);
-    return { levelId, ...body };
+    return { id: levelId, ...body };
   }
 }

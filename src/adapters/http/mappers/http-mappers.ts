@@ -83,7 +83,7 @@ export function toEntryDto(entry: LeaderboardEntry): LeaderboardEntryDto {
 
 export function toLevelDto(level: LevelDefinition): LevelDto {
   return {
-    levelId: level.levelId.value,
+    id: level.levelId.value,
     gameId: level.gameId.value,
     order: level.order,
     schemaVersion: level.schemaVersion,

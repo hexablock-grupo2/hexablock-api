@@ -23,7 +23,7 @@ function isSortColor(value: unknown): value is SortColor {
   return SORT_COLORS.some((color) => color === value);
 }
 
-/** Strategy for Hexa Sort levels: radius 2 (L65), at least one goal (L71), known distinct colours. */
+/** Strategy for Hexa Sort levels: radius 2 (L65), at least one goal (L71), at least two known distinct colours. */
 export class SortLevelSectionValidator implements ILevelSectionValidator<SortSection> {
   parse(section: unknown): Result<SortSection, InvalidLevel> {
     if (typeof section !== 'object' || section === null || Array.isArray(section)) {
@@ -48,6 +48,9 @@ export class SortLevelSectionValidator implements ILevelSectionValidator<SortSec
         return invalid(`colour '${color}' is repeated`);
       }
       parsed.push(color);
+    }
+    if (parsed.length < 2) {
+      return invalid('needs at least two colours');
     }
     return Result.ok({ radius: SORT_RADIUS, goals, colors: parsed });
   }

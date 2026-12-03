@@ -172,7 +172,7 @@ describe('player journey over HTTP', () => {
       expect(response.status).toBe(200);
       expect(response.body).toHaveLength(count);
       for (const level of response.body) {
-        expect(level.levelId.startsWith(gameId)).toBe(true);
+        expect(level.id.startsWith(gameId)).toBe(true);
         expect(level.gameId).toBe(gameId);
       }
     },

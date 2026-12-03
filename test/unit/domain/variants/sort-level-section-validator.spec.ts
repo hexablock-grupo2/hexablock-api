@@ -74,6 +74,30 @@ describe('SortLevelSectionValidator', () => {
     },
   );
 
+  // pr7-review-fixes/U2/T6
+  it('should_reject_sort_level_when_it_has_one_colour', () => {
+    // Arrange
+    const section = sortSection({ colors: ['red'] });
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error.reason).toBe('needs at least two colours');
+  });
+
+  // pr7-review-fixes/U2/T7
+  it('should_accept_sort_level_when_it_has_exactly_two_colours', () => {
+    // Arrange
+    const section = sortSection({ colors: ['red', 'blue'] });
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isOk() && parsed.value.colors).toEqual(['red', 'blue']);
+  });
+
   // api-from-class-diagram-v0/U4/T20
   it.each([
     ['null', null],
