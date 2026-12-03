@@ -70,6 +70,56 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit or your review reveal (e.g. the cross-game level overwrite, the dev JWT fallback secrets, Nest 12 being ESM-only), and what would you do differently?
 - **Related commits / PR:** branch `feat/api-implementation`, commits `f13a772`…HEAD; PR [#7](https://github.com/hexablock-grupo2/hexablock-api/pull/7).
 
+### 2026-12-03 — PR #7 review fixes implemented (orchestrated)
+
+- **Task / problem:** Address the team review of PR #7 ("Revisión del backend (PR #7 de hexablock-api)": A1–A3, M1–M5, B1–B4, S1) with plan `docs/plans/pr7-review-fixes.md` (Rev 3, units U1–U11; hosting M6 / W10 out of scope). The work: optional score, a leaderboard ranked per variant, levels from shared JSON files, the client's level format, designed levels, public leaderboard reads, no `?` parameters, a Fit solvability check, Pact provider verification, docs and diagrams. Then a quality audit, fixes and the push to PR #7.
+- **Tool and model:** Claude Code.
+  - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`), following the repo's `orchestrate` skill. It briefed, verified, merged by cherry-pick, triaged the audit and decided. It wrote no production or test code; it only edited the plan commit, this log entry, the ledger, the handoff and the PR description.
+  - Sub-agents:
+    - `developer` on `haiku`: U1 and RELINT (the commit-message rewrap).
+    - `developer` on `opus`: U3 and its follow-up U3b, U4, U9.
+    - `developer` on `sonnet`: U2, U5–U8, U10, U11, and the fix units FIX-A, FIX-A2, FIX-B, FIX-D.
+    - `quality-control` on `opus` (the audit, by a fresh agent) and on `sonnet` (the re-audit of the fix cycle).
+  - The plan (Rev 3) and its QC test plan (`quality-control` on `opus`) were written in an earlier session and are not logged here task by task.
+- **Prompt (literal or faithful paraphrase):**
+  - Original (literal): "okay. /orchestrate go ahead and at the end use the /ai-usage-entry skill to log this work. Push to the Pr when done"
+  - During the run (literal):
+    - "at the end, can you update the class diagrams of the api with the new result?"
+    - "okay /ai-usage-entry log the work please"
+    - "At the end fix the commitlint by reducing the commit length and remember this so we dont make that mistake again"
+  - Owner decisions on Telegram (paraphrase):
+    - Start = go (all units).
+    - Audit: F1 = validate seed levels at startup; F5 = PUT returns the stored level; F8 = make the `?` admin config fields `Optional`.
+    - Push and update the PR = yes.
+    - Append this entry = yes.
+  - Each unit's brief (paraphrase): unit goal, the files it owns, the contract it builds on, the exact test IDs from plan section 3, the done checks, and "Plain commands only (shell-block ruleset)".
+- **Result obtained:**
+  - Per unit:
+
+    | Unit | Agent / model | What was built | Result |
+    | --- | --- | --- | --- |
+    | U1 | developer / haiku | M3 stereotypes removed, B3 ADR-0001 deviation, B4 local paths | clean |
+    | U2 | developer / sonnet | M1 level format: `id`, integer piece ids, ≥ 2 Sort colours | clean |
+    | U3 + U3b | developer / opus | B1 `Optional` instead of `?` (leaderboard input, logger context, `Overrides`); M4 public leaderboard reads, ADR-0002 | one fix cycle: the brief missed files (cause: brief) |
+    | U4 | developer / opus | `IFitSolver` / `FitSolver` (exact cover, node budget), shared solvability fixtures | clean |
+    | U5 | developer / sonnet | A1 optional score end to end, stars stored per result | clean |
+    | U6 | developer / sonnet | the Fit validator rejects unsolvable and over-limit levels (422) | audit major F2: weak worst-case test assertion |
+    | U7 | developer / sonnet | A3 levels from `levels/**` JSON, sha256 manifest, sync script, `LEVELS_DIR` | audit major F1: the seed did not validate (not in the brief) |
+    | U8 | developer / sonnet | A2 `IRankingMetric` (`ScoreMetric`, `StarsMetric`), `createLevelRanking()`, Fit ranked by stars | clean |
+    | U9 | developer / opus | M2 15 Fit and 10 Sort levels designed one by one, `levels/README.md` | clean; open points for team review |
+    | U10 | developer / sonnet | Pact provider verification, sample pact, `contract` CI job | clean |
+    | U11 | developer / sonnet | API contract, README, EXTENSIBILITY, class, layers and extensibility diagrams | clean; text overflows fixed in FIX-D |
+    | AUDIT | quality-control / opus | full audit of the round | 0 blockers, 2 majors, 7 minors |
+    | FIX-A, FIX-B, FIX-D | developer / sonnet | seed validation, `Optional` admin config, safer sync (F1, F8, F4); worst-case solver tests and faster solver, `PutLevelResult`, nullable stars, shared ranking comparison, 2 more pact interactions (F2, F3, F5, F6, F7, F9); docs and diagram fixes | re-audit: minors only |
+    | RE-AUDIT | quality-control / sonnet | re-audit of the fix cycle | 4 minors: 2 fixed (FIX-A2, developer / sonnet), 2 accepted |
+    | RELINT | developer / haiku | the same 31 commits, rebuilt with the 12 over-long commit bodies rewrapped at 100 columns (identical code) | clean |
+
+  - Final state of the code: 689 tests in 64 suites pass, with coverage at 99.49 % statements and 97.19 % branches (D15 gate passes). `test:contract` verifies 14 sample interactions (plus 1 deliberate skip). Lint, typecheck, format and build pass.
+  - After the first push to PR #7, CI's `test` and `contract` checks passed, but `commitlint` failed. Twelve commit bodies had lines over 100 columns. This is an orchestrator miss: the messages were not line-checked before the push. On the owner's request, the commits were rebuilt with wrapped bodies and the rule was saved for future sessions.
+- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, levels, tests or docs (for example, after reviewing the designed levels), and why?
+- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit, CI or your review reveal (for example, the weak worst-case test, the unvalidated seed, the brief that missed U3's files, the commit body length), and what would you do differently?
+- **Related commits / PR:** branch `feat/api-implementation`, the 32 commits after `cb6ac33` (31 for the fixes, plus this entry); PR [#7](https://github.com/hexablock-grupo2/hexablock-api/pull/7).
+
 ## 3. Critical evaluation
 
 > Fill in near the end of the project.
