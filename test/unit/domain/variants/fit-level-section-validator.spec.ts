@@ -35,14 +35,14 @@ describe('FitLevelSectionValidator', () => {
       ],
       pieces: [
         {
-          id: 'p1',
+          id: 1,
           cells: [
             { q: 0, r: 0 },
             { q: 1, r: 0 },
           ],
         },
         {
-          id: 'p2',
+          id: 2,
           cells: [
             { q: 0, r: 0 },
             { q: 0, r: 1 },
@@ -97,7 +97,7 @@ describe('FitLevelSectionValidator', () => {
     [
       'two pieces with the same id',
       withSection((s) => {
-        s.pieces[1].id = 'p1';
+        s.pieces[1].id = 1;
       }),
     ],
   ])('should_reject_the_fit_section_when_cells_or_piece_ids_repeat (%s)', (_label, section) => {
@@ -106,6 +106,80 @@ describe('FitLevelSectionValidator', () => {
 
     // Assert
     expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
+  });
+
+  // pr7-review-fixes/U2/T1
+  it('should_parse_the_section_when_piece_ids_are_positive_integers', () => {
+    // Arrange
+    const section = withSection((s) => {
+      s.pieces[0].id = 3;
+      s.pieces[1].id = 7;
+    });
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isOk() && parsed.value.pieces.map((piece) => piece.id)).toEqual([3, 7]);
+  });
+
+  // pr7-review-fixes/U2/T2
+  it('should_reject_piece_when_id_is_a_string', () => {
+    // Arrange
+    const section = withSection((s) => {
+      (s.pieces[0] as { id: unknown }).id = 'p1';
+    });
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
+  });
+
+  // pr7-review-fixes/U2/T3
+  it.each([0, -1])('should_reject_piece_when_id_is_not_positive (id %i)', (id) => {
+    // Arrange
+    const section = withSection((s) => {
+      s.pieces[0].id = id;
+    });
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
+  });
+
+  // pr7-review-fixes/U2/T4
+  it.each([1.5, 2 ** 53, Number.NaN, null])(
+    'should_reject_piece_when_id_is_not_a_safe_integer (id %p)',
+    (id) => {
+      // Arrange
+      const section = withSection((s) => {
+        (s.pieces[0] as { id: unknown }).id = id;
+      });
+
+      // Act
+      const parsed = validator.parse(section);
+
+      // Assert
+      expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
+    },
+  );
+
+  // pr7-review-fixes/U2/T5
+  it('should_reject_the_fit_section_when_piece_ids_repeat', () => {
+    // Arrange
+    const section = withSection((s) => {
+      s.pieces[1].id = s.pieces[0].id;
+    });
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isErr() && parsed.error.reason).toContain('repeated');
   });
 
   // api-from-class-diagram-v0/U4/T14
@@ -144,7 +218,7 @@ describe('FitLevelSectionValidator', () => {
     [
       'a piece without an id',
       withSection((s) => {
-        (s.pieces[0] as { id?: string }).id = undefined;
+        (s.pieces[0] as { id?: number }).id = undefined;
       }),
     ],
     ['a non-object piece', withSection((s) => (s.pieces = ['x'] as unknown as Section['pieces']))],

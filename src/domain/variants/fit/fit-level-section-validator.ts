@@ -8,7 +8,7 @@ export interface HexCell {
 }
 
 export interface FitPiece {
-  readonly id: string;
+  readonly id: number;
   readonly cells: readonly HexCell[];
 }
 
@@ -55,21 +55,25 @@ function parseCells(value: unknown, what: string): Result<HexCell[], InvalidLeve
   return Result.ok(cells);
 }
 
+function isPieceId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
+}
+
 function parsePieces(value: unknown): Result<FitPiece[], InvalidLevel> {
   if (!Array.isArray(value) || value.length === 0) {
     return invalid('pieces must be a non-empty list');
   }
   const pieces: FitPiece[] = [];
-  const ids = new Set<string>();
+  const ids = new Set<number>();
   for (const item of value as unknown[]) {
-    if (!isRecord(item) || typeof item.id !== 'string' || item.id.length === 0) {
-      return invalid('a piece needs a non-empty string id');
+    if (!isRecord(item) || !isPieceId(item.id)) {
+      return invalid('a piece needs a positive integer id');
     }
     if (ids.has(item.id)) {
-      return invalid(`piece id '${item.id}' is repeated`);
+      return invalid(`piece id ${item.id} is repeated`);
     }
     ids.add(item.id);
-    const cells = parseCells(item.cells, `piece '${item.id}'`);
+    const cells = parseCells(item.cells, `piece ${item.id}`);
     if (cells.isErr()) return invalid(cells.error.reason);
     pieces.push({ id: item.id, cells: cells.value });
   }

@@ -29,7 +29,7 @@ function fitLevel(order: number, w: number, h: number, blocks: readonly Block[])
     section: {
       figure: rectangle(0, 0, w, h),
       pieces: blocks.map(([, , bw, bh], index) => ({
-        id: `p${index + 1}`,
+        id: index + 1,
         cells: rectangle(0, 0, bw, bh),
       })),
       thresholds: { maxMoves: blocks.length * 3, maxTimeMs: 60000 + order * 10000 },
