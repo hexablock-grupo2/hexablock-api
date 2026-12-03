@@ -87,16 +87,10 @@ function shapesOfSize(size: number): HexCell[][] {
 
 /** 16 different shapes covering 64 cells: sizes 1 and 2, all three of size 3, all ten of size 4, a bar of 12. */
 function distinctShapes(): HexCell[][] {
-  return [
-    ...shapesOfSize(1),
-    ...shapesOfSize(2),
-    ...shapesOfSize(3),
-    ...shapesOfSize(4),
-    bar(12),
-  ];
+  return [...shapesOfSize(1), ...shapesOfSize(2), ...shapesOfSize(3), ...shapesOfSize(4), bar(12)];
 }
 
-type Section =ReturnType<typeof LevelDefinitionMother.fitSection>;
+type Section = ReturnType<typeof LevelDefinitionMother.fitSection>;
 
 function withSection(change: (section: Section) => void): unknown {
   const section = LevelDefinitionMother.fitSection();
