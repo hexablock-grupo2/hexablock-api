@@ -43,6 +43,39 @@
       }
     },
     {
+      "description": "a request to refresh the tokens",
+      "providerStates": [{ "name": "a registered player 'ana_01' with a refresh token" }],
+      "request": {
+        "method": "POST",
+        "path": "/auth/refresh",
+        "headers": { "Content-Type": "application/json" },
+        "body": { "refreshToken": "refresh.token.value" },
+        "generators": {
+          "body": {
+            "$.refreshToken": {
+              "type": "ProviderState",
+              "expression": "${refreshToken}",
+              "dataType": "STRING"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json; charset=utf-8" },
+        "body": { "accessToken": "access.token.value", "refreshToken": "refresh.token.value" },
+        "matchingRules": {
+          "header": {
+            "Content-Type": { "matchers": [{ "match": "regex", "regex": "application/json.*" }] }
+          },
+          "body": {
+            "$.accessToken": { "matchers": [{ "match": "type" }] },
+            "$.refreshToken": { "matchers": [{ "match": "type" }] }
+          }
+        }
+      }
+    },
+    {
       "description": "a request to log in with a wrong password",
       "providerStates": [{ "name": "a registered player 'ana_01'" }],
       "request": {
@@ -170,6 +203,28 @@
           "levelId": "hexa-fit-01",
           "outcome": "victory",
           "stars": 3
+        }
+      },
+      "response": { "status": 201 }
+    },
+    {
+      "description": "a request to submit a Sort result with a score",
+      "providerStates": [
+        { "name": "a registered player 'ana_01'" },
+        { "name": "level hexa-sort-01 exists" }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/leaderboards/hexa-sort/results",
+        "headers": {
+          "Authorization": "Bearer pact-placeholder-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "gameId": "hexa-sort",
+          "levelId": "hexa-sort-01",
+          "outcome": "victory",
+          "score": 320
         }
       },
       "response": { "status": 201 }

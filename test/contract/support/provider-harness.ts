@@ -7,6 +7,7 @@ import { createRequestFilter } from './request-filter';
 
 const PASSWORD = 'correct-horse-battery';
 const LEVEL = 'hexa-fit-01';
+const SORT_LEVEL = 'hexa-sort-01';
 
 interface Player {
   readonly email: string;
@@ -75,6 +76,19 @@ export class ProviderHarness {
         await this.ensurePlayer(ANA);
         this.token = await this.login(ANA.email);
       },
+      "a registered player 'ana_01' with a refresh token": async () => {
+        await this.ensurePlayer(ANA);
+        const tokens = await this.loginForTokens(ANA.email);
+        this.token = tokens.accessToken;
+        // Injected into the request body through the pact's ProviderState generator.
+        return { refreshToken: tokens.refreshToken };
+      },
+      [`level ${SORT_LEVEL} exists`]: async () => {
+        const levels = (await this.call('GET', '/games/hexa-sort/levels')) as { id: string }[];
+        if (!levels.some((level) => level.id === SORT_LEVEL)) {
+          throw new Error(`The seed has no level ${SORT_LEVEL}`);
+        }
+      },
       'ana_01 has progress in hexa-fit': async () => {
         await this.ensurePlayer(ANA);
         this.token = await this.login(ANA.email);
@@ -122,10 +136,17 @@ export class ProviderHarness {
   }
 
   private async login(email: string, password: string = PASSWORD): Promise<string> {
-    const tokens = (await this.call('POST', '/auth/login', undefined, { email, password })) as {
+    return (await this.loginForTokens(email, password)).accessToken;
+  }
+
+  private async loginForTokens(
+    email: string,
+    password: string = PASSWORD,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
+    return (await this.call('POST', '/auth/login', undefined, { email, password })) as {
       accessToken: string;
+      refreshToken: string;
     };
-    return tokens.accessToken;
   }
 
   private async call(
