@@ -2,6 +2,7 @@ import { mock } from 'jest-mock-extended';
 import { AppError } from '../../../src/application/errors/app-error';
 import { ErrorCode } from '../../../src/application/errors/error-codes';
 import { createGetLevels } from '../../../src/application/messages/levels/get-levels';
+import { PutLevelResult } from '../../../src/application/messages/levels/put-level';
 import { ILevelDefinitionRepository } from '../../../src/application/ports/driven/level-definition-repository';
 import { GetLevelsUseCase } from '../../../src/application/use-cases/levels/get-levels.use-case';
 import { PutLevelUseCase } from '../../../src/application/use-cases/levels/put-level.use-case';
@@ -20,7 +21,7 @@ export interface RawLevelChanges {
   schemaVersion?: number;
 }
 
-type Outcome = Result<LevelDefinition[], AppError> | Result<'created' | 'updated', AppError>;
+type Outcome = Result<LevelDefinition[], AppError> | Result<PutLevelResult, AppError>;
 
 /** Wires the levels use cases over in-memory definitions and the four real variants. */
 export class LevelsTestAPI {
@@ -89,7 +90,16 @@ export class LevelsTestAPI {
 
   thenItReports(expected: 'created' | 'updated'): this {
     const outcome = this.currentOutcome();
-    expect(outcome.isOk() && outcome.value).toBe(expected);
+    expect(outcome.isOk() && (outcome.value as PutLevelResult).outcome).toBe(expected);
+    return this;
+  }
+
+  /** The put returned the level as stored, with exactly this section. */
+  thenTheReturnedSectionIs(expected: unknown): this {
+    const outcome = this.currentOutcome();
+    expect(outcome.isOk() && (outcome.value as PutLevelResult).level.section).toStrictEqual(
+      expected,
+    );
     return this;
   }
 

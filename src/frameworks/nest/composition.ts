@@ -21,7 +21,7 @@ import { RegisterUser } from '../../application/messages/auth/register-user';
 import { GetLeaderboard } from '../../application/messages/leaderboard/get-leaderboard';
 import { SubmitResult } from '../../application/messages/leaderboard/submit-result';
 import { GetLevels } from '../../application/messages/levels/get-levels';
-import { PutLevel } from '../../application/messages/levels/put-level';
+import { PutLevel, PutLevelResult } from '../../application/messages/levels/put-level';
 import { PullProgress } from '../../application/messages/progress/pull-progress';
 import { PushProgress } from '../../application/messages/progress/push-progress';
 import { IClock } from '../../application/ports/driven/clock';
@@ -89,7 +89,7 @@ export interface UseCases {
   readonly getLeaderboard: IQueryService<GetLeaderboard, LeaderboardEntry[]>;
   readonly submitResult: ICommandService<WithToken<SubmitResult>>;
   readonly getLevels: IQueryService<GetLevels, LevelDefinition[]>;
-  readonly putLevel: ICommandService<WithToken<PutLevel>, 'created' | 'updated'>;
+  readonly putLevel: ICommandService<WithToken<PutLevel>, PutLevelResult>;
 }
 
 /** What startup needs besides the use cases. */

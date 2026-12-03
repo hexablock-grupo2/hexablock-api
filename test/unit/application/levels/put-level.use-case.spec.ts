@@ -156,6 +156,18 @@ describe('PutLevelUseCase', () => {
     api.thenItReports('created').thenTheSavedSectionIs(LevelDefinitionMother.fitSection());
   });
 
+  // pr7-review-fixes/FIX-B/F5
+  it('should_return_the_stored_level_without_unknown_fields_when_put_level_succeeds', async () => {
+    // Arrange
+    const api = new LevelsTestAPI();
+
+    // Act
+    await api.whenAnAdminPuts('hexa-fit', LevelDefinitionMother.fitWithUnknownField('evil', 'x'));
+
+    // Assert
+    api.thenTheReturnedSectionIs(LevelDefinitionMother.fitSection());
+  });
+
   it('should_fail_with_invalid_level_and_save_nothing_when_the_level_id_is_empty', async () => {
     // Arrange
     const api = new LevelsTestAPI();

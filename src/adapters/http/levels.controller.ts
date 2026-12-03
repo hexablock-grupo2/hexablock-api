@@ -10,7 +10,7 @@ import {
 } from '@nestjs/swagger';
 import { ErrorCodes } from '../../application/errors/error-codes';
 import { createGetLevels, GetLevels } from '../../application/messages/levels/get-levels';
-import { PutLevel } from '../../application/messages/levels/put-level';
+import { PutLevel, PutLevelResult } from '../../application/messages/levels/put-level';
 import { ICommandService } from '../../application/ports/driving/command-service';
 import { IQueryService } from '../../application/ports/driving/query-service';
 import { WithToken } from '../../application/ports/driving/with-token';
@@ -33,7 +33,7 @@ export class LevelsController {
     @Inject(USE_CASE_TOKENS.getLevels)
     private readonly getLevels: IQueryService<GetLevels, LevelDefinition[]>,
     @Inject(USE_CASE_TOKENS.putLevel)
-    private readonly putLevel: ICommandService<WithToken<PutLevel>, 'created' | 'updated'>,
+    private readonly putLevel: ICommandService<WithToken<PutLevel>, PutLevelResult>,
   ) {}
 
   @Get(':gameId/levels')
@@ -83,8 +83,8 @@ export class LevelsController {
       schemaVersion: body.schemaVersion,
       section: body.section,
     };
-    const outcome = unwrap(await this.putLevel.execute({ token, message }));
+    const { outcome, level } = unwrap(await this.putLevel.execute({ token, message }));
     response.status(outcome === 'created' ? 201 : 200);
-    return { id: levelId, ...body };
+    return toLevelDto(level);
   }
 }

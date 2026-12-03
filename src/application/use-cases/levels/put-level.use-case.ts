@@ -4,24 +4,22 @@ import { LevelId } from '../../../domain/shared/level-id';
 import { VariantRegistry } from '../../../domain/variants/variant-registry';
 import { AppError } from '../../errors/app-error';
 import { ErrorCodes } from '../../errors/error-codes';
-import { PutLevel } from '../../messages/levels/put-level';
+import { PutLevel, PutLevelResult } from '../../messages/levels/put-level';
 import { ILevelDefinitionRepository } from '../../ports/driven/level-definition-repository';
 import { ICommandService } from '../../ports/driving/command-service';
-
-type PutOutcome = 'created' | 'updated';
 
 /**
  * Creates or replaces a level of a game that has levels, after checking its format, its
  * variant section, that its id does not belong to another game and that no other level of the
  * game uses the same order.
  */
-export class PutLevelUseCase implements ICommandService<PutLevel, PutOutcome> {
+export class PutLevelUseCase implements ICommandService<PutLevel, PutLevelResult> {
   constructor(
     private readonly levels: ILevelDefinitionRepository,
     private readonly registry: VariantRegistry,
   ) {}
 
-  async execute(command: PutLevel): Promise<Result<PutOutcome, AppError>> {
+  async execute(command: PutLevel): Promise<Result<PutLevelResult, AppError>> {
     const target = command.targetGameId;
     const factory = this.registry.byId(target);
     if (!factory.isPresent()) {
@@ -71,10 +69,11 @@ export class PutLevelUseCase implements ICommandService<PutLevel, PutOutcome> {
       return fail(ErrorCodes.invalidLevel, `Order ${command.order} is already used in the game`);
     }
 
-    return Result.ok(await this.levels.save(definition.value));
+    const outcome = await this.levels.save(definition.value);
+    return Result.ok({ outcome, level: definition.value });
   }
 }
 
-function fail(code: AppError['code'], message: string): Result<PutOutcome, AppError> {
+function fail(code: AppError['code'], message: string): Result<PutLevelResult, AppError> {
   return Result.err(new AppError(code, message));
 }
