@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/co
 import { AppError } from '../../application/errors/app-error';
 import { ErrorCodes } from '../../application/errors/error-codes';
 import { ILogger } from '../../application/ports/driven/logger';
+import { Optional } from '../../common/optional';
 import { errorClassOf } from '../decorators/error-handling-decorator';
 import { AppErrorException } from './app-error.exception';
 import { AppErrorHttpMapper } from './mappers/app-error-http-mapper';
@@ -46,13 +47,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   private logInternal(exception: unknown, request: RouteRequest | undefined): void {
     const stack = exception instanceof Error ? exception.stack : undefined;
-    this.logger.error('http', {
-      outcome: ErrorCodes.internal,
-      method: request?.method,
-      route: request?.route?.path ?? request?.path,
-      errorClass: errorClassOf(exception),
-      ...(this.logStacks && stack !== undefined ? { stack } : {}),
-    });
+    this.logger.error(
+      'http',
+      Optional.of({
+        outcome: ErrorCodes.internal,
+        method: request?.method,
+        route: request?.route?.path ?? request?.path,
+        errorClass: errorClassOf(exception),
+        ...(this.logStacks && stack !== undefined ? { stack } : {}),
+      }),
+    );
   }
 }
 

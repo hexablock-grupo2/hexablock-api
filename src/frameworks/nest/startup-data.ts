@@ -1,3 +1,4 @@
+import { Optional } from '../../common/optional';
 import { AppConfig } from '../config/app-config';
 import { seedLevels } from '../orm/seed/seed-levels';
 import { Email } from '../../domain/users/email';
@@ -24,7 +25,10 @@ export async function seedStartupData(composition: Composition, config: AppConfi
   const existing = await composition.users.findByEmail(email.value);
   if (existing.isPresent()) {
     if (existing.value.role !== 'admin') {
-      composition.logger.warn('ADMIN_EMAIL belongs to a player account; it was not promoted');
+      composition.logger.warn(
+        'ADMIN_EMAIL belongs to a player account; it was not promoted',
+        Optional.none(),
+      );
     }
     return;
   }

@@ -1,3 +1,4 @@
+import { Optional } from '../../common/optional';
 import { Result } from '../../common/result';
 import { AppError } from '../../application/errors/app-error';
 import { IClock } from '../../application/ports/driven/clock';
@@ -24,7 +25,7 @@ export class LoggingDecorator<TIn, TOut>
     const result = await this.inner.execute(message);
     const durationMs = this.clock.now().getTime() - start;
     const outcome = result.isOk() ? 'ok' : result.error.code;
-    this.logger.info(this.name, { name: this.name, outcome, durationMs });
+    this.logger.info(this.name, Optional.of({ name: this.name, outcome, durationMs }));
     return result;
   }
 }

@@ -1,4 +1,6 @@
 import { IProgressRepository } from '../../../src/application/ports/driven/progress-repository';
+import { Optional } from '../../../src/common/optional';
+import { NO_OVERRIDES } from '../../../src/frameworks/nest/composition';
 import { ApiTestClient } from '../../support/apis/api-test-client';
 import { RequestMother } from '../../support/mothers/request.mother';
 
@@ -129,7 +131,10 @@ describe('error handling when a repository fails', () => {
       save: () => Promise.reject(new Error('db down secret=xyz')),
       loadAll: () => Promise.reject(new Error('db down secret=xyz')),
     };
-    const api = await ApiTestClient.start({}, { progressRepository: failing });
+    const api = await ApiTestClient.start(
+      {},
+      { ...NO_OVERRIDES, progressRepository: Optional.of(failing) },
+    );
 
     try {
       const tokens = await api.registerAndLogin();

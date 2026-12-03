@@ -38,6 +38,20 @@ describe('cross-cutting decorators', () => {
     },
   );
 
+  // pr7-review-fixes/U3/T5
+  it.each<[DecoratorKind, (api: DecoratorTestAPI) => DecoratorTestAPI, string]>([
+    ['logging', (a) => a.givenTheInnerReturnsOk(), 'ok'],
+    ['error-handling', (a) => a.givenTheInnerThrows(new TypeError('x')), 'internal'],
+  ])('should_pass_context_to_logger_when_decorator_logs (%s)', async (kind, given, outcome) => {
+    // Arrange
+    given(api).givenTheDecorator(kind);
+    // Act
+    await api.whenExecuted();
+    // Assert
+    api.thenOneLogEntryHasAContext();
+    api.thenOneLogEntryHolds({ name: 'FakeCommand', outcome });
+  });
+
   // api-from-class-diagram-v0/U9/T2
   it('should_log_type_outcome_and_duration_when_the_inner_service_succeeds', async () => {
     // Arrange

@@ -58,12 +58,13 @@ export class ExceptionFilterTestAPI {
   thenOneErrorIsLogged(expected: Record<string, unknown>): this {
     expect(this.logger.entries).toHaveLength(1);
     expect(this.logger.entries[0].level).toBe('error');
-    expect(this.logger.entries[0].context).toMatchObject(expected);
+    expect(this.logger.entries[0].context.isPresent()).toBe(true);
+    expect(this.logger.contextOf(0)).toMatchObject(expected);
     return this;
   }
 
   thenTheLoggedStackIs(presence: 'present' | 'absent'): this {
-    const stack = this.logger.entries[0].context?.stack;
+    const stack = this.logger.contextOf(0).stack;
     if (presence === 'present') expect(stack).toEqual(expect.stringContaining('TypeError'));
     else expect(stack).toBeUndefined();
     return this;

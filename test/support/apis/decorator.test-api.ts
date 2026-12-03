@@ -4,10 +4,11 @@ import { LoggingDecorator } from '../../../src/adapters/decorators/logging-decor
 import { MetricsDecorator } from '../../../src/adapters/decorators/metrics-decorator';
 import { AppError } from '../../../src/application/errors/app-error';
 import { ErrorCode } from '../../../src/application/errors/error-codes';
-import { ILogger } from '../../../src/application/ports/driven/logger';
+import { ILogger, LogContext } from '../../../src/application/ports/driven/logger';
 import { IMetricsRecorder } from '../../../src/application/ports/driven/metrics-recorder';
 import { ICommandService } from '../../../src/application/ports/driving/command-service';
 import { CacheKeyed } from '../../../src/application/ports/driving/cache-keyed';
+import { Optional } from '../../../src/common/optional';
 import { Result } from '../../../src/common/result';
 import { FakeClock } from '../fakes/fake-clock';
 
@@ -37,23 +38,28 @@ export type DecoratorKind = 'logging' | 'error-handling' | 'metrics' | 'caching'
 interface LogEntry {
   readonly level: string;
   readonly message: string;
-  readonly context?: Record<string, unknown>;
+  readonly context: Optional<LogContext>;
 }
 
 /** An ILogger that keeps every entry. */
 export class FakeLogger implements ILogger {
   readonly entries: LogEntry[] = [];
 
-  info(message: string, context?: Record<string, unknown>): void {
+  info(message: string, context: Optional<LogContext>): void {
     this.entries.push({ level: 'info', message, context });
   }
 
-  warn(message: string, context?: Record<string, unknown>): void {
+  warn(message: string, context: Optional<LogContext>): void {
     this.entries.push({ level: 'warn', message, context });
   }
 
-  error(message: string, context?: Record<string, unknown>): void {
+  error(message: string, context: Optional<LogContext>): void {
     this.entries.push({ level: 'error', message, context });
+  }
+
+  /** The context of entry `index`, or an empty object when it was logged without one. */
+  contextOf(index: number): LogContext {
+    return this.entries[index].context.orElse({});
   }
 }
 
@@ -221,7 +227,13 @@ export class DecoratorTestAPI {
     errorClass?: string;
   }): void {
     expect(this.logger.entries).toHaveLength(1);
-    expect(this.logger.entries[0].context).toMatchObject(expected);
+    expect(this.logger.contextOf(0)).toMatchObject(expected);
+  }
+
+  /** Exactly one entry, logged with a context: the decorator never drops it. */
+  thenOneLogEntryHasAContext(): void {
+    expect(this.logger.entries).toHaveLength(1);
+    expect(this.logger.entries[0].context.isPresent()).toBe(true);
   }
 
   thenNothingLoggedContains(...secrets: string[]): void {

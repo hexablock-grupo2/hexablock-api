@@ -59,15 +59,25 @@ import { USE_CASE_TOKENS } from '../../adapters/http/injection-tokens';
 import { AppConfig } from '../config/app-config';
 import { buildDataSourceOptions } from '../orm/data-source-options';
 
-/** Parts a test may replace: the repositories, the clock and the logger. */
+/** Parts a test may replace: the repositories, the clock and the logger. `none` keeps the real one. */
 export interface Overrides {
-  readonly progressRepository?: IProgressRepository;
-  readonly userRepository?: IUserRepository;
-  readonly leaderboardRepository?: ILeaderboardRepository;
-  readonly levelRepository?: ILevelDefinitionRepository;
-  readonly clock?: IClock;
-  readonly logger?: ILogger;
+  readonly progressRepository: Optional<IProgressRepository>;
+  readonly userRepository: Optional<IUserRepository>;
+  readonly leaderboardRepository: Optional<ILeaderboardRepository>;
+  readonly levelRepository: Optional<ILevelDefinitionRepository>;
+  readonly clock: Optional<IClock>;
+  readonly logger: Optional<ILogger>;
 }
+
+/** Replaces nothing: every part is the real adapter. */
+export const NO_OVERRIDES: Overrides = {
+  progressRepository: Optional.none(),
+  userRepository: Optional.none(),
+  leaderboardRepository: Optional.none(),
+  levelRepository: Optional.none(),
+  clock: Optional.none(),
+  logger: Optional.none(),
+};
 
 /** Every use case a controller receives, already wrapped in its decorator chain. */
 export interface UseCases {
@@ -104,7 +114,7 @@ export const USE_CASE_NAMES = Object.keys(USE_CASE_TOKENS) as (keyof UseCases)[]
  */
 export async function buildComposition(
   config: AppConfig,
-  overrides: Overrides = {},
+  overrides: Overrides = NO_OVERRIDES,
 ): Promise<Composition> {
   const postgres = /^postgres(ql)?:\/\//.test(config.databaseUrl);
   const dataSource = await new DataSource(
@@ -115,8 +125,8 @@ export async function buildComposition(
     ),
   ).initialize();
 
-  const clock = overrides.clock ?? new SystemClock();
-  const logger = overrides.logger ?? new ConsoleLogger();
+  const clock = overrides.clock.orElse(new SystemClock());
+  const logger = overrides.logger.orElse(new ConsoleLogger());
   const recorder = new LoggerMetricsRecorder(logger);
   const ids = new UuidIdGenerator();
   const hasher = new BcryptPasswordHasher(config.bcryptCost);
@@ -130,10 +140,12 @@ export async function buildComposition(
     clock,
   );
 
-  const users = overrides.userRepository ?? new TypeOrmUserRepository(dataSource);
-  const progress = overrides.progressRepository ?? new TypeOrmProgressRepository(dataSource);
-  const scores = overrides.leaderboardRepository ?? new TypeOrmLeaderboardRepository(dataSource);
-  const levels = overrides.levelRepository ?? new TypeOrmLevelDefinitionRepository(dataSource);
+  const users = overrides.userRepository.orElse(new TypeOrmUserRepository(dataSource));
+  const progress = overrides.progressRepository.orElse(new TypeOrmProgressRepository(dataSource));
+  const scores = overrides.leaderboardRepository.orElse(
+    new TypeOrmLeaderboardRepository(dataSource),
+  );
+  const levels = overrides.levelRepository.orElse(new TypeOrmLevelDefinitionRepository(dataSource));
 
   const registry = new VariantRegistry();
   registry.register(new LinesPolicies());

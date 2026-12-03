@@ -2,6 +2,7 @@ import { ConsoleLogger } from '../../../../src/adapters/system/console-logger';
 import { LoggerMetricsRecorder } from '../../../../src/adapters/system/logger-metrics-recorder';
 import { SystemClock } from '../../../../src/adapters/system/system-clock';
 import { UuidIdGenerator } from '../../../../src/adapters/system/uuid-id-generator';
+import { Optional } from '../../../../src/common/optional';
 import { FakeLogger } from '../../../support/apis/decorator.test-api';
 
 describe('system adapters', () => {
@@ -27,10 +28,36 @@ describe('system adapters', () => {
     // Arrange
     const spy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     // Act
-    new ConsoleLogger().info('hello', { k: 1 });
+    new ConsoleLogger().info('hello', Optional.of({ k: 1 }));
     // Assert
     expect(spy).toHaveBeenCalledTimes(1);
     expect(String(spy.mock.calls[0][0])).toContain('hello');
+  });
+
+  // pr7-review-fixes/U3/T3
+  it('should_write_message_without_context_when_context_is_none', () => {
+    // Arrange
+    const spy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    // Act
+    new ConsoleLogger().info('hello', Optional.none());
+    // Assert
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(spy.mock.calls[0][0]))).toEqual({ level: 'info', message: 'hello' });
+  });
+
+  // pr7-review-fixes/U3/T4
+  it('should_write_context_when_context_is_present', () => {
+    // Arrange
+    const spy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    // Act
+    new ConsoleLogger().info('metric', Optional.of({ name: 'GetLevels', durationMs: 3 }));
+    // Assert
+    expect(JSON.parse(String(spy.mock.calls[0][0]))).toEqual({
+      level: 'info',
+      message: 'metric',
+      name: 'GetLevels',
+      durationMs: 3,
+    });
   });
 
   it('should_write_to_the_matching_console_method_when_warning_or_failing', () => {
@@ -39,8 +66,8 @@ describe('system adapters', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const logger = new ConsoleLogger();
     // Act
-    logger.warn('careful');
-    logger.error('broken');
+    logger.warn('careful', Optional.none());
+    logger.error('broken', Optional.none());
     // Assert
     expect(String(warn.mock.calls[0][0])).toContain('careful');
     expect(String(error.mock.calls[0][0])).toContain('broken');
@@ -55,7 +82,7 @@ describe('system adapters', () => {
     recorder.record('FakeCommand', 25, 'ok');
     // Assert
     expect(logger.entries).toHaveLength(1);
-    expect(logger.entries[0].context).toMatchObject({
+    expect(logger.contextOf(0)).toMatchObject({
       name: 'FakeCommand',
       durationMs: 25,
       outcome: 'ok',
