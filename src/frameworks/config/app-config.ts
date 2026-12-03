@@ -19,8 +19,8 @@ export interface AppConfig {
   readonly jwtRefreshTtlSeconds: number;
   readonly bcryptCost: number;
   readonly corsOrigins: readonly string[];
-  readonly adminEmail?: string;
-  readonly adminPassword?: string;
+  readonly adminEmail: Optional<string>;
+  readonly adminPassword: Optional<string>;
   readonly cacheTtlSeconds: number;
   /** Folder with the level JSON files, one subfolder per game. */
   readonly levelsDir: string;
@@ -96,8 +96,8 @@ export function loadConfig(
       .split(',')
       .map((origin) => origin.trim())
       .filter((origin) => origin.length > 0),
-    adminEmail: env.ADMIN_EMAIL || undefined,
-    adminPassword: env.ADMIN_PASSWORD || undefined,
+    adminEmail: Optional.ofNullable(env.ADMIN_EMAIL || undefined),
+    adminPassword: Optional.ofNullable(env.ADMIN_PASSWORD || undefined),
     cacheTtlSeconds: readInt(env, 'CACHE_TTL_SECONDS', 30, 0),
     levelsDir: env.LEVELS_DIR ? resolve(env.LEVELS_DIR) : defaultLevelsDir(),
   };

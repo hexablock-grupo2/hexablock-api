@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { Optional } from '../../../src/common/optional';
 import { Env, loadConfig } from '../../../src/frameworks/config/app-config';
 
 const ACCESS_SECRET = 'access-secret-with-at-least-32-characters';
@@ -57,6 +58,19 @@ describe('loadConfig', () => {
     expect(config.jwtAccessSecret).not.toBe(config.jwtRefreshSecret);
   });
 
+  // FIX-A/F8
+  it('should_have_no_admin_credentials_when_env_is_unset', () => {
+    // Arrange
+    const env = {};
+
+    // Act
+    const { config } = load(env);
+
+    // Assert
+    expect(config.adminEmail).toEqual(Optional.none());
+    expect(config.adminPassword).toEqual(Optional.none());
+  });
+
   // pr7-review-fixes/U7/T12
   it('should_default_levels_dir_to_repo_levels_when_env_is_unset', () => {
     // Arrange
@@ -102,7 +116,8 @@ describe('loadConfig', () => {
       jwtAccessSecret: ACCESS_SECRET,
       jwtRefreshSecret: REFRESH_SECRET,
       corsOrigins: ['https://a.example', 'https://b.example'],
-      adminEmail: 'admin@example.com',
+      adminEmail: Optional.of('admin@example.com'),
+      adminPassword: Optional.of('admin-password-123'),
     });
     expect(warnings).toEqual([]);
   });

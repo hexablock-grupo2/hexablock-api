@@ -16,10 +16,11 @@ const ADMIN_USERNAME = 'admin';
  * username already belongs to another email.
  */
 export async function seedStartupData(composition: Composition, config: AppConfig): Promise<void> {
-  await seedLevels(composition.levels, config.levelsDir);
-  if (config.adminEmail === undefined || config.adminPassword === undefined) return;
+  await seedLevels(composition.levels, composition.registry, config.levelsDir);
+  if (!config.adminEmail.isPresent() || !config.adminPassword.isPresent()) return;
+  const adminPassword = config.adminPassword.value;
 
-  const email = Email.create(config.adminEmail);
+  const email = Email.create(config.adminEmail.value);
   if (email.isErr()) throw new Error('ADMIN_EMAIL is not a valid email');
 
   const existing = await composition.users.findByEmail(email.value);
@@ -45,7 +46,7 @@ export async function seedStartupData(composition: Composition, config: AppConfi
     id: UserId.create(composition.ids.next()).getOrThrow(),
     email: email.value,
     username,
-    passwordHash: await composition.hasher.hash(config.adminPassword),
+    passwordHash: await composition.hasher.hash(adminPassword),
     role: 'admin',
   });
 }
