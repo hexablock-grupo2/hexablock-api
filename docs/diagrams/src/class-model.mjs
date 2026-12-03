@@ -67,7 +67,7 @@ export const classes = [
   K('CompositionRoot', 'c4a', 'CompositionRoot', 'composition root', [
     '- builds the 9 use cases (RegisterUser ... PutLevel), each wrapped in its decorator chain',
     '- wraps with: error handling, logging, metrics, authentication (protected use cases only), caching (leaderboard and levels)',
-    '- Composition exposes: dataSource, useCases, levels, users, hasher, ids, logger',
+    '- Composition exposes: dataSource, useCases, registry, levels, users, hasher, ids, logger',
   ], [
     '+ buildComposition(config: AppConfig, overrides: Overrides = NO_OVERRIDES): Promise<Composition>',
   ]),
@@ -89,18 +89,18 @@ export const classes = [
     '+ getLeaderboard: IQueryService<GetLeaderboard, LeaderboardEntry[]>',
     '+ submitResult: ICommandService<WithToken<SubmitResult>>',
     '+ getLevels: IQueryService<GetLevels, LevelDefinition[]>',
-    "+ putLevel: ICommandService<WithToken<PutLevel>, 'created' | 'updated'>",
+    '+ putLevel: ICommandService<WithToken<PutLevel>, PutLevelResult>',
   ]),
 
   // ================================================================== C4 bootstrap
   K('AppModule', 'c4b', 'AppModule', '', [], ['+ register(composition: Composition): DynamicModule']),
   K('CreateApp', 'c4b', 'createApp', '', [], ['+ createApp(config: AppConfig, overrides: Overrides): Promise<INestApplication>']),
-  K('AppConfig', 'c4b', 'AppConfig', I, ['+ port: number', '+ databaseUrl: string', '+ jwtAccessSecret: string', '+ cacheTtlSeconds: number', '+ levelsDir: string  (LEVELS_DIR)'], ['+ loadConfig(env: Env, logger: Pick<ILogger, "warn">): AppConfig']),
+  K('AppConfig', 'c4b', 'AppConfig', I, ['+ port: number', '+ databaseUrl: string', '+ jwtAccessSecret: string', '+ cacheTtlSeconds: number', '+ adminEmail: Optional<string>', '+ adminPassword: Optional<string>', '+ levelsDir: string  (LEVELS_DIR)'], ['+ loadConfig(env: Env, logger: Pick<ILogger, "warn">): AppConfig']),
   K('DataSourceOptions', 'c4b', 'DataSourceOptions', '', ['+ MIGRATIONS: [InitialSchema1796169600000]'], ['+ buildDataSourceOptions(config: OrmConfig): DataSourceOptions  (migrationsRun)']),
   K('InitialSchema', 'c4b', 'InitialSchema1796169600000', 'migration', [], ['+ up(queryRunner: QueryRunner): Promise<void>', '+ down(queryRunner: QueryRunner): Promise<void>']),
   K('MigrationInterface', 'c4b', 'MigrationInterface (typeorm)', I, [], ['+ up(queryRunner): Promise<void>', '+ down(queryRunner): Promise<void>']),
   K('StartupData', 'c4b', 'StartupData', '', [], ['+ seedStartupData(composition: Composition, config: AppConfig): Promise<void>']),
-  K('SeedLevels', 'c4b', 'SeedLevels', '', [], ['+ seedLevels(repository: ILevelDefinitionRepository, levelsDir: string): Promise<void>', '+ toDefinition(level: SeedLevel): LevelDefinition']),
+  K('SeedLevels', 'c4b', 'SeedLevels', '', [], ['+ seedLevels(repository: ILevelDefinitionRepository, registry: VariantRegistry, levelsDir: string): Promise<void>  (validates with the variant)', '+ toDefinition(level: SeedLevel, registry: VariantRegistry): LevelDefinition']),
   K('JsonLevelFiles', 'c4b', 'JsonLevelFiles', '', ['+ reads levels/<gameId>/*.json  (skips fixtures/)'], ['+ readJsonLevelFiles(levelsDir: string): SeedLevel[]']),
   K('SeedLevel', 'c4b', 'SeedLevel', I, ['+ levelId: string', '+ gameId: string', '+ order: number', '+ schemaVersion: number', '+ section: unknown']),
 
@@ -108,7 +108,7 @@ export const classes = [
   K('AuthController', 'c3h', 'AuthController', '', ['- registerUser: ICommandService<RegisterUser>', '- loginUser: ICommandService<Login, AuthTokens>', '- refreshTokens: ICommandService<RefreshTokens, AuthTokens>'], ['+ register(body): Promise<void>', '+ login(body): Promise<AuthTokensDto>', '+ refresh(body): Promise<AuthTokensDto>']),
   K('ProgressController', 'c3h', 'ProgressController', '', ['- pull: IQueryService<WithToken<PullProgress>, PlayerProgress[]>', '- push: ICommandService<WithToken<PushProgress>>'], ['+ getProgress(token): Promise<ProgressDto[]>', '+ putProgress(token, body): Promise<void>']),
   K('LeaderboardController', 'c3h', 'LeaderboardController', '', ['- board: IQueryService<GetLeaderboard, LeaderboardEntry[]>  (public)', '- submit: ICommandService<WithToken<SubmitResult>>'], ['+ getBoard(gameId, query): Promise<LeaderboardEntryDto[]>', '+ submitResult(token, gameId, body): Promise<void>']),
-  K('LevelsController', 'c3h', 'LevelsController', '', ['- getLevels: IQueryService<GetLevels, LevelDefinition[]>', '- putLevel: ICommandService<WithToken<PutLevel>, PutOutcome>'], ['+ get(gameId): Promise<LevelDto[]>  (LevelDto.id)', '+ put(token, gameId, levelId, body): Promise<LevelDto>']),
+  K('LevelsController', 'c3h', 'LevelsController', '', ['- getLevels: IQueryService<GetLevels, LevelDefinition[]>', '- putLevel: ICommandService<WithToken<PutLevel>, PutLevelResult>'], ['+ get(gameId): Promise<LevelDto[]>  (LevelDto.id)', '+ put(token, gameId, levelId, body): Promise<LevelDto>']),
   K('HttpDtos', 'c3i', 'HttpDtos', '', ['+ RegisterRequestDto, LoginRequestDto, RefreshRequestDto, AuthTokensDto', '+ ProgressDto, LevelProgressDto, LevelDto, PutLevelRequestDto', '+ SubmitResultRequestDto, LeaderboardQueryDto, LeaderboardEntryDto', '+ ErrorEnvelopeDto, ErrorBodyDto (validated with class-validator)', '+ limits: INT32_MAX, MAX_PROGRESS_ENTRIES, MAX_LEVELS_PER_ENTRY']),
   K('HttpMappers', 'c3i', 'HttpMappers', '', [], ['+ gameIdFromPath(raw: string): GameId', '+ levelIdFromRequest(raw: string): LevelId', '+ toPlayerProgress(dto: ProgressDto): PlayerProgress', '+ toProgressDto(progress: PlayerProgress): ProgressDto', '+ toGameResult(dto: SubmitResultRequestDto): GameResult', '+ toEntryDto(entry: LeaderboardEntry): LeaderboardEntryDto', '+ toLevelDto(level: LevelDefinition): LevelDto', '+ toTokensDto(tokens: AuthTokens): AuthTokensDto']),
   K('HttpValidation', 'c3i', 'HttpValidation', '', [], ['+ createValidationPipe(): ValidationPipe', '+ MaxItemsPipe(max: number)  (PipeTransform)', '+ unwrap(result): T  /  AppErrorException']),
@@ -152,6 +152,7 @@ export const classes = [
     '+ GetLeaderboard { gameId, levelId: Optional<LevelId>, limit }  (public, CacheKeyed)',
     '+ PutLevel { userId }  (protected)',
   ]),
+  K('PutLevelResult', 'c2a', 'PutLevelResult', I, ["+ outcome: 'created' | 'updated'", '+ level: LevelDefinition  (as stored)']),
   K('WithToken', 'c2a', 'WithToken<M>', I, ['+ token: string', '+ message: Omit<M, "userId">']),
   K('AppError', 'c2a', 'AppError', '', ['+ code: ErrorCode', '+ message: string', '+ details: readonly unknown[]']),
 
@@ -176,7 +177,7 @@ export const classes = [
   K('SubmitResultUseCase', 'c2v', 'SubmitResultUseCase', '', ['- scores: ILeaderboardRepository', '- levels: ILevelDefinitionRepository', '- users: IUserRepository', '- registry: VariantRegistry', '- clock: IClock'], ['+ execute(command: SubmitResult): ' + R('void', 'AppError')]),
   K('GetLeaderboardUseCase', 'c2v', 'GetLeaderboardUseCase', '', ['- scores: ILeaderboardRepository', '- levels: ILevelDefinitionRepository', '- registry: VariantRegistry'], ['+ execute(query: GetLeaderboard): ' + R('LeaderboardEntry[]', 'AppError')]),
   K('GetLevelsUseCase', 'c2v', 'GetLevelsUseCase', '', ['- levels: ILevelDefinitionRepository', '- registry: VariantRegistry'], ['+ execute(query: GetLevels): ' + R('LevelDefinition[]', 'AppError')]),
-  K('PutLevelUseCase', 'c2v', 'PutLevelUseCase', '', ['- levels: ILevelDefinitionRepository', '- registry: VariantRegistry'], ['+ execute(command: PutLevel): ' + R('PutOutcome', 'AppError')]),
+  K('PutLevelUseCase', 'c2v', 'PutLevelUseCase', '', ['- levels: ILevelDefinitionRepository', '- registry: VariantRegistry'], ['+ execute(command: PutLevel): ' + R('PutLevelResult', 'AppError')]),
 
   // ================================================================== C1 variants
   K('IVariantPolicyFactory', 'c1f', 'IVariantPolicyFactory', I, ['+ gameId: GameId'], ['+ createResultPolicy(): IResultPolicy', '+ createLevelValidator(): Optional<ILevelSectionValidator<unknown>>', '+ createLevelRanking(): Optional<IRankingPolicy>', '+ createBoardRanking(): IRankingPolicy']),
@@ -290,6 +291,7 @@ export const rels = [
   ['SeedLevels', 'uses', 'ILevelDefinitionRepository'],
   ['SeedLevels', 'uses', 'JsonLevelFiles', 'reads the level files'],
   ['SeedLevels', 'uses', 'SeedLevel'],
+  ['SeedLevels', 'uses', 'VariantRegistry', 'validates with the variant'],
   ['JsonLevelFiles', 'uses', 'SeedLevel', 'creates'],
 
   // ---------------- C3 HTTP
@@ -366,7 +368,7 @@ export const rels = [
   ['SubmitResultUseCase', 'impl', 'ICommandService', bind('SubmitResult')],
   ['GetLeaderboardUseCase', 'impl', 'IQueryService', bind('GetLeaderboard', 'LeaderboardEntry[]')],
   ['GetLevelsUseCase', 'impl', 'IQueryService', bind('GetLevels', 'LevelDefinition[]')],
-  ['PutLevelUseCase', 'impl', 'ICommandService', bind('PutLevel', 'PutOutcome')],
+  ['PutLevelUseCase', 'impl', 'ICommandService', bind('PutLevel', 'PutLevelResult')],
 
   // ---------------- C2 use cases use the driven ports and the variant registry
   ['RegisterUserUseCase', 'uses', 'IUserRepository'],
@@ -394,6 +396,8 @@ export const rels = [
   ['GetLevelsUseCase', 'uses', 'VariantRegistry'],
   ['PutLevelUseCase', 'uses', 'ILevelDefinitionRepository'],
   ['PutLevelUseCase', 'uses', 'VariantRegistry'],
+  ['PutLevelUseCase', 'uses', 'PutLevelResult', 'returns'],
+  ['PutLevelResult', 'uses', 'LevelDefinition'],
 
   // ---------------- C2 ports and messages (short links so none floats)
   ['ICommandService', 'uses', 'AppError'],

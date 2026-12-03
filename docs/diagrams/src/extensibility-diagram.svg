@@ -21,7 +21,7 @@
 </defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text class="t" x="40" y="38">HexaBlock Suite (backend REST API) · Adding a 5th variant</text>
-<text class="s" x="40" y="60">One new IVariantPolicyFactory (plus a validator and level files if the variant has levels, and its ranking metric) and one register() line. The server has no game engine and no per-variant branch.</text>
+<text class="s" x="40" y="60">One new IVariantPolicyFactory (plus a validator and level files if it has levels), its ranking metric and one register() line. The server has no game engine and no per-variant branch.</text>
 
 <!-- legend -->
 <rect class="new" x="40" y="80" width="18" height="14" rx="2"/><text class="sm" x="66" y="92">new code for the 5th variant</text>
@@ -70,7 +70,7 @@
 
 <!-- Registry and existing factories -->
 <rect class="dom" x="470" y="350" width="360" height="210" rx="10"/>
-<text class="bt" x="488" y="378">Layer 1 · src/domain/variants/  (unchanged)</text>
+<text class="bt" x="488" y="378">Layer 1 · domain/variants/ (unchanged)</text>
 <rect class="old" x="490" y="394" width="320" height="64" rx="4"/>
 <text class="tx mono" x="504" y="416" font-weight="700">VariantRegistry</text>
 <text class="sm mono" x="504" y="434">register(factory) · byId(gameId) · ids()</text>

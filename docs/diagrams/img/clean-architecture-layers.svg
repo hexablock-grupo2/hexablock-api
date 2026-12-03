@@ -73,7 +73,7 @@
 <text class="sm" x="98" y="602">9 use cases, commands, queries</text>
 <rect x="342" y="564" width="244" height="58" rx="4" fill="#CFEBC8" stroke="#5b9a55"/>
 <text class="tx" x="354" y="584" font-weight="700">Ports (green in class diagram)</text>
-<text class="sm" x="354" y="602">ICommandService, IQueryService, driven</text>
+<text class="sm" x="354" y="602">ICommandService, IQueryService, ...</text>
 <rect class="box" x="598" y="564" width="236" height="58" rx="4"/>
 <text class="tx" x="610" y="584" font-weight="700">AppError, ErrorCodes</text>
 <text class="ok" x="610" y="602">no Nest, no ORM, no library</text>
@@ -85,10 +85,10 @@
 <text class="bp" x="420" y="714">src/domain/</text>
 <rect class="box" x="86" y="734" width="244" height="58" rx="4"/>
 <text class="tx" x="98" y="754" font-weight="700">Entities and values</text>
-<text class="sm" x="98" y="772">User, PlayerProgress, GameResult, Score ...</text>
+<text class="sm" x="98" y="772">User, PlayerProgress, GameResult ...</text>
 <rect class="box" x="342" y="734" width="244" height="58" rx="4"/>
 <text class="tx" x="354" y="754" font-weight="700">Variant policies</text>
-<text class="sm" x="354" y="772">factories, Strategy, Fit solver, registry</text>
+<text class="sm" x="354" y="772">factories, Strategy, registry</text>
 <rect class="box" x="598" y="734" width="236" height="58" rx="4"/>
 <text class="tx" x="610" y="754" font-weight="700">Ranking policies and metrics</text>
 <text class="ok" x="610" y="772">imports nothing from outside</text>

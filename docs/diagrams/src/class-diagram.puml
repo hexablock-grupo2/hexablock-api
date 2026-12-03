@@ -10,7 +10,7 @@ package "Layer 4 · Frameworks & Drivers / Composition root · src/frameworks/ne
   class "CompositionRoot" as CompositionRoot <<composition root>> {
     - builds the 9 use cases (RegisterUser ... PutLevel), each wrapped in its decorator chain
     - wraps with: error handling, logging, metrics, authentication (protected use cases only), caching (leaderboard and levels)
-    - Composition exposes: dataSource, useCases, levels, users, hasher, ids, logger
+    - Composition exposes: dataSource, useCases, registry, levels, users, hasher, ids, logger
     + buildComposition(config: AppConfig, overrides: Overrides = NO_OVERRIDES): Promise<Composition>
   }
   interface "Overrides" as Overrides {
@@ -31,7 +31,7 @@ package "Layer 4 · Frameworks & Drivers / Composition root · src/frameworks/ne
     + getLeaderboard: IQueryService<GetLeaderboard, LeaderboardEntry[]>
     + submitResult: ICommandService<WithToken<SubmitResult>>
     + getLevels: IQueryService<GetLevels, LevelDefinition[]>
-    + putLevel: ICommandService<WithToken<PutLevel>, 'created' | 'updated'>
+    + putLevel: ICommandService<WithToken<PutLevel>, PutLevelResult>
   }
 }
 package "Layer 4 · Frameworks & Drivers / Nest bootstrap, configuration and ORM setup" #D5DAE1 {
@@ -46,6 +46,8 @@ package "Layer 4 · Frameworks & Drivers / Nest bootstrap, configuration and ORM
     + databaseUrl: string
     + jwtAccessSecret: string
     + cacheTtlSeconds: number
+    + adminEmail: Optional<string>
+    + adminPassword: Optional<string>
     + levelsDir: string  (LEVELS_DIR)
     + loadConfig(env: Env, logger: Pick<ILogger, "warn">): AppConfig
   }
@@ -65,8 +67,8 @@ package "Layer 4 · Frameworks & Drivers / Nest bootstrap, configuration and ORM
     + seedStartupData(composition: Composition, config: AppConfig): Promise<void>
   }
   class "SeedLevels" as SeedLevels {
-    + seedLevels(repository: ILevelDefinitionRepository, levelsDir: string): Promise<void>
-    + toDefinition(level: SeedLevel): LevelDefinition
+    + seedLevels(repository: ILevelDefinitionRepository, registry: VariantRegistry, levelsDir: string): Promise<void>  (validates with the variant)
+    + toDefinition(level: SeedLevel, registry: VariantRegistry): LevelDefinition
   }
   class "JsonLevelFiles" as JsonLevelFiles {
     + reads levels/<gameId>/*.json  (skips fixtures/)
@@ -103,7 +105,7 @@ package "Layer 3 · Interface Adapters / HTTP · the only layer-3 folder with @n
   }
   class "LevelsController" as LevelsController {
     - getLevels: IQueryService<GetLevels, LevelDefinition[]>
-    - putLevel: ICommandService<WithToken<PutLevel>, PutOutcome>
+    - putLevel: ICommandService<WithToken<PutLevel>, PutLevelResult>
     + get(gameId): Promise<LevelDto[]>  (LevelDto.id)
     + put(token, gameId, levelId, body): Promise<LevelDto>
   }
@@ -253,6 +255,10 @@ package "Layer 2 · Use Cases (Application) / Driving ports, messages and applic
     + GetLeaderboard { gameId, levelId: Optional<LevelId>, limit }  (public, CacheKeyed)
     + PutLevel { userId }  (protected)
   }
+  interface "PutLevelResult" as PutLevelResult {
+    + outcome: 'created' | 'updated'
+    + level: LevelDefinition  (as stored)
+  }
   interface "WithToken<M>" as WithToken {
     + token: string
     + message: Omit<M, "userId">
@@ -365,7 +371,7 @@ package "Layer 2 · Use Cases (Application) / Use cases · leaderboard and level
   class "PutLevelUseCase" as PutLevelUseCase {
     - levels: ILevelDefinitionRepository
     - registry: VariantRegistry
-    + execute(command: PutLevel): Promise<Result<PutOutcome, AppError>>
+    + execute(command: PutLevel): Promise<Result<PutLevelResult, AppError>>
   }
 }
 package "Layer 1 · Entities (Domain) / Variants · Abstract Factory and registry" #F6E2A0 {
@@ -656,6 +662,7 @@ AppModule --> LevelsController
 SeedLevels --> ILevelDefinitionRepository
 SeedLevels --> JsonLevelFiles : reads the level files
 SeedLevels --> SeedLevel
+SeedLevels --> VariantRegistry : validates with the variant
 JsonLevelFiles --> SeedLevel : creates
 AuthController --> ICommandService
 ProgressController --> ICommandService
@@ -724,7 +731,7 @@ PushProgressUseCase ..|> ICommandService : «bind» <PushProgress>
 SubmitResultUseCase ..|> ICommandService : «bind» <SubmitResult>
 GetLeaderboardUseCase ..|> IQueryService : «bind» <GetLeaderboard, LeaderboardEntry[]>
 GetLevelsUseCase ..|> IQueryService : «bind» <GetLevels, LevelDefinition[]>
-PutLevelUseCase ..|> ICommandService : «bind» <PutLevel, PutOutcome>
+PutLevelUseCase ..|> ICommandService : «bind» <PutLevel, PutLevelResult>
 RegisterUserUseCase --> IUserRepository
 RegisterUserUseCase --> IPasswordHasher
 RegisterUserUseCase --> IIdGenerator
@@ -750,6 +757,8 @@ GetLevelsUseCase --> ILevelDefinitionRepository
 GetLevelsUseCase --> VariantRegistry
 PutLevelUseCase --> ILevelDefinitionRepository
 PutLevelUseCase --> VariantRegistry
+PutLevelUseCase --> PutLevelResult : returns
+PutLevelResult --> LevelDefinition
 ICommandService --> AppError
 IQueryService --> AppError
 IUserRepository --> User
