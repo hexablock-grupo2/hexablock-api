@@ -50,14 +50,14 @@ export const groups = [
   { id: 'c1s', band: 'C1', sub: 'Variants · Strategy: result policies' },
   { id: 'c1l', band: 'C1', sub: 'Variants · Strategy: level validators' },
   { id: 'c1k', band: 'C1', sub: 'Variants · Strategy: ranking policies' },
-  { id: 'c1e', band: 'C1', sub: 'Entities, aggregate and result values' },
+  { id: 'c1e', band: 'C1', sub: 'Entities and result values' },
   { id: 'c1v', band: 'C1', sub: 'Identifiers and scores' },
   { id: 'c1w', band: 'C1', sub: 'User values' },
   { id: 'c0', band: 'C0', sub: 'Result and Optional (no dependencies)' },
 ];
 
 const K = (id, g, name, st, attrs = [], ops = [], port = false) => ({ id, g, name, st, attrs, ops, port });
-const P = 'port', I = 'interface', VO = 'value object', EN = 'entity';
+const P = 'port', I = 'interface';
 const bind = (...t) => `«bind» <${t.join(', ')}>`;
 const R = (t, e) => `Promise<Result<${t}, ${e}>>`;
 
@@ -141,7 +141,7 @@ export const classes = [
     '+ PutLevel { userId }  (protected)',
   ]),
   K('WithToken', 'c2a', 'WithToken<M>', I, ['+ token: string', '+ message: Omit<M, "userId">']),
-  K('AppError', 'c2a', 'AppError', VO, ['+ code: ErrorCode', '+ message: string', '+ details: readonly unknown[]']),
+  K('AppError', 'c2a', 'AppError', '', ['+ code: ErrorCode', '+ message: string', '+ details: readonly unknown[]']),
 
   // ================================================================== C2 driven ports
   K('IUserRepository', 'c2p', 'IUserRepository', P, [], ['+ findById(id: UserId): Promise<Optional<User>>', '+ findByEmail(email: Email): Promise<Optional<User>>', '+ findByUsername(name: Username): Promise<Optional<User>>', '+ save(user: User): Promise<void>'], true),
@@ -179,37 +179,37 @@ export const classes = [
   K('FitResultPolicy', 'c1s', 'FitResultPolicy', '', [], ['+ check(result: GameResult): Result<void, ResultRejection>']),
   K('SortResultPolicy', 'c1s', 'SortResultPolicy', '', [], ['+ check(result: GameResult): Result<void, ResultRejection>']),
   K('MergeResultPolicy', 'c1s', 'MergeResultPolicy', '', [], ['+ check(result: GameResult): Result<void, ResultRejection>']),
-  K('ResultRejection', 'c1s', 'ResultRejection', VO, ['+ reason: string']),
+  K('ResultRejection', 'c1s', 'ResultRejection', '', ['+ reason: string']),
 
   K('ILevelSectionValidator', 'c1l', 'ILevelSectionValidator<TSection>', I, [], ['+ parse(section: unknown): Result<TSection, InvalidLevel>']),
   K('FitLevelSectionValidator', 'c1l', 'FitLevelSectionValidator', '', [], ['+ parse(section: unknown): Result<FitSection, InvalidLevel>']),
   K('SortLevelSectionValidator', 'c1l', 'SortLevelSectionValidator', '', [], ['+ parse(section: unknown): Result<SortSection, InvalidLevel>']),
-  K('InvalidLevel', 'c1l', 'InvalidLevel', VO, ['+ reason: string']),
+  K('InvalidLevel', 'c1l', 'InvalidLevel', '', ['+ reason: string']),
   K('IRankingPolicy', 'c1k', 'IRankingPolicy', I, [], ['+ rank(scores: readonly LeaderboardScore[], limit: number): LeaderboardEntry[]']),
   K('BestScorePerPlayerRanking', 'c1k', 'BestScorePerPlayerRanking', '', [], ['+ rank(scores, limit): LeaderboardEntry[]']),
   K('SumOfBestPerLevelRanking', 'c1k', 'SumOfBestPerLevelRanking', '', [], ['+ rank(scores, limit): LeaderboardEntry[]']),
 
   // ================================================================== C1 entities
-  K('User', 'c1e', 'User', EN, ['+ id: UserId', '+ email: Email', '+ username: Username', '+ passwordHash: PasswordHash', '+ role: Role']),
-  K('LeaderboardScore', 'c1e', 'LeaderboardScore', EN, ['+ userId: UserId', '+ player: string', '+ gameId: GameId', '+ levelId: Optional<LevelId>', '+ score: Score', '+ outcome: GameOutcome', '+ at: Date']),
-  K('LevelDefinition', 'c1e', 'LevelDefinition', EN, ['+ levelId: LevelId', '+ gameId: GameId', '+ order: number', '+ schemaVersion: number', '+ section: unknown'], ['+ create(props): Result<LevelDefinition, InvalidLevel>']),
-  K('PlayerProgress', 'c1e', 'PlayerProgress', 'aggregate root', ['+ gameId: GameId', '+ bestScore: Score', '+ levels: ReadonlyMap<string, LevelProgress>'], ['+ withBestScore(score: Score): PlayerProgress', '+ withLevel(levelId: LevelId, p: LevelProgress): PlayerProgress', '+ merge(other: PlayerProgress): Result<PlayerProgress, DomainError>']),
-  K('LevelProgress', 'c1e', 'LevelProgress', VO, ['+ completed: boolean', '+ best: Score', '+ stars: number'], ['+ merge(other: LevelProgress): LevelProgress']),
-  K('GameResult', 'c1e', 'GameResult', VO, ['+ gameId: GameId', '+ levelId: Optional<LevelId>', '+ outcome: GameOutcome', '+ score: Score', '+ stars: Optional<number>']),
-  K('LeaderboardEntry', 'c1e', 'LeaderboardEntry', VO, ['+ rank: number', '+ player: string', '+ score: Score']),
+  K('User', 'c1e', 'User', '', ['+ id: UserId', '+ email: Email', '+ username: Username', '+ passwordHash: PasswordHash', '+ role: Role']),
+  K('LeaderboardScore', 'c1e', 'LeaderboardScore', '', ['+ userId: UserId', '+ player: string', '+ gameId: GameId', '+ levelId: Optional<LevelId>', '+ score: Score', '+ outcome: GameOutcome', '+ at: Date']),
+  K('LevelDefinition', 'c1e', 'LevelDefinition', '', ['+ levelId: LevelId', '+ gameId: GameId', '+ order: number', '+ schemaVersion: number', '+ section: unknown'], ['+ create(props): Result<LevelDefinition, InvalidLevel>']),
+  K('PlayerProgress', 'c1e', 'PlayerProgress', '', ['+ gameId: GameId', '+ bestScore: Score', '+ levels: ReadonlyMap<string, LevelProgress>'], ['+ withBestScore(score: Score): PlayerProgress', '+ withLevel(levelId: LevelId, p: LevelProgress): PlayerProgress', '+ merge(other: PlayerProgress): Result<PlayerProgress, DomainError>']),
+  K('LevelProgress', 'c1e', 'LevelProgress', '', ['+ completed: boolean', '+ best: Score', '+ stars: number'], ['+ merge(other: LevelProgress): LevelProgress']),
+  K('GameResult', 'c1e', 'GameResult', '', ['+ gameId: GameId', '+ levelId: Optional<LevelId>', '+ outcome: GameOutcome', '+ score: Score', '+ stars: Optional<number>']),
+  K('LeaderboardEntry', 'c1e', 'LeaderboardEntry', '', ['+ rank: number', '+ player: string', '+ score: Score']),
 
-  K('GameId', 'c1v', 'GameId', VO, ['+ value: string'], ['+ equals(other: GameId): boolean']),
-  K('LevelId', 'c1v', 'LevelId', VO, ['+ value: string'], ['+ equals(other: LevelId): boolean']),
-  K('UserId', 'c1v', 'UserId', VO, ['+ value: string'], ['+ equals(other: UserId): boolean']),
-  K('Score', 'c1v', 'Score', VO, ['+ points: number'], ['+ plus(other: Score): Score', '+ isHigherThan(other: Score): boolean']),
-  K('DomainError', 'c1v', 'DomainError', VO, ['+ reason: string']),
+  K('GameId', 'c1v', 'GameId', '', ['+ value: string'], ['+ equals(other: GameId): boolean']),
+  K('LevelId', 'c1v', 'LevelId', '', ['+ value: string'], ['+ equals(other: LevelId): boolean']),
+  K('UserId', 'c1v', 'UserId', '', ['+ value: string'], ['+ equals(other: UserId): boolean']),
+  K('Score', 'c1v', 'Score', '', ['+ points: number'], ['+ plus(other: Score): Score', '+ isHigherThan(other: Score): boolean']),
+  K('DomainError', 'c1v', 'DomainError', '', ['+ reason: string']),
   K('GameOutcome', 'c1v', 'GameOutcome', 'enum', ["'inProgress' | 'victory' | 'defeat'"]),
 
-  K('Email', 'c1w', 'Email', VO, ['+ value: string']),
-  K('Username', 'c1w', 'Username', VO, ['+ value: string']),
-  K('PasswordHash', 'c1w', 'PasswordHash', VO, ['+ value: string']),
+  K('Email', 'c1w', 'Email', '', ['+ value: string']),
+  K('Username', 'c1w', 'Username', '', ['+ value: string']),
+  K('PasswordHash', 'c1w', 'PasswordHash', '', ['+ value: string']),
   K('Role', 'c1w', 'Role', 'enum', ["'player' | 'admin'"]),
-  K('AuthTokens', 'c1w', 'AuthTokens', VO, ['+ accessToken: string', '+ refreshToken: string']),
+  K('AuthTokens', 'c1w', 'AuthTokens', '', ['+ accessToken: string', '+ refreshToken: string']),
 
   // ================================================================== common
   K('Result', 'c0', 'Result<T, E>', '', [], ['+ isOk(): boolean', '+ isErr(): boolean', '+ map<U>(fn: (value: T) => U): Result<U, E>', '+ getOrThrow(): T']),

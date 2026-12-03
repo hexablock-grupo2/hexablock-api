@@ -43,7 +43,7 @@ Clean Architecture in four layers inside one package. Dependencies point inwards
 | Layer | Folder | Holds | May import |
 | --- | --- | --- | --- |
 | (outside the layers) | [`src/common`](src/common) | `Result`, `Optional` | nothing |
-| 1. Entities | [`src/domain`](src/domain) | value objects, aggregates, variant policies, rankings | `common` |
+| 1. Entities | [`src/domain`](src/domain) | domain values, variant policies, rankings | `common` |
 | 2. Use cases | [`src/application`](src/application) | the nine use cases, messages, driving and driven ports | layers 1, `common` |
 | 3. Interface adapters | [`src/adapters`](src/adapters) | controllers, DTOs, decorators, TypeORM repositories, JWT and bcrypt adapters | layers 1-2, `common` |
 | 4. Frameworks & drivers | [`src/frameworks`](src/frameworks) | Nest modules, composition root, config, ORM setup, seed, Swagger, [`main.ts`](src/main.ts) | everything |

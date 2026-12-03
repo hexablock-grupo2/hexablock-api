@@ -236,7 +236,7 @@ package "Layer 2 · Use Cases (Application) / Driving ports, messages and applic
     + token: string
     + message: Omit<M, "userId">
   }
-  class "AppError" as AppError <<value object>> {
+  class "AppError" as AppError {
     + code: ErrorCode
     + message: string
     + details: readonly unknown[]
@@ -400,7 +400,7 @@ package "Layer 1 · Entities (Domain) / Variants · Strategy: result policies" #
   class "MergeResultPolicy" as MergeResultPolicy {
     + check(result: GameResult): Result<void, ResultRejection>
   }
-  class "ResultRejection" as ResultRejection <<value object>> {
+  class "ResultRejection" as ResultRejection {
     + reason: string
   }
 }
@@ -414,7 +414,7 @@ package "Layer 1 · Entities (Domain) / Variants · Strategy: level validators" 
   class "SortLevelSectionValidator" as SortLevelSectionValidator {
     + parse(section: unknown): Result<SortSection, InvalidLevel>
   }
-  class "InvalidLevel" as InvalidLevel <<value object>> {
+  class "InvalidLevel" as InvalidLevel {
     + reason: string
   }
 }
@@ -429,15 +429,15 @@ package "Layer 1 · Entities (Domain) / Variants · Strategy: ranking policies" 
     + rank(scores, limit): LeaderboardEntry[]
   }
 }
-package "Layer 1 · Entities (Domain) / Entities, aggregate and result values" #F6E2A0 {
-  class "User" as User <<entity>> {
+package "Layer 1 · Entities (Domain) / Entities and result values" #F6E2A0 {
+  class "User" as User {
     + id: UserId
     + email: Email
     + username: Username
     + passwordHash: PasswordHash
     + role: Role
   }
-  class "LeaderboardScore" as LeaderboardScore <<entity>> {
+  class "LeaderboardScore" as LeaderboardScore {
     + userId: UserId
     + player: string
     + gameId: GameId
@@ -446,7 +446,7 @@ package "Layer 1 · Entities (Domain) / Entities, aggregate and result values" #
     + outcome: GameOutcome
     + at: Date
   }
-  class "LevelDefinition" as LevelDefinition <<entity>> {
+  class "LevelDefinition" as LevelDefinition {
     + levelId: LevelId
     + gameId: GameId
     + order: number
@@ -454,7 +454,7 @@ package "Layer 1 · Entities (Domain) / Entities, aggregate and result values" #
     + section: unknown
     + create(props): Result<LevelDefinition, InvalidLevel>
   }
-  class "PlayerProgress" as PlayerProgress <<aggregate root>> {
+  class "PlayerProgress" as PlayerProgress {
     + gameId: GameId
     + bestScore: Score
     + levels: ReadonlyMap<string, LevelProgress>
@@ -462,44 +462,44 @@ package "Layer 1 · Entities (Domain) / Entities, aggregate and result values" #
     + withLevel(levelId: LevelId, p: LevelProgress): PlayerProgress
     + merge(other: PlayerProgress): Result<PlayerProgress, DomainError>
   }
-  class "LevelProgress" as LevelProgress <<value object>> {
+  class "LevelProgress" as LevelProgress {
     + completed: boolean
     + best: Score
     + stars: number
     + merge(other: LevelProgress): LevelProgress
   }
-  class "GameResult" as GameResult <<value object>> {
+  class "GameResult" as GameResult {
     + gameId: GameId
     + levelId: Optional<LevelId>
     + outcome: GameOutcome
     + score: Score
     + stars: Optional<number>
   }
-  class "LeaderboardEntry" as LeaderboardEntry <<value object>> {
+  class "LeaderboardEntry" as LeaderboardEntry {
     + rank: number
     + player: string
     + score: Score
   }
 }
 package "Layer 1 · Entities (Domain) / Identifiers and scores" #F6E2A0 {
-  class "GameId" as GameId <<value object>> {
+  class "GameId" as GameId {
     + value: string
     + equals(other: GameId): boolean
   }
-  class "LevelId" as LevelId <<value object>> {
+  class "LevelId" as LevelId {
     + value: string
     + equals(other: LevelId): boolean
   }
-  class "UserId" as UserId <<value object>> {
+  class "UserId" as UserId {
     + value: string
     + equals(other: UserId): boolean
   }
-  class "Score" as Score <<value object>> {
+  class "Score" as Score {
     + points: number
     + plus(other: Score): Score
     + isHigherThan(other: Score): boolean
   }
-  class "DomainError" as DomainError <<value object>> {
+  class "DomainError" as DomainError {
     + reason: string
   }
   enum "GameOutcome" as GameOutcome {
@@ -507,19 +507,19 @@ package "Layer 1 · Entities (Domain) / Identifiers and scores" #F6E2A0 {
   }
 }
 package "Layer 1 · Entities (Domain) / User values" #F6E2A0 {
-  class "Email" as Email <<value object>> {
+  class "Email" as Email {
     + value: string
   }
-  class "Username" as Username <<value object>> {
+  class "Username" as Username {
     + value: string
   }
-  class "PasswordHash" as PasswordHash <<value object>> {
+  class "PasswordHash" as PasswordHash {
     + value: string
   }
   enum "Role" as Role {
     'player' | 'admin'
   }
-  class "AuthTokens" as AuthTokens <<value object>> {
+  class "AuthTokens" as AuthTokens {
     + accessToken: string
     + refreshToken: string
   }
