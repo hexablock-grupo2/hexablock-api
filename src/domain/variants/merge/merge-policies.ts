@@ -1,5 +1,6 @@
 import { Optional } from '../../../common/optional';
-import { BestScorePerPlayerRanking } from '../../leaderboard/ranking/best-score-per-player-ranking';
+import { BestPerPlayerRanking } from '../../leaderboard/ranking/best-per-player-ranking';
+import { ScoreMetric } from '../../leaderboard/ranking-metric';
 import { IRankingPolicy } from '../../leaderboard/ranking-policy';
 import { GameId } from '../../shared/game-id';
 import { ILevelSectionValidator } from '../level-section-validator';
@@ -19,7 +20,11 @@ export class MergePolicies implements IVariantPolicyFactory {
     return Optional.none();
   }
 
+  createLevelRanking(): Optional<IRankingPolicy> {
+    return Optional.none();
+  }
+
   createBoardRanking(): IRankingPolicy {
-    return new BestScorePerPlayerRanking();
+    return new BestPerPlayerRanking(new ScoreMetric());
   }
 }

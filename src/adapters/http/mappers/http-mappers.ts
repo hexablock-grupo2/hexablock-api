@@ -78,7 +78,12 @@ export function toGameResult(dto: SubmitResultRequestDto): GameResult {
 }
 
 export function toEntryDto(entry: LeaderboardEntry): LeaderboardEntryDto {
-  return { rank: entry.rank, player: entry.player, score: entry.score.points };
+  return {
+    rank: entry.rank,
+    player: entry.player,
+    score: entry.score.isPresent() ? entry.score.value.points : null,
+    stars: entry.stars.isPresent() ? entry.stars.value : null,
+  };
 }
 
 /** A score from a request field: `null` or missing means no score. */

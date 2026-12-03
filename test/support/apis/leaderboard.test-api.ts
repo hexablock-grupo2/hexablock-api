@@ -42,11 +42,12 @@ export interface ExpectedScore {
   outcome: GameOutcome;
 }
 
-/** A ranked row in plain values. */
+/** A ranked row in plain values. Only the field the board measures is set. */
 export interface ExpectedRank {
   rank: number;
   player: string;
-  points: number;
+  points?: number;
+  stars?: number;
 }
 
 const CALLER_ID = 'u1';
@@ -220,5 +221,12 @@ export class LeaderboardTestAPI {
 }
 
 function toPlain(entry: LeaderboardEntry): ExpectedRank {
-  return { rank: entry.rank, player: entry.player, points: entry.score.points };
+  const plain: ExpectedRank = { rank: entry.rank, player: entry.player };
+  if (entry.score.isPresent()) {
+    plain.points = entry.score.value.points;
+  }
+  if (entry.stars.isPresent()) {
+    plain.stars = entry.stars.value;
+  }
+  return plain;
 }

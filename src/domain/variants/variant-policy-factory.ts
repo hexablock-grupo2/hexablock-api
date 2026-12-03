@@ -10,6 +10,8 @@ export interface IVariantPolicyFactory {
   createResultPolicy(): IResultPolicy;
   /** `none` for games without levels. */
   createLevelValidator(): Optional<ILevelSectionValidator<unknown>>;
+  /** The ranking of one level's board; `none` for games without levels. */
+  createLevelRanking(): Optional<IRankingPolicy>;
   /** The ranking of the game's overall board. */
   createBoardRanking(): IRankingPolicy;
 }

@@ -12,8 +12,21 @@ export class LeaderboardEntryDto {
   @ApiProperty({ example: 'ana_01' })
   player!: string;
 
-  @ApiProperty({ example: 320, minimum: 0 })
-  score!: number;
+  @ApiProperty({
+    example: 320,
+    minimum: 0,
+    nullable: true,
+    description: 'Points; null on boards ranked by stars (Hexa Fit).',
+  })
+  score!: number | null;
+
+  @ApiProperty({
+    example: 3,
+    minimum: 0,
+    nullable: true,
+    description: 'Stars; set only on boards ranked by stars (Hexa Fit).',
+  })
+  stars!: number | null;
 }
 
 export class LeaderboardQueryDto {

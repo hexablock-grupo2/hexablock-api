@@ -159,7 +159,7 @@ describe('progress and leaderboard routes', () => {
     // Assert
     expect(post.status).toBe(201);
     expect(get.status).toBe(200);
-    expect(get.body).toEqual([{ rank: 1, player: 'ana_01', score: 100 }]);
+    expect(get.body).toEqual([{ rank: 1, player: 'ana_01', score: 100, stars: null }]);
   });
 
   // api-from-class-diagram-v0/U12/T13
@@ -273,6 +273,7 @@ describe('progress and leaderboard routes', () => {
   it('should_answer_400_and_store_nothing_when_the_body_game_differs_from_the_path', async () => {
     // Arrange
     const body = RequestMother.result('hexa-sort', { outcome: 'victory', levelId: 'hexa-sort-01' });
+    const fitBefore = await api.http.get('/leaderboards/hexa-fit').set(...bearer);
 
     // Act
     const response = await api.http
@@ -285,7 +286,7 @@ describe('progress and leaderboard routes', () => {
     expect(response.body.error.code).toBe('validation-failed');
     const fit = await api.http.get('/leaderboards/hexa-fit').set(...bearer);
     const sort = await api.http.get('/leaderboards/hexa-sort').set(...bearer);
-    expect(fit.body).toEqual([]);
+    expect(fit.body).toEqual(fitBefore.body);
     expect(sort.body).toEqual([]);
   });
 
@@ -323,7 +324,7 @@ describe('progress and leaderboard routes', () => {
 
     // Assert
     expect(response.status).toBe(200);
-    expect(response.body).toEqual([{ rank: 1, player: 'ana_01', score: 100 }]);
+    expect(response.body).toEqual([{ rank: 1, player: 'ana_01', score: 100, stars: null }]);
   });
 
   // pr7-review-fixes/U3/T8
@@ -372,6 +373,52 @@ describe('progress and leaderboard routes', () => {
   );
 });
 
+describe('leaderboard entry fields', () => {
+  let api: ApiTestClient;
+  let bearer: [string, string];
+
+  beforeEach(async () => {
+    api = await ApiTestClient.start();
+    bearer = ApiTestClient.bearer((await api.registerAndLogin()).accessToken);
+  });
+
+  afterEach(() => api.close());
+
+  // pr7-review-fixes/U8/T12
+  it('should_report_stars_and_no_score_when_entry_is_from_fit', async () => {
+    // Arrange
+    await api.http
+      .post('/leaderboards/hexa-fit/results')
+      .set(...bearer)
+      .send(RequestMother.fitResult({ stars: 2 }))
+      .expect(201);
+
+    // Act
+    const board = await api.http.get('/leaderboards/hexa-fit').set(...bearer);
+
+    // Assert
+    expect(board.status).toBe(200);
+    expect(board.body).toEqual([{ rank: 1, player: 'ana_01', score: null, stars: 2 }]);
+  });
+
+  // pr7-review-fixes/U8/T13
+  it('should_report_score_and_null_stars_when_entry_is_from_lines', async () => {
+    // Arrange
+    await api.http
+      .post('/leaderboards/hexa-lines/results')
+      .set(...bearer)
+      .send(RequestMother.result('hexa-lines', { score: 180 }))
+      .expect(201);
+
+    // Act
+    const board = await api.http.get('/leaderboards/hexa-lines').set(...bearer);
+
+    // Assert
+    expect(board.status).toBe(200);
+    expect(board.body).toEqual([{ rank: 1, player: 'ana_01', score: 180, stars: null }]);
+  });
+});
+
 describe('public leaderboard reads with a bad token', () => {
   const clock = new FakeClock();
   let api: ApiTestClient;
@@ -406,7 +453,7 @@ describe('public leaderboard reads with a bad token', () => {
 
     // Assert
     expect(board.status).toBe(200);
-    expect(board.body).toEqual([{ rank: 1, player: 'ana_01', score: 100 }]);
+    expect(board.body).toEqual([{ rank: 1, player: 'ana_01', score: 100, stars: null }]);
     expect(progress.status).toBe(401);
   });
 });
