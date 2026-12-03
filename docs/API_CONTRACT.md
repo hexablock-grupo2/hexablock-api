@@ -10,7 +10,7 @@ The binding contract is the Pact file the app publishes (`hexablock-app-hexabloc
 
 - The app's pact goes in [`test/contract/pacts/`](../test/contract/pacts/). `npm run test:contract` replays every interaction against the real API (SQLite in memory) and fails with a per-interaction diff. With no pact in the folder the run is skipped with a warning.
 - CI runs the same command in the `contract` job on every pull request.
-- A small sample pact written from this document is always verified, so the harness itself is tested.
+- A small sample pact written from this document is always verified, so the harness itself is tested. It covers register, login, refresh, progress, Fit and Sort results, boards, levels and an invalid level upload.
 
 ## Conventions
 
@@ -134,7 +134,7 @@ Rules the server enforces on `PUT` (any failure is `422 invalid-level`):
 - At most 64 figure cells and 16 pieces. The solver also has a search budget: a level it cannot decide within it is rejected as "too complex to check".
 - `maxMoves` and `maxTimeMs` are integers `>= 1`.
 
-The seed levels give each piece's cells relative to its own origin (the server does not check this).
+The seed levels give each piece's cells relative to its own origin (the server does not check this). At startup the server validates every seed level file with its game's validator, the same one `PUT` uses; a file that is invalid, belongs to an unregistered game or to a game without levels stops the start, naming the file. The seed only inserts missing levels.
 
 **Sort section (provisional, D10).**
 
@@ -261,7 +261,7 @@ A Fit entry has `"bestScore": null` and `"best": null` on its levels.
 ### POST /leaderboards/{gameId}/results
 
 - Auth: bearer.
-- Body: `{ "gameId", "levelId"?, "outcome", "score"?, "stars"? }`. The body `gameId` must equal the path. `outcome` is `inProgress`, `victory` or `defeat`; `score` an integer from `0` to `2147483647`, or `null` or missing; `stars` an integer `0` to `3`.
+- Body: `{ "gameId", "levelId"?, "outcome", "score"?, "stars"? }`. The body `gameId` must equal the path. `outcome` is `inProgress`, `victory` or `defeat`; `score` an integer from `0` to `2147483647`, or `null` or missing; `stars` an integer `0` to `3`, or `null` or missing.
 - Accepted results per game:
 
 | Game | `levelId` | `outcome` | `score` | `stars` |
@@ -294,7 +294,7 @@ A Fit result with a score, and a Sort, Lines or Merge result without one, answer
 
 - Auth: bearer, **admin only**. The game client does not call it.
 - Body: `{ "gameId", "order", "schemaVersion", "section" }`. `gameId` must equal the path; `order` is an integer from `1` to `2147483647` (outside that range: `400 validation-failed`) unused by another level of the game; `schemaVersion` must be `1`.
-- Success: `201` when the level is new, `200` when it replaces an existing one. Both echo the `LevelDto` as sent; the stored `section` keeps only the fields the game's validator knows (read it back with `GET` levels).
+- Success: `201` when the level is new, `200` when it replaces an existing one. Both answer the level **as stored** (a `LevelDto`), not the request body: the `section` keeps only the fields the game's validator knows, and unknown fields are dropped.
 - Errors: `validation-failed` (400, also a `levelId` already stored under another game), `unauthenticated` (401), `forbidden` (403), `unknown-game` (404), `invalid-level` (422, also an `order` already used), `game-has-no-levels` (422).
 
 ## To align at integration
