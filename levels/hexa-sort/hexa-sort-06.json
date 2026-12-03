@@ -6,6 +6,6 @@
   "section": {
     "radius": 2,
     "goals": 6,
-    "colors": ["red", "orange", "yellow", "green"]
+    "colors": ["red", "blue", "yellow", "green"]
   }
 }
