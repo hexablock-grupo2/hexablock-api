@@ -93,6 +93,8 @@ The bounded ones come first. The rest are unbounded on purpose; the reason is in
 | [`WithToken`](src/application/ports/driving/with-token.ts) | `M` | none (uses `Omit<M, 'userId'>`) | The envelope of a protected message: the raw token plus the message without `userId`. |
 | [`Result`](src/common/result.ts), [`Optional`](src/common/optional.ts) | `T`, `E` / `T` | none | Plain containers with no dependencies, usable by every layer. |
 
+Optional values are `Optional<T>`, never a `?` property or parameter. Default parameter values (`maxNodes = ...`, `overrides = NO_OVERRIDES`) are allowed.
+
 How to support a new `gameId`: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
 
 ## Design Patterns
@@ -308,6 +310,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `form
 - Hosting is not chosen yet (D13).
 - A Fit level is checked for solvability: an exact-cover search tries the pieces in all six rotations. The search is bounded by the size limits (64 cells, 16 pieces) and by a budget of `MAX_FIT_SOLVER_NODES = 200_000` steps. A level the solver cannot decide within the budget is rejected as "too complex to check", even if it could be solved. The app has its own copy of the check; the shared fixtures in `levels/fixtures/fit-solvability/` keep the two in agreement.
 - Fit results carry stars and no points, so the Fit boards rank by stars. Until the app reads `stars` and a nullable `score` in leaderboard entries, its leaderboard screen cannot show Fit boards.
+- Seeding only inserts: a changed level file does not update a level already in the database. Reset the database or use `PUT /games/{gameId}/levels/{levelId}`. Every file, also from a custom `LEVELS_DIR`, is validated by its game's variant at startup, and an invalid one stops the start naming the file.
 
 ## AI Usage Documentation
 

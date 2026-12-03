@@ -97,6 +97,7 @@ export interface Composition {
   readonly dataSource: DataSource;
   readonly useCases: UseCases;
   readonly levels: ILevelDefinitionRepository;
+  readonly registry: VariantRegistry;
   readonly users: IUserRepository;
   readonly hasher: IPasswordHasher;
   readonly ids: IIdGenerator;
@@ -204,5 +205,5 @@ export async function buildComposition(
     ),
   };
 
-  return { dataSource, useCases, levels, users, hasher, ids, logger };
+  return { dataSource, useCases, levels, registry, users, hasher, ids, logger };
 }

@@ -5,6 +5,7 @@ import { LevelId } from '../../../src/domain/shared/level-id';
 import { seedLevels } from '../../../src/frameworks/orm/seed/seed-levels';
 import { REPO_LEVELS_DIR } from '../../support/levels-dir';
 import { LevelDefinitionMother } from '../../support/mothers/level-definition.mother';
+import { VariantRegistryMother } from '../../support/mothers/variant-registry.mother';
 import { openInMemoryDataSource } from './sqlite-data-source';
 
 describe('TypeOrmLevelDefinitionRepository', () => {
@@ -78,12 +79,13 @@ describe('TypeOrmLevelDefinitionRepository', () => {
     // Arrange
     const fit = GameId.create('hexa-fit').getOrThrow();
     const sort = GameId.create('hexa-sort').getOrThrow();
-    await seedLevels(repository, REPO_LEVELS_DIR);
+    const registry = VariantRegistryMother.allFour();
+    await seedLevels(repository, registry, REPO_LEVELS_DIR);
     const fitAfterFirst = await repository.findByGame(fit);
     const sortAfterFirst = await repository.findByGame(sort);
 
     // Act
-    await seedLevels(repository, REPO_LEVELS_DIR);
+    await seedLevels(repository, registry, REPO_LEVELS_DIR);
 
     // Assert
     const fitAfterSecond = await repository.findByGame(fit);
@@ -96,12 +98,13 @@ describe('TypeOrmLevelDefinitionRepository', () => {
 
   it('should_keep_an_admin_edit_when_seeding_again', async () => {
     // Arrange
-    await seedLevels(repository, REPO_LEVELS_DIR);
+    const registry = VariantRegistryMother.allFour();
+    await seedLevels(repository, registry, REPO_LEVELS_DIR);
     const edited = LevelDefinitionMother.validFit({ id: 'hexa-fit-01', order: 1 });
     await repository.save(edited);
 
     // Act
-    await seedLevels(repository, REPO_LEVELS_DIR);
+    await seedLevels(repository, registry, REPO_LEVELS_DIR);
 
     // Assert
     const found = await repository.findById(edited.levelId);
