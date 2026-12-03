@@ -4,6 +4,8 @@
  * - esm: test/integration/http (*.spec.ts) and test/integration/e2e (*.e2e-spec.ts), which boot
  *   or import Nest. Needs `--experimental-vm-modules` (the npm scripts pass it). Specs of this
  *   project cannot use the `jest` global.
+ * Contract tests (test/contract) run only through `npm run test:contract`, with their own config
+ * (test/contract/jest.contract.config.cjs), so they stay out of `npm test` and the coverage gate.
  * Coverage is split too: istanbul cannot merge the CJS and ESM builds of one file, so each
  * source file is instrumented by exactly one project. esm owns the HTTP and composition code
  * (HTTP_COVERAGE_SCOPE), cjs owns the rest. The thresholds still apply to the merged report.
@@ -24,7 +26,11 @@ module.exports = {
       displayName: 'cjs',
       preset: 'ts-jest',
       testMatch: ['<rootDir>/test/**/*.spec.ts'],
-      testPathIgnorePatterns: [...shared.testPathIgnorePatterns, '/test/integration/http/'],
+      testPathIgnorePatterns: [
+        ...shared.testPathIgnorePatterns,
+        '/test/integration/http/',
+        '/test/contract/',
+      ],
       coveragePathIgnorePatterns: ['/node_modules/', HTTP_COVERAGE_SCOPE],
     },
     {
