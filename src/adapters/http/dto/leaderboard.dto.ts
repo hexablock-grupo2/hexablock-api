@@ -77,10 +77,16 @@ export class SubmitResultRequestDto {
   @Max(INT32_MAX)
   score?: number | null;
 
-  @ApiPropertyOptional({ example: 3, minimum: 0, maximum: 3, description: 'Hexa Fit only.' })
+  @ApiPropertyOptional({
+    example: 3,
+    minimum: 0,
+    maximum: 3,
+    nullable: true,
+    description: 'Hexa Fit only.',
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(3)
-  stars?: number;
+  stars?: number | null;
 }
