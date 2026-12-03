@@ -5,7 +5,7 @@
   "schemaVersion": 1,
   "section": {
     "radius": 2,
-    "goals": 10,
-    "colors": ["red", "orange", "yellow", "green", "blue", "purple"]
+    "goals": 7,
+    "colors": ["red", "blue", "yellow", "green", "purple", "orange"]
   }
 }
