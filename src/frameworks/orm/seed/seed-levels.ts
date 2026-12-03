@@ -40,7 +40,7 @@ export function toDefinition(level: SeedLevel, registry: VariantRegistry): Level
 /**
  * Inserts each level of the JSON files in `levelsDir` whose id is absent, with the section parsed
  * by its variant. Never overwrites an existing level. Throws, naming the file, when a level is
- * invalid, so startup stops.
+ * invalid or its order is already used in the game, so startup stops.
  */
 export async function seedLevels(
   repository: ILevelDefinitionRepository,
@@ -50,8 +50,14 @@ export async function seedLevels(
   for (const level of readJsonLevelFiles(levelsDir)) {
     const definition = toDefinition(level, registry);
     const existing = await repository.findById(definition.levelId);
-    if (!existing.isPresent()) {
-      await repository.save(definition);
+    if (existing.isPresent()) continue;
+    const siblings = await repository.findByGame(definition.gameId);
+    if (siblings.some((other) => other.order === definition.order)) {
+      throw new Error(
+        `Invalid seed level ${level.gameId}/${level.levelId}.json: ` +
+          `order ${definition.order} is already used`,
+      );
     }
+    await repository.save(definition);
   }
 }

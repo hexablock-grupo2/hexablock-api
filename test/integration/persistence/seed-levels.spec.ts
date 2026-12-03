@@ -57,6 +57,21 @@ describe('seedLevels', () => {
     );
   });
 
+  // FIX-A2/R1
+  it('should_fail_startup_naming_the_file_when_two_seed_levels_share_an_order', async () => {
+    // Arrange
+    writeFile(dir, 'hexa-sort/hexa-sort-01.json', levelJson('hexa-sort', 'hexa-sort-01', 1));
+    writeFile(dir, 'hexa-sort/hexa-sort-02.json', levelJson('hexa-sort', 'hexa-sort-02', 1));
+
+    // Act
+    const seed = seedLevels(repository, VariantRegistryMother.allFour(), dir);
+
+    // Assert
+    await expect(seed).rejects.toThrow(
+      'Invalid seed level hexa-sort/hexa-sort-02.json: order 1 is already used',
+    );
+  });
+
   // FIX-A/F1
   it('should_not_update_an_existing_level_when_its_file_changes', async () => {
     // Arrange
