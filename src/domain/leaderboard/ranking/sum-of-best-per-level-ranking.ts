@@ -2,7 +2,7 @@ import { LeaderboardEntry } from '../leaderboard-entry';
 import { LeaderboardScore } from '../leaderboard-score';
 import { IRankingMetric } from '../ranking-metric';
 import { IRankingPolicy } from '../ranking-policy';
-import { RankingCandidate, toRankedEntries } from './ranking-order';
+import { isBetter, RankingCandidate, toRankedEntries } from './ranking-order';
 
 /**
  * One row per player: the sum of their best value of the metric in each level. The time of a row
@@ -26,11 +26,7 @@ export class SumOfBestPerLevelRanking implements IRankingPolicy {
       };
       const levels = bestByUserAndLevel.get(row.userId.value) ?? new Map();
       const current = levels.get(levelKey);
-      if (
-        current === undefined ||
-        candidate.value > current.value ||
-        (candidate.value === current.value && candidate.reachedAt < current.reachedAt)
-      ) {
+      if (current === undefined || isBetter(candidate, current)) {
         levels.set(levelKey, candidate);
       }
       bestByUserAndLevel.set(row.userId.value, levels);

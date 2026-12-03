@@ -2,7 +2,7 @@ import { LeaderboardEntry } from '../leaderboard-entry';
 import { LeaderboardScore } from '../leaderboard-score';
 import { IRankingMetric } from '../ranking-metric';
 import { IRankingPolicy } from '../ranking-policy';
-import { RankingCandidate, toRankedEntries } from './ranking-order';
+import { isBetter, RankingCandidate, toRankedEntries } from './ranking-order';
 
 /** One row per player: their best value of the metric. Ranks per-level boards and the Lines and Merge boards. */
 export class BestPerPlayerRanking implements IRankingPolicy {
@@ -27,11 +27,4 @@ export class BestPerPlayerRanking implements IRankingPolicy {
     }
     return toRankedEntries([...bestByUser.values()], limit, this.metric);
   }
-}
-
-function isBetter(candidate: RankingCandidate, current: RankingCandidate): boolean {
-  return (
-    candidate.value > current.value ||
-    (candidate.value === current.value && candidate.reachedAt < current.reachedAt)
-  );
 }
