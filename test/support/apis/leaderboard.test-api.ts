@@ -18,6 +18,7 @@ import { LevelId } from '../../../src/domain/shared/level-id';
 import { Score } from '../../../src/domain/shared/score';
 import { User } from '../../../src/domain/users/user';
 import { UserId } from '../../../src/domain/users/user-id';
+import { VariantRegistry } from '../../../src/domain/variants/variant-registry';
 import { FakeClock } from '../fakes/fake-clock';
 import { LevelDefinitionMother } from '../mothers/level-definition.mother';
 import { UserMother } from '../mothers/user.mother';
@@ -70,8 +71,7 @@ export class LeaderboardTestAPI {
 
   private outcome?: Result<unknown, AppError>;
 
-  constructor() {
-    const registry = VariantRegistryMother.allFour();
+  constructor(registry: VariantRegistry = VariantRegistryMother.allFour()) {
     this.levels.findById.mockImplementation(async (id) =>
       Optional.ofNullable(this.storedLevels.get(id.value)),
     );
@@ -99,11 +99,7 @@ export class LeaderboardTestAPI {
 
   givenTheLevelExists(levelId: string): this {
     const gameId = levelId.replace(/-\d+$/, '');
-    const definition =
-      gameId === 'hexa-sort'
-        ? LevelDefinitionMother.validSort({ id: levelId })
-        : LevelDefinitionMother.validFit({ id: levelId });
-    this.storedLevels.set(levelId, definition);
+    this.storedLevels.set(levelId, levelOf(gameId, levelId));
     return this;
   }
 
@@ -217,6 +213,17 @@ export class LeaderboardTestAPI {
       throw new Error('expected the board request to succeed');
     }
     return outcome.value as LeaderboardEntry[];
+  }
+}
+
+function levelOf(gameId: string, levelId: string): LevelDefinition {
+  switch (gameId) {
+    case 'hexa-sort':
+      return LevelDefinitionMother.validSort({ id: levelId });
+    case 'hexa-fit':
+      return LevelDefinitionMother.validFit({ id: levelId });
+    default:
+      return LevelDefinitionMother.ofGame(gameId, { id: levelId });
   }
 }
 

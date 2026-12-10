@@ -63,4 +63,18 @@ describe('VariantRegistryMother', () => {
       expect(found.isPresent() && found.value.gameId.value).toBe(id);
     }
   });
+
+  // api-delivery-final/U4/T8
+  it('should_contain_the_four_real_variants_and_hexa_fill_when_with_fake_is_used', () => {
+    // Arrange
+    const ids = ['hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge', 'hexa-fill'];
+
+    // Act
+    const registry = VariantRegistryMother.withFake();
+
+    // Assert
+    expect([...registry.ids()].sort()).toEqual([...ids].sort());
+    const fake = registry.byId(GameId.create('hexa-fill').getOrThrow());
+    expect(fake.isPresent() && fake.value.createLevelValidator().isPresent()).toBe(true);
+  });
 });
