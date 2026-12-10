@@ -93,7 +93,7 @@ The bounded ones come first. The rest are unbounded on purpose; the reason is in
 | [`WithToken`](src/application/ports/driving/with-token.ts) | `M` | none (uses `Omit<M, 'userId'>`) | The envelope of a protected message: the raw token plus the message without `userId`. |
 | [`Result`](src/common/result.ts), [`Optional`](src/common/optional.ts) | `T`, `E` / `T` | none | Plain containers with no dependencies, usable by every layer. |
 
-Optional values are `Optional<T>`, never a `?` property or parameter. Default parameter values (`maxNodes = ...`, `overrides = NO_OVERRIDES`) are allowed.
+Optional values are `Optional<T>`, never a `?` property or parameter. Default parameter values (`overrides = NO_OVERRIDES`) are allowed.
 
 How to support a new `gameId`: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
 
@@ -105,7 +105,7 @@ How to support a new `gameId`: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.
 | Creational | **Registry** | [`VariantRegistry`](src/domain/variants/variant-registry.ts), filled in [`composition.ts`](src/frameworks/nest/composition.ts) | Finds the factory of a `gameId` without conditionals; a fifth variant is one `register()` line. |
 | Structural | **Decorator / Proxy** (AOP) | [`src/adapters/decorators/`](src/adapters/decorators) | Logging, metrics, errors, authentication and cache wrap the generic use cases. See [AOP](#aop). |
 | Structural | **Repository / Adapter** | [`TypeOrmProgressRepository`](src/adapters/persistence/typeorm-progress-repository.ts) and the other three repositories; [`BcryptPasswordHasher`](src/adapters/security/bcrypt-password-hasher.ts); [`JwtTokenService`](src/adapters/security/jwt-token-service.ts) | Use cases see only a port; the database or library can change without touching them. |
-| Behavioural | **Strategy** (mandatory) | [`IResultPolicy`](src/domain/variants/result-policy.ts), [`ILevelSectionValidator`](src/domain/variants/level-section-validator.ts), [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts) with [`BestPerPlayerRanking`](src/domain/leaderboard/ranking/best-per-player-ranking.ts) and [`SumOfBestPerLevelRanking`](src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts), each parametrised by an [`IRankingMetric`](src/domain/leaderboard/ranking-metric.ts); [`IFitSolver`](src/domain/variants/fit/fit-solver.ts) | The rule that changes per game is a replaceable object, not a branch. The metric is a second strategy: what a board measures (points or stars) is separate from how it ranks. |
+| Behavioural | **Strategy** (mandatory) | [`IResultPolicy`](src/domain/variants/result-policy.ts), [`ILevelSectionValidator`](src/domain/variants/level-section-validator.ts), [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts) with [`BestPerPlayerRanking`](src/domain/leaderboard/ranking/best-per-player-ranking.ts) and [`SumOfBestPerLevelRanking`](src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts), each parametrised by an [`IRankingMetric`](src/domain/leaderboard/ranking-metric.ts) | The rule that changes per game is a replaceable object, not a branch. The metric is a second strategy: what a board measures (points or stars) is separate from how it ranks. |
 | Behavioural | **Optional / Null Object** | [`Optional.none()`](src/common/optional.ts) returned by `createLevelValidator()` of Lines and Merge | "This game has no levels" is a value, so no `if gameId == ...` is needed. |
 
 ## SOLID Principles
@@ -266,9 +266,8 @@ On first start the 15 Fit and 10 Sort levels are seeded. To log in as admin loca
 
 The levels are JSON files in [`levels/`](levels), one folder per game named by its id, one file per level named by the level id (`levels/hexa-fit/hexa-fit-01.json`). Each file has the client's `LevelDto` shape: `{ id, gameId, order, schemaVersion, section }`. At startup [`json-level-files.ts`](src/frameworks/orm/seed/json-level-files.ts) reads them and [`seed-levels.ts`](src/frameworks/orm/seed/seed-levels.ts) inserts the ones that are absent; it never overwrites an edited level. Set `LEVELS_DIR` to read another folder.
 
-- [`levels/fixtures/fit-solvability/`](levels/fixtures/fit-solvability): small Fit levels shared with the app (`solvable-*.json`, `unsolvable-*.json`) so both solvability checks agree. They are never seeded.
 - [`levels/manifest.json`](levels/manifest.json): the SHA-256 of every file, so a changed file that was not re-hashed fails a test. `npm run levels:manifest` regenerates it.
-- `npm run levels:sync -- <app levels dir>` copies the app's level and fixture files into `levels/` and refreshes the manifest. The app is the source of the files once it adopts them.
+- `npm run levels:sync -- <app levels dir>` copies the app's level files into `levels/` and refreshes the manifest. The app is the source of the files once it adopts them.
 
 ## Running Tests
 
@@ -308,7 +307,8 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `form
 - Two progress pushes at the same time are not atomic; one may overwrite the other. The next push fixes it, because the merge keeps the best of both and is idempotent.
 - The Fit and Sort level section fields (D10) and the overall board metric for Fit and Sort (D14) are provisional until the client team confirms them.
 - Hosting is not chosen yet (D13).
-- A Fit level is checked for solvability: an exact-cover search tries the pieces in all six rotations. The search is bounded by the size limits (64 cells, 16 pieces) and by a budget of `MAX_FIT_SOLVER_NODES = 200_000` steps. A level the solver cannot decide within the budget is rejected as "too complex to check", even if it could be solved. The app has its own copy of the check; the shared fixtures in `levels/fixtures/fit-solvability/` keep the two in agreement.
+- A Fit level is checked for structure, size (64 cells, 16 pieces) and area.
+- A Fit piece whose cells are not connected is accepted when the area matches.
 - Fit results carry stars and no points, so the Fit boards rank by stars. Until the app reads `stars` and a nullable `score` in leaderboard entries, its leaderboard screen cannot show Fit boards.
 - Seeding only inserts: a changed level file does not update a level already in the database. Reset the database or use `PUT /games/{gameId}/levels/{levelId}`. Every file, also from a custom `LEVELS_DIR`, is validated by its game's variant at startup, and an invalid one stops the start naming the file.
 
