@@ -55,7 +55,7 @@ Status: **Adopted** = the recommended answer used for the implementation baselin
 | D8 | Leaderboard read access | Reads are public, no token (changed from "all authenticated users" by [ADR-0002](0002-public-leaderboard-reads.md)) | Confirmed |
 | D9 | Can the server trust scores | A: accept scores after plausibility checks | Adopted |
 | D10 | Wire schemas for levels and progress | `ProgressDto.levels[]` typed; section fields as in `docs/API_CONTRACT.md`; the app adopts the level files in `levels/` | Confirmed |
-| D11 | Where libraries may live in C3 | A: one hop, libraries in `adapters/persistence` and `adapters/security` | Adopted, app team to confirm |
+| D11 | Where libraries may live in C3 | A: one hop, libraries in `adapters/persistence` and `adapters/security` | Confirmed |
 | D12 | Error-code style | A: kebab-case, reusing the client codes | Settled (copied from app) |
 | D13 | Hosting, HTTPS and CORS | Decided: hosting is led by a teammate outside this plan; the hosted URL goes in the README when live | Decided |
 | D14 | What the per-game board ranks for Fit and Sort | Fit by stars, Sort by sum of best scores per level (the Fit overall board sums each player's best stars per level) | Decided |
@@ -77,7 +77,7 @@ Status: **Adopted** = the recommended answer used for the implementation baselin
   - Each unit adds tests (AAA, `should_<expected>_when_<condition>`) and keeps coverage above the D15 gate.
   - The composition root (`src/frameworks/nest/`) is the only place that wires implementations.
   - The app's pact stays verified by `npm run test:contract` (D16); a contract change updates `docs/API_CONTRACT.md`.
-- **Still open:** hosting is led by a teammate outside this plan (D13); the hosted URL goes in the README when the API is live. D11 still needs the app team's confirmation.
+- **Still open:** hosting is led by a teammate outside this plan (D13); the hosted URL goes in the README when the API is live.
 
 ## AI assistance
 
