@@ -10,8 +10,12 @@ interface FitLevelFile {
   readonly section: {
     readonly figure: readonly HexCell[];
     readonly pieces: readonly { readonly cells: readonly HexCell[] }[];
+    readonly thresholds: { readonly maxMoves: number };
   };
 }
+
+/** Fewest 60-degree turn steps any solution needs, per Hexa Fit level in `order`. */
+const MIN_TURN_STEPS = [0, 1, 1, 1, 2, 3, 2, 3, 4, 4, 4, 4, 5, 6, 8];
 
 function readLevels<T>(gameId: string): T[] {
   const dir = join(REPO_LEVELS_DIR, gameId);
@@ -92,5 +96,20 @@ describe('designed levels', () => {
     // Assert
     expect(nonStraightPieces.length).toBeGreaterThan(0);
     expect(nonParallelogramFigures.length).toBeGreaterThan(0);
+  });
+
+  // delivery-round/fit-move-limits/T1
+  it('should_set_max_moves_to_pieces_plus_turns_plus_corrections_when_fit_levels_are_read', () => {
+    // Arrange
+    const expected = fitLevels.map((level, index) => {
+      const pieces = level.section.pieces.length;
+      return pieces + MIN_TURN_STEPS[index] + 2 * Math.ceil(pieces / 3);
+    });
+
+    // Act
+    const actual = fitLevels.map((level) => level.section.thresholds.maxMoves);
+
+    // Assert
+    expect(actual).toEqual(expected);
   });
 });

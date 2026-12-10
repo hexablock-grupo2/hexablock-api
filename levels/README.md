@@ -26,9 +26,10 @@ All 15 Hexa Fit levels passed the exact-cover placement check at PR #7 commit `7
 
 **How difficulty grows.** From one level to the next the figure never has fewer cells and the level never has fewer pieces (4 → 37 cells, 2 → 9 pieces). Each level adds a new idea: a new piece shape, a new kind of figure (hexagon, ring, star, hourglass), or a new trap (identical pieces facing different ways, mirror pairs). The fewest pieces the player must turn grows from 0 (level 1) to 5 (levels 13 to 15), and from level 5 on each level has a single solution, up to turning the whole figure.
 
-**Star-threshold rule.** The app gives one star for finishing, one for finishing within `maxMoves` moves and one for finishing within `maxTimeMs` (`FitStarRating` in the app's `hexa_variants` package). Placing, removing, undoing and redoing a piece count as moves; turning a piece does not. So the minimum number of moves is the number of pieces `P`, and:
+**Star-threshold rule.** The app gives one star for finishing, one for finishing within `maxMoves` moves and one for finishing within `maxTimeMs` (the app computes the stars in `FitScoring` and `ScoreStarRating`). Placing, removing, undoing and redoing a piece count as moves, and so does turning a piece: one move per 60° step. So the minimum number of moves is the number of pieces `P` plus the fewest turn steps `T` that any solution needs (each piece takes the shorter way round, so at most 3 steps), and:
 
-- `maxMoves = P + 2 × ⌈P / 3⌉`: the minimum, plus one correction (take a piece off and put it back, 2 moves) for each started group of three pieces.
+- `maxMoves = P + T + 2 × ⌈P / 3⌉`: the minimum, plus one correction (take a piece off and put it back, 2 moves) for each started group of three pieces.
+- `T` per level, from `hexa-fit-01` to `hexa-fit-15`: 0, 1, 1, 1, 2, 3, 2, 3, 4, 4, 4, 4, 5, 6, 8. So `maxMoves` is 4, 5, 5, 6, 7, 11, 10, 11, 13, 13, 13, 14, 18, 19, 23.
 - `maxTimeMs = (20 + 10 × P + 2 × cells) × 1000`: 20 s to read the figure, 10 s per piece and 2 s per cell.
 
 The time limits are a first estimate; the team should tune them after playtesting.

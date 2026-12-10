@@ -350,7 +350,7 @@
       }
     ],
     "thresholds": {
-      "maxMoves": 15,
+      "maxMoves": 23,
       "maxTimeMs": 184000
     }
   }
