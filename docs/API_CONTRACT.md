@@ -187,7 +187,7 @@ Every route can answer `internal`.
 
 ### CORS
 
-Browsers (the PWA) can call the API only from origins listed in the server's `CORS_ORIGINS` setting. Other origins get no `Access-Control-Allow-Origin` header and the browser blocks the response. By default no origin is allowed. Native apps are not affected by CORS.
+Browsers (the PWA) can call the API only from origins listed in the server's `CORS_ORIGINS` setting. Other origins get no `Access-Control-Allow-Origin` header and the browser blocks the response. By default no origin is allowed. Native apps are not affected by CORS. `ETag` is exposed to browser clients through CORS, so the PWA can read it for conditional requests.
 
 ## Endpoints
 

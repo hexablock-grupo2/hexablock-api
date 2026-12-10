@@ -38,7 +38,10 @@ export async function createApp(
   app.useGlobalFilters(
     new AllExceptionsFilter(composition.logger, config.nodeEnv !== 'production'),
   );
-  if (config.corsOrigins.length > 0) app.enableCors({ origin: [...config.corsOrigins] });
+  // `ETag` is exposed so browser clients can read it for conditional requests.
+  if (config.corsOrigins.length > 0) {
+    app.enableCors({ origin: [...config.corsOrigins], exposedHeaders: ['ETag'] });
+  }
   setupSwagger(app);
 
   await app.init();
