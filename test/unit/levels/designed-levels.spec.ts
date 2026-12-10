@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { rotateCells60 } from '../../../src/domain/variants/fit/fit-solver';
 import { HexCell } from '../../../src/domain/variants/fit/hex-cell';
+import { rotateCells60 } from '../../support/hex-rotation';
 import { REPO_LEVELS_DIR } from '../../support/levels-dir';
 
 interface FitLevelFile {

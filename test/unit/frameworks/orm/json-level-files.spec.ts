@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJsonLevelFiles } from '../../../../src/frameworks/orm/seed/json-level-files';
-import { REPO_LEVELS_DIR, levelJson, makeTempDir, writeFile } from '../../../support/levels-dir';
+import { levelJson, makeTempDir, writeFile } from '../../../support/levels-dir';
 
 describe('readJsonLevelFiles', () => {
   const tempDirs: string[] = [];
@@ -14,20 +14,6 @@ describe('readJsonLevelFiles', () => {
 
   afterEach(() => {
     for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true });
-  });
-
-  // pr7-review-fixes/U7/T4
-  it('should_skip_fixtures_when_seed_levels_are_read', () => {
-    // Arrange
-    const dir = REPO_LEVELS_DIR;
-
-    // Act
-    const levels = readJsonLevelFiles(dir);
-
-    // Assert
-    expect(levels).toHaveLength(25);
-    expect(levels.map((level) => level.gameId)).not.toContain('fixtures');
-    expect(levels.some((level) => level.levelId.includes('solvable'))).toBe(false);
   });
 
   // pr7-review-fixes/U7/T5

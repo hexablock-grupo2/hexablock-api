@@ -1,27 +1,9 @@
 import { InvalidLevel } from '../../../../src/domain/levels/invalid-level';
 import { FitLevelSectionValidator } from '../../../../src/domain/variants/fit/fit-level-section-validator';
-import {
-  FitSolver,
-  FitSolverVerdict,
-  IFitSolver,
-  rotateCells60,
-} from '../../../../src/domain/variants/fit/fit-solver';
 import { HexCell } from '../../../../src/domain/variants/fit/hex-cell';
 import { LevelDefinitionMother } from '../../../support/mothers/level-definition.mother';
 
-const validator = new FitLevelSectionValidator(new FitSolver());
-
-/** Records its calls and answers a fixed verdict. */
-class FakeSolver implements IFitSolver {
-  calls = 0;
-
-  constructor(private readonly answer: FitSolverVerdict) {}
-
-  verdict(): FitSolverVerdict {
-    this.calls++;
-    return this.answer;
-  }
-}
+const validator = new FitLevelSectionValidator();
 
 /** A `w` by `h` parallelogram of cells. */
 function rectangle(w: number, h: number): HexCell[] {
@@ -43,51 +25,6 @@ function barsSection(length: number, count: number): unknown {
     pieces: Array.from({ length: count }, (_, index) => ({ id: index + 1, cells: bar(length) })),
     thresholds: { maxMoves: 50, maxTimeMs: 60000 },
   };
-}
-
-/** The shape's cells in the smallest of its six rotations, moved to the origin, as one string. */
-function canonicalKey(cells: readonly HexCell[]): string {
-  const keys: string[] = [];
-  let current = cells;
-  for (let step = 0; step < 6; step++) {
-    const sorted = [...current].sort((a, b) => a.r - b.r || a.q - b.q);
-    keys.push(sorted.map((c) => `${c.q - sorted[0].q},${c.r - sorted[0].r}`).join(';'));
-    current = rotateCells60(current);
-  }
-  return keys.sort()[0];
-}
-
-/** Every shape of `size` cells, counting a shape and its mirror image as different. */
-function shapesOfSize(size: number): HexCell[][] {
-  const neighbours = [
-    { q: 1, r: 0 },
-    { q: 0, r: 1 },
-    { q: -1, r: 1 },
-    { q: -1, r: 0 },
-    { q: 0, r: -1 },
-    { q: 1, r: -1 },
-  ];
-  let found = new Map<string, HexCell[]>([[canonicalKey([{ q: 0, r: 0 }]), [{ q: 0, r: 0 }]]]);
-  for (let n = 1; n < size; n++) {
-    const next = new Map<string, HexCell[]>();
-    for (const cells of found.values()) {
-      for (const cell of cells) {
-        for (const d of neighbours) {
-          const added = { q: cell.q + d.q, r: cell.r + d.r };
-          if (cells.some((c) => c.q === added.q && c.r === added.r)) continue;
-          const grown = [...cells, added];
-          next.set(canonicalKey(grown), grown);
-        }
-      }
-    }
-    found = next;
-  }
-  return [...found.values()];
-}
-
-/** 16 different shapes covering 64 cells: sizes 1 and 2, all three of size 3, all ten of size 4, a bar of 12. */
-function distinctShapes(): HexCell[][] {
-  return [...shapesOfSize(1), ...shapesOfSize(2), ...shapesOfSize(3), ...shapesOfSize(4), bar(12)];
 }
 
 type Section = ReturnType<typeof LevelDefinitionMother.fitSection>;
@@ -140,6 +77,7 @@ describe('FitLevelSectionValidator', () => {
   });
 
   // api-from-class-diagram-v0/U4/T11
+  // api-delivery-final/U1/T3
   it.each([1, -1])(
     'should_reject_the_fit_section_when_piece_area_differs_from_figure_area (delta %i)',
     (delta) => {
@@ -151,6 +89,7 @@ describe('FitLevelSectionValidator', () => {
 
       // Assert
       expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
+      expect(parsed.isErr() && parsed.error.reason).toContain('pieces cover');
     },
   );
 
@@ -268,8 +207,33 @@ describe('FitLevelSectionValidator', () => {
     expect(parsed.isErr() && parsed.error.reason).toContain('repeated');
   });
 
-  // pr7-review-fixes/U6/T1
-  it('should_reject_level_when_solver_finds_no_arrangement', () => {
+  // api-delivery-final/U1/T1
+  it('should_accept_level_when_areas_match_but_no_arrangement_exists', () => {
+    // Arrange: a bar of 3 and a bar of 2 cannot tile this figure, but the areas match (5 and 5).
+    const section = {
+      figure: [
+        { q: 0, r: -1 },
+        { q: 0, r: 0 },
+        { q: 1, r: 0 },
+        { q: 2, r: 0 },
+        { q: -1, r: 1 },
+      ],
+      pieces: [
+        { id: 1, cells: bar(3) },
+        { id: 2, cells: bar(2) },
+      ],
+      thresholds: { maxMoves: 6, maxTimeMs: 60000 },
+    };
+
+    // Act
+    const parsed = validator.parse(section);
+
+    // Assert
+    expect(parsed.isOk()).toBe(true);
+  });
+
+  // api-delivery-final/U1/T2
+  it('should_accept_level_when_a_piece_is_not_connected_and_area_matches', () => {
     // Arrange
     const section = withSection((s) => {
       s.pieces[1].cells = [
@@ -282,21 +246,7 @@ describe('FitLevelSectionValidator', () => {
     const parsed = validator.parse(section);
 
     // Assert
-    expect(parsed.isErr() && parsed.error.reason).toBe('the pieces cannot cover the figure');
-  });
-
-  // pr7-review-fixes/U6/T2
-  it('should_report_area_error_without_solving_when_areas_differ', () => {
-    // Arrange
-    const solver = new FakeSolver('solvable');
-    const section = LevelDefinitionMother.fitWithAreaMismatch(1).section;
-
-    // Act
-    const parsed = new FitLevelSectionValidator(solver).parse(section);
-
-    // Assert
-    expect(parsed.isErr() && parsed.error.reason).toContain('pieces cover');
-    expect(solver.calls).toBe(0);
+    expect(parsed.isOk()).toBe(true);
   });
 
   // pr7-review-fixes/U6/T3
@@ -314,15 +264,14 @@ describe('FitLevelSectionValidator', () => {
   // pr7-review-fixes/U6/T4
   it('should_reject_level_when_figure_exceeds_max_cells', () => {
     // Arrange
-    const solver = new FakeSolver('solvable');
     const section = barsSection(5, 13);
 
     // Act
-    const parsed = new FitLevelSectionValidator(solver).parse(section);
+    const parsed = validator.parse(section);
 
     // Assert
     expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
-    expect(solver.calls).toBe(0);
+    expect(parsed.isErr() && parsed.error.reason).toContain('more than 64 cells');
   });
 
   // pr7-review-fixes/U6/T5
@@ -340,95 +289,14 @@ describe('FitLevelSectionValidator', () => {
   // pr7-review-fixes/U6/T6
   it('should_reject_level_when_pieces_exceed_max_count', () => {
     // Arrange
-    const solver = new FakeSolver('solvable');
     const section = barsSection(2, 17);
 
     // Act
-    const parsed = new FitLevelSectionValidator(solver).parse(section);
+    const parsed = validator.parse(section);
 
     // Assert
     expect(parsed.isErr() && parsed.error).toBeInstanceOf(InvalidLevel);
-    expect(solver.calls).toBe(0);
-  });
-
-  // pr7-review-fixes/U6/T7
-  it('should_finish_within_budget_when_worst_case_level_at_limits_is_checked', () => {
-    // Arrange: 16 pieces of 4 cells in four shapes, and a figure of an 8x8 block minus its last
-    // cell plus a far-away cell. The search covers the block in countless ways before it finds
-    // that the lone cell cannot be covered.
-    const shapes: HexCell[][] = [
-      bar(4),
-      [
-        { q: 0, r: 0 },
-        { q: 1, r: 0 },
-        { q: 0, r: 1 },
-        { q: 1, r: 1 },
-      ],
-      [
-        { q: 0, r: 0 },
-        { q: 1, r: 0 },
-        { q: 2, r: 0 },
-        { q: 0, r: 1 },
-      ],
-      [
-        { q: 0, r: 0 },
-        { q: 1, r: 0 },
-        { q: 2, r: 0 },
-        { q: 1, r: 1 },
-      ],
-    ];
-    const section = {
-      figure: [...rectangle(8, 8).slice(0, 63), { q: 30, r: 30 }],
-      pieces: Array.from({ length: 16 }, (_, index) => ({
-        id: index + 1,
-        cells: shapes[index % shapes.length],
-      })),
-      thresholds: { maxMoves: 50, maxTimeMs: 60000 },
-    };
-    const started = performance.now();
-
-    // Act
-    const parsed = validator.parse(section);
-    const elapsedMs = performance.now() - started;
-
-    // Assert
-    expect(parsed.isErr() && parsed.error.reason).toBe('the level is too complex to check');
-    expect(elapsedMs).toBeLessThan(2000);
-  });
-
-  // pr7-review-fixes/FIX-B/F3
-  it('should_finish_within_budget_when_level_has_sixteen_distinct_shapes', () => {
-    // Arrange: 16 pieces that are all different shapes (so shape pruning cannot help) and a
-    // figure of an 8x8 block minus one cell plus a far-away cell that nothing can cover.
-    const shapes = distinctShapes();
-    const section = {
-      figure: [...rectangle(8, 8).slice(0, 63), { q: 30, r: 30 }],
-      pieces: shapes.map((cells, index) => ({ id: index + 1, cells })),
-      thresholds: { maxMoves: 50, maxTimeMs: 60000 },
-    };
-    const started = performance.now();
-
-    // Act
-    const parsed = validator.parse(section);
-    const elapsedMs = performance.now() - started;
-
-    // Assert
-    expect(new Set(shapes.map(canonicalKey)).size).toBe(16);
-    expect(parsed.isErr() && parsed.error.reason).toBe('the level is too complex to check');
-    expect(elapsedMs).toBeLessThan(2000);
-  });
-
-  // pr7-review-fixes/U6/T11
-  it('should_reject_level_when_solver_says_too_complex', () => {
-    // Arrange
-    const solver = new FakeSolver('too-complex');
-    const section = LevelDefinitionMother.validFit().section;
-
-    // Act
-    const parsed = new FitLevelSectionValidator(solver).parse(section);
-
-    // Assert
-    expect(parsed.isErr() && parsed.error.reason).toBe('the level is too complex to check');
+    expect(parsed.isErr() && parsed.error.reason).toContain('more than 16 pieces');
   });
 
   // api-from-class-diagram-v0/U4/T14
