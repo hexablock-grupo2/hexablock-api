@@ -54,7 +54,7 @@ export interface ExpectedRank {
 const CALLER_ID = 'u1';
 const CALLER_NAME = 'ana';
 
-/** Wires both leaderboard use cases over mocked repositories and the real variant registry. */
+/** Wires both leaderboard use cases over mocked repositories and the given registry (default: the four real variants). */
 export class LeaderboardTestAPI {
   private readonly scores: MockProxy<ILeaderboardRepository> = mock<ILeaderboardRepository>();
   private readonly levels: MockProxy<ILevelDefinitionRepository> =
