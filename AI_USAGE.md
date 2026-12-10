@@ -120,6 +120,108 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit, CI or your review reveal (for example, the weak worst-case test, the unvalidated seed, the brief that missed U3's files, the commit body length), and what would you do differently?
 - **Related commits / PR:** branch `feat/api-implementation`, the 32 commits after `cb6ac33` (31 for the fixes, plus this entry); PR [#7](https://github.com/hexablock-grupo2/hexablock-api/pull/7).
 
+### 2026-12-10 — Fit solvability check removed (API-01, orchestrated)
+
+- **Task / problem:** Remove the Fit solvability check (`FitSolver`, `IFitSolver`, `FitSolverVerdict`) from the code, the tests, the level data and the docs, as in the master plan item API-01 and the corrections from the test-plan review. The structure, size and area checks of the Fit level validator stay.
+- **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
+  - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned (`docs/plans/api-delivery-final.md`), briefed, decided the findings and integrated the branches. It wrote no code or tests.
+  - `quality-control`: Claude Sonnet (`sonnet` alias, effort high), in two roles.
+    - TEST-PLAN mode over the whole delivery plan. It found two blockers in the master plan, both in this unit: two solver test files (`fit-solver.spec.ts` and `fit-solvability-fixtures.spec.ts`) were missing from API-01's deletion list. It also reported 10 smaller drifts across the plan.
+    - AUDIT of this unit (a separate run): PASS, with 2 minors, both fixed (a fixtures comment and the `invalid-level` row of the contract).
+  - `developer`, Claude Sonnet (`sonnet` alias, effort high), code, tests and data: deleted `fit-solver.ts`, the two solver specs and `levels/fixtures/fit-solvability`; added `MAX_FIT_FIGURE_CELLS = 64` and `MAX_FIT_PIECES = 16` to the validator; moved `rotateCells60` to `test/support/hex-rotation.ts` with its 2 tests; added the new tests; regenerated the level manifest (25 entries).
+  - `developer`, Claude Sonnet (`sonnet` alias, effort high), docs: README, `docs/API_CONTRACT.md`, `levels/README.md`, the class model and the diagram rebuild.
+  - `developer`, Claude Haiku (`haiku` alias, effort low): combined the code branch and the docs branch and ran all the checks.
+- **Prompt (literal or faithful paraphrase):**
+  - Session request (paraphrase; shared by the five entries of this session): run the remaining hexablock-api delivery work from the session brief `/root/outbox/hexablock/briefs/api-session-brief.md`, after the other session had finished merging, using the `orchestrate` skill. Delegate everything below the orchestrator role, plan during the wait, and start wave 1 early on local branches (the owner said yes on Telegram).
+  - This unit's brief (paraphrase): remove `FitSolver`, `IFitSolver` and `FitSolverVerdict` from code, tests, level data and docs, per master plan API-01 and the test-plan corrections. Keep the structure, size and area checks. Commit type `feat(levels)`.
+- **Result obtained:**
+  - Fit levels are no longer rejected when no arrangement of the pieces exists. The validator still checks structure, size (at most 64 figure cells and 16 pieces) and that the piece areas match the figure's area.
+  - New tests: areas match without an arrangement, so the level is accepted; a disconnected piece is accepted (decision X-06); `PUT` with an area mismatch answers 422; `PUT` with a matching area answers 201.
+  - Level manifest regenerated, with 25 entries.
+  - Audit by `quality-control` (`sonnet`): PASS, 2 minors fixed.
+  - Final checks: 653 tests, coverage 99.45 % statements and 97 % branches, contract verification 7 passed + 1 skipped.
+- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, tests, level data or docs, and why?
+- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the test-plan review or the audit reveal (for example, the two solver specs missing from the deletion list), and what would you do differently?
+- **Related commits / PR:** on branch `feat/remove-fit-solver` (PR-A in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+
+### 2026-12-10 — ETag exposed through CORS (API-03, orchestrated)
+
+- **Task / problem:** Browser clients could not read the `ETag` response header because the API's CORS configuration did not expose it. Expose it, test it and document it (master plan item API-03).
+- **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
+  - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed, decided the finding and integrated the branch. It wrote no code or tests.
+  - `quality-control`: Claude Sonnet (`sonnet` alias, effort high). TEST-PLAN mode over the whole delivery plan (it defined this unit's four tests), and a separate AUDIT of this unit: PASS, with 1 minor (a test name), fixed.
+  - `developer`: Claude Sonnet (`sonnet` alias, effort high). Implementation, tests and doc lines.
+- **Prompt (literal or faithful paraphrase):**
+  - Session request: the same as in the first entry of this session (2026-12-10 — Fit solvability check removed).
+  - This unit's brief (paraphrase): add `exposedHeaders: ['ETag']` to `enableCors` in `create-app.ts`, with 4 CORS tests and one doc line each in `docs/API_CONTRACT.md` and `README.md`.
+- **Result obtained:**
+  - `exposedHeaders: ['ETag']` added to `enableCors` in `src/frameworks/nest/create-app.ts`.
+  - 4 CORS tests: `ETag` exposed for an allowed origin; the preflight allows the `authorization` header; no expose for a disallowed origin; no CORS headers when no origins are configured.
+  - One doc line in `docs/API_CONTRACT.md` and one in the `README.md` `CORS_ORIGINS` row.
+  - Limitation found and accepted: the `cors` library always lists the expose-headers header, but a disallowed origin gets no allow-origin header, so the browser still cannot read `ETag` from it.
+- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, tests or docs, and why?
+- **Lessons learned / limitations found:** TODO(team): what did you learn about how CORS exposes headers, and which parts of the AI's work did you have to check yourselves?
+- **Related commits / PR:** on branch `fix/cors-expose-etag` (PR-B in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+
+### 2026-12-10 — gameId filtering tests and a fake fifth variant (API-07, orchestrated)
+
+- **Task / problem:** Prove with tests, and without changing `src/`, that the use cases filter by `gameId` and that a fifth variant can be added as new classes only (master plan item API-07). The fake variant is `hexa-fill`.
+- **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
+  - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed, decided the findings and integrated the branch. It wrote no code or tests.
+  - `quality-control`: Claude Sonnet (`sonnet` alias, effort high).
+    - TEST-PLAN mode over the whole delivery plan. It found one blocker in the master plan that affects this unit: API-07 needed an optional registry parameter in three test APIs (leaderboard, levels, progress).
+    - A separate AUDIT of this unit: PASS, with 4 minors (2 fixed, 1 kept, 1 accepted).
+  - `developer`: Claude Sonnet (`sonnet` alias, effort high). Implementation of the fake variant and all tests.
+- **Prompt (literal or faithful paraphrase):**
+  - Session request: the same as in the first entry of this session (2026-12-10 — Fit solvability check removed).
+  - This unit's brief (paraphrase): move the fake variant factory to `test/support` (game `hexa-fill`, with levels, ranked by score); add `VariantRegistryMother.withFake()`; add an optional registry parameter to the 3 test APIs; add 2 end-to-end tests (one progress entry per game; a level board shows only that level's results) and one fake-variant test per use case, each with an unknown-game control. No `src/` change.
+- **Result obtained:**
+  - Fake variant factory moved to `test/support`, `VariantRegistryMother.withFake()` added, optional registry parameter in the 3 test APIs.
+  - 14 new tests (703 in total), coverage unchanged, no `src/` change.
+  - Adding the fake variant took about 2.5 minutes, which is the rehearsal for adding a fifth variant live (target in the plan: under 10 minutes).
+  - The end-to-end tests use real games, because the HTTP layer cannot take the fake variant without a `src/` change (test plan decision).
+- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered tests, and why?
+- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the test-plan review or the audit reveal (for example, the optional registry parameter the master plan missed), and what would you do differently?
+- **Related commits / PR:** on branch `test/gameid-filtering-fake-variant` (PR-C in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+
+### 2026-12-10 — Layers and extensibility diagrams redrawn (API-05, orchestrated)
+
+- **Task / problem:** Redraw the Clean Architecture layers diagram and the extensibility diagram so they meet the project statement's diagram requirements, and show inheritance in the class model (master plan item API-05).
+- **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
+  - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed, decided the findings and integrated the branch. It wrote no code or tests.
+  - `quality-control`: Claude Sonnet (`sonnet` alias, effort high). TEST-PLAN mode over the whole delivery plan (checks C1–C6 for this unit), and a separate AUDIT of this unit: PASS, with every name checked against `src/`; 3 label minors, fixed.
+  - `developer`: Claude Sonnet (`sonnet` alias, effort high). Diagram sources, class model edit and rebuild.
+- **Prompt (literal or faithful paraphrase):**
+  - Session request: the same as in the first entry of this session (2026-12-10 — Fit solvability check removed).
+  - This unit's brief (paraphrase): redraw the layers diagram as 4 concentric rings with inward arrows, a legend, and ports on the ring boundaries, each paired with its adapter; redraw the extensibility diagram as hub and spokes, with a dashed `hexa-fill` spoke; add the `ext` relation from `Messages` to `CacheKeyed` in the class model; rebuild the diagrams.
+- **Result obtained:**
+  - Layers diagram (`docs/diagrams/src/clean-architecture-layers.svg`): 4 concentric rings, legend, ports on the ring boundaries paired with adapters, inward arrows. The rings are drawn as ellipses so that long names fit.
+  - Extensibility diagram (`docs/diagrams/src/extensibility-diagram.svg`): hub and spokes, with the fifth variant `hexa-fill` as a dashed spoke.
+  - Class model: `Messages ext CacheKeyed` added; diagrams rebuilt with the repo's build script.
+  - Audit by `quality-control` (`sonnet`): PASS, with every name verified against `src/` and 3 label minors fixed.
+- **Modifications made by the team:** TODO(team): what did you change, redraw or reject in the delivered diagrams and docs, and why?
+- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit or your own review of the diagrams reveal, and what would you do differently?
+- **Related commits / PR:** on branch `docs/diagrams-layers-extensibility` (PR-D in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+
+### 2026-12-10 — README, ADR, CONTRIBUTING and contract pass, Pact section (API-06 and API-08a, orchestrated)
+
+- **Task / problem:** Bring the written deliverables in line with the code and the team's decisions: README (badges, generics table, pattern names, license, known limitations, base URL), CONTRIBUTING merge strategy, ADR-0001, the API contract decisions, a Pact section in the API contract, and the extensibility guide (master plan items API-06 and API-08a).
+- **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
+  - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed, decided the findings and integrated the branch. It wrote no code or tests.
+  - `quality-control`: Claude Sonnet (`sonnet` alias, effort high). TEST-PLAN mode over the whole delivery plan (checks C1–C8 for this unit), then an AUDIT that returned FINDINGS: 2 majors (a README claim about where libraries are used, and a sentence about authentication and the cache; both were false) and 6 minors. After one fix cycle, a re-audit by `quality-control` (`sonnet`): PASS.
+  - `developer`: Claude Sonnet (`sonnet` alias, effort high). Implementation and the one fix cycle.
+- **Prompt (literal or faithful paraphrase):**
+  - Session request: the same as in the first entry of this session (2026-12-10 — Fit solvability check removed).
+  - This unit's brief (paraphrase): README badges, a table of how each variant binds the generics, pattern names (Protection Proxy and Caching Proxy for the auth and cache decorators; Registry and Null Object marked as not GoF), license, known limitations and base URL; CONTRIBUTING merge strategy; ADR-0001 set to accepted with D13, D14 and D16 settled; API contract decisions confirmed and a Pact section with the 8 provider states verbatim; `docs/EXTENSIBILITY.md` linking the fake-variant tests. The Deciders names are left to the team.
+- **Result obtained:**
+  - Documentation changes in `README.md`, `CONTRIBUTING.md`, `docs/adr/0001-backend-stack-and-architecture.md`, `docs/API_CONTRACT.md` and `docs/EXTENSIBILITY.md`, as listed in the brief.
+  - Pact section in `docs/API_CONTRACT.md` with the 8 provider states copied verbatim from the provider harness.
+  - The first audit found 2 false statements in the README (one about where libraries are used, one about authentication and the cache). They were fixed in one cycle and the re-audit passed.
+  - The Deciders fields in the ADRs were left empty for the team.
+- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered docs and ADR wording (including the Deciders names), and why?
+- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit reveal (for example, the two false README statements), and how will you check documentation claims against the code from now on?
+- **Related commits / PR:** on branch `docs/readme-grading-pass` (PR-E in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+
 ## 3. Critical evaluation
 
 > Fill in near the end of the project.
