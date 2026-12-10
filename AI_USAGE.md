@@ -142,7 +142,7 @@ Copy this block for each significant use. Keep entries in chronological order.
   - Final checks: 653 tests, coverage 99.45 % statements and 97 % branches, contract verification 7 passed + 1 skipped.
 - **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, tests, level data or docs, and why?
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the test-plan review or the audit reveal (for example, the two solver specs missing from the deletion list), and what would you do differently?
-- **Related commits / PR:** on branch `feat/remove-fit-solver` (PR-A in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+- **Related commits / PR:** PR-A in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### 2026-12-10 — ETag exposed through CORS (API-03, orchestrated)
 
@@ -161,7 +161,7 @@ Copy this block for each significant use. Keep entries in chronological order.
   - Limitation found and accepted: the `cors` library always lists the expose-headers header, but a disallowed origin gets no allow-origin header, so the browser still cannot read `ETag` from it.
 - **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, tests or docs, and why?
 - **Lessons learned / limitations found:** TODO(team): what did you learn about how CORS exposes headers, and which parts of the AI's work did you have to check yourselves?
-- **Related commits / PR:** on branch `fix/cors-expose-etag` (PR-B in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+- **Related commits / PR:** PR-B in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### 2026-12-10 — gameId filtering tests and a fake fifth variant (API-07, orchestrated)
 
@@ -182,7 +182,7 @@ Copy this block for each significant use. Keep entries in chronological order.
   - The end-to-end tests use real games, because the HTTP layer cannot take the fake variant without a `src/` change (test plan decision).
 - **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered tests, and why?
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the test-plan review or the audit reveal (for example, the optional registry parameter the master plan missed), and what would you do differently?
-- **Related commits / PR:** on branch `test/gameid-filtering-fake-variant` (PR-C in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+- **Related commits / PR:** PR-C in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### 2026-12-10 — Layers and extensibility diagrams redrawn (API-05, orchestrated)
 
@@ -201,7 +201,7 @@ Copy this block for each significant use. Keep entries in chronological order.
   - Audit by `quality-control` (`sonnet`): PASS, with every name verified against `src/` and 3 label minors fixed.
 - **Modifications made by the team:** TODO(team): what did you change, redraw or reject in the delivered diagrams and docs, and why?
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit or your own review of the diagrams reveal, and what would you do differently?
-- **Related commits / PR:** on branch `docs/diagrams-layers-extensibility` (PR-D in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+- **Related commits / PR:** PR-D in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### 2026-12-10 — README, ADR, CONTRIBUTING and contract pass, Pact section (API-06 and API-08a, orchestrated)
 
@@ -220,7 +220,27 @@ Copy this block for each significant use. Keep entries in chronological order.
   - The Deciders fields in the ADRs were left empty for the team.
 - **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered docs and ADR wording (including the Deciders names), and why?
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit reveal (for example, the two false README statements), and how will you check documentation claims against the code from now on?
-- **Related commits / PR:** on branch `docs/readme-grading-pass` (PR-E in `docs/plans/api-delivery-final.md`); PR to be opened. Not pushed yet.
+- **Related commits / PR:** PR-E in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
+
+### 2026-12-10 — Fit move limits count turns and combined delivery branch (orchestrated)
+
+- **Task / problem:** Compare the app and the API, and fix what did not fit together. The comparison found that the app counts a piece turn as a move, while the Fit `maxMoves` values in `levels/hexa-fit/` ignored turns. So the few-moves star of level 15 was unreachable: 17 moves were needed and 15 were allowed. Set new limits, document the rule and test it. Then combine all the delivery work into one branch and one PR, and set the version to 1.0.0.
+- **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
+  - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed and decided. It wrote no code or tests.
+  - `general-purpose`, Claude Sonnet (`sonnet` alias): the app and API contract comparison, and the script that computes the fewest moves of each Fit level.
+  - `developer`, Claude Sonnet (`sonnet` alias): this branch (cherry-picks, the new limits, the level README, the test, the version and this entry).
+  - `developer`, Claude Haiku (`haiku` alias): the test runs.
+- **Prompt (literal or faithful paraphrase):**
+  - Session request (paraphrase): compare what the app and the API each expect and fix the differences; the owner then approved one combined PR for all the remaining API work.
+  - The formula for the limits is the AI's proposal, and the owner chose it: `maxMoves = P + T + 2 × ⌈P / 3⌉`, where `P` is the number of pieces and `T` the fewest 60-degree turn steps a solution needs.
+- **Result obtained:**
+  - `maxMoves` of `hexa-fit-02` to `hexa-fit-15` changed to 5, 5, 6, 7, 11, 10, 11, 13, 13, 13, 14, 18, 19, 23 (level 01 stays at 4); only that value changed in each file, and the level manifest was regenerated.
+  - `levels/README.md` states that a turn counts as a move and gives the rule and the values of `T`.
+  - A test checks every Fit level's `maxMoves` against the formula.
+  - The work of the earlier entries of this session and this change are combined on `feat/delivery-round`, and the version in `package.json` and `package-lock.json` is 1.0.0.
+- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered limits, tests or docs, and why?
+- **Lessons learned / limitations found:** TODO(team): why did the limits and the app disagree until the comparison, and how will you check that both repos agree before a release?
+- **Related commits / PR:** on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged). The app makes the same limits change in its next PR.
 
 ## 3. Critical evaluation
 
