@@ -157,6 +157,7 @@ describe('GetLeaderboardUseCase', () => {
       { player: 'A', gameId: 'hexa-fill', points: 60 },
       { player: 'A', gameId: 'hexa-fill', points: 90 },
       { player: 'B', gameId: 'hexa-fill', points: 70 },
+      { player: 'C', gameId: 'hexa-lines', points: 500 },
     );
     // Act
     await api.whenTheBoardIsRequested('hexa-fill');

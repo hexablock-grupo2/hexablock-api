@@ -24,7 +24,7 @@ export interface RawLevelChanges {
 
 type Outcome = Result<LevelDefinition[], AppError> | Result<PutLevelResult, AppError>;
 
-/** Wires the levels use cases over in-memory definitions and the four real variants. */
+/** Wires the levels use cases over in-memory definitions and the given registry (default: the four real variants). */
 export class LevelsTestAPI {
   private readonly stored = new Map<string, LevelDefinition>();
   private readonly repository = mock<ILevelDefinitionRepository>();
