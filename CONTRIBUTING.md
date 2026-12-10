@@ -12,7 +12,6 @@
 4. Commit small and often. Push and open a PR as soon as there is something reviewable (draft PRs are fine).
 5. At least **one other team member** reviews and approves. All conversations must be resolved and CI must be green.
 6. Merge strategy: rebase merge only, linear history; head branches are deleted after merge.
-7. The branch is deleted automatically after merge.
 
 ## Commit messages (Conventional Commits, in English)
 
