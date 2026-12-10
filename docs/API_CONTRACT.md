@@ -11,13 +11,13 @@ Decisions D3, D8, D10 and D14 are settled (see [Decisions the client must follow
 The binding contract is the Pact file the app publishes. This document is its human-readable explanation: if the two disagree, the pact wins and this document is fixed.
 
 - **Consumer** `hexablock-app`, **provider** `hexablock-api`. The file is `hexablock-app-hexablock-api.json`, in [`test/contract/pacts/`](../test/contract/pacts/).
-- `npm run test:contract` replays every interaction against the real API (SQLite in memory) and fails with a per-interaction diff. With no pact in the folder the run is skipped with a warning.
+- `npm run test:contract` replays every interaction against the real API (SQLite in memory) and fails with a per-interaction diff. With no consumer pact in the folder, only the consumer-pact test is skipped, with a warning; the sample pact still runs.
 - CI runs the same command in the `contract` job on every pull request.
 - A small sample pact written from this document is always verified, so the harness itself is tested. It covers register, login, refresh, progress, Fit and Sort results, boards, levels and an invalid level upload.
 
 ### Provider states
 
-Each interaction names the states it needs. The harness ([`provider-harness.ts`](../test/contract/support/provider-harness.ts)) seeds each one through the real HTTP use cases, on a fresh app per interaction. A state name in the pact must match one of these strings exactly:
+Each interaction names the states it needs. The harness ([`provider-harness.ts`](../test/contract/support/provider-harness.ts)) sets up each state through the real HTTP routes (two states only check the seed), on a fresh app per interaction. A state name in the pact must match one of these strings exactly:
 
 - `a registered player 'ana_01'`: registers `ana_01` and logs them in.
 - `a registered player 'ana_01' with a refresh token`: the same, and the state returns the player's `refreshToken`.
@@ -338,7 +338,7 @@ Rules where the two repos may still differ. The server's rules are the ones belo
 | D3 | Keep `refreshToken`. On `401 unauthenticated`, call `POST /auth/refresh` once, store the new pair, retry once; if refresh fails, clear tokens and log in again. Confirmed by the app team. |
 | D6 | Every submitted result is stored, and the board shows each player's best. Submit each finished game or level; do not filter locally. |
 | D8 | Reading a leaderboard is public: no session and no token. Submitting a result and syncing progress need a session. Confirmed by the app team. |
-| D10 | Wire schemas are the ones in this file. **Decided:** the Fit and Sort `section` fields are the ones above, and the app adopts the level files in [`levels/`](../levels). The level unlock rule stays on the client. |
+| D10 | Wire schemas are the ones in this file. **Confirmed:** the Fit and Sort `section` fields are the ones above, and the app adopts the level files in [`levels/`](../levels). The level unlock rule stays on the client. |
 | D14 | The overall board of Lines and Merge ranks each player's best run. The overall board of Fit and Sort ranks the **sum of each player's best value per level**; a level board ranks the best value of that level. The value is **stars** for Fit and **points** for Sort, and each entry says which (`stars` or `score` non-null). **Decided:** Fit ranks by stars, Sort by the sum of best scores per level. Local Fit points the app may push in progress never reach a board. |
 | D17 | A finished Lines game is sent as `outcome: "defeat"` (the game ends when no piece fits). Lines and Merge accept any outcome except `inProgress`. |
 | D18 | Hexa Sort accepts only `victory`. A defeat is not submitted; the server answers `422 result-rejected`. Hexa Fit has no defeat either. |

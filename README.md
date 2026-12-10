@@ -56,7 +56,7 @@ Ports and adapters:
 
 - **Driving ports** (what the controllers call): [`ICommandService`](src/application/ports/driving/command-service.ts) and [`IQueryService`](src/application/ports/driving/query-service.ts). The nine use cases implement them.
 - **Driven ports** (what the use cases need): the repositories, `IPasswordHasher`, `ITokenService`, `IClock`, `ILogger`, `IMetricsRecorder`, `IIdGenerator`, all in [`src/application/ports/driven/`](src/application/ports/driven). Their adapters live in [`src/adapters/persistence`](src/adapters/persistence), [`security`](src/adapters/security) and [`system`](src/adapters/system).
-- Libraries (TypeORM, bcrypt, jsonwebtoken) are used only in `adapters/persistence` and `adapters/security`; Nest only in `adapters/http` and `frameworks`. Layers 1 and 2 have no framework decorator.
+- Outside `frameworks`, TypeORM appears only in `adapters/persistence`, bcrypt and jsonwebtoken only in `adapters/security`, and class-validator, class-transformer and `@nestjs/swagger` only in `adapters/http`; Nest itself only in `adapters/http` and `frameworks`. Layers 1 and 2 have no framework decorator.
 - The **composition root** is [`src/frameworks/nest/composition.ts`](src/frameworks/nest/composition.ts): it builds the adapters, the `VariantRegistry` and every use case with its decorator chain.
 
 ![Clean Architecture layers](docs/diagrams/img/clean-architecture-layers.svg)
@@ -123,7 +123,7 @@ How to support a new `gameId`: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.
 | Structural | **Decorator** (AOP) | [`LoggingDecorator`](src/adapters/decorators/logging-decorator.ts), [`MetricsDecorator`](src/adapters/decorators/metrics-decorator.ts), [`ErrorHandlingDecorator`](src/adapters/decorators/error-handling-decorator.ts) | Logging, metrics and error handling wrap the generic use cases without touching them. See [AOP](#aop). |
 | Structural | **Protection Proxy** (AOP) | [`AuthenticationCommandDecorator`](src/adapters/decorators/authentication-command.decorator.ts), [`AuthenticationQueryDecorator`](src/adapters/decorators/authentication-query.decorator.ts) | Controls access to a use case: it verifies the token and the role, and only then calls the real one. |
 | Structural | **Caching Proxy** (AOP) | [`CachingQueryDecorator`](src/adapters/decorators/caching-query-decorator.ts) | Answers a repeated query from memory for `CACHE_TTL_SECONDS` and calls the real use case only when there is no fresh entry. |
-| Structural | **Repository / Adapter** | [`TypeOrmProgressRepository`](src/adapters/persistence/typeorm-progress-repository.ts) and the other three repositories; [`BcryptPasswordHasher`](src/adapters/security/bcrypt-password-hasher.ts); [`JwtTokenService`](src/adapters/security/jwt-token-service.ts) | Use cases see only a port; the database or library can change without touching them. |
+| Structural | **Repository (not GoF) / Adapter** | [`TypeOrmProgressRepository`](src/adapters/persistence/typeorm-progress-repository.ts) and the other three repositories; [`BcryptPasswordHasher`](src/adapters/security/bcrypt-password-hasher.ts); [`JwtTokenService`](src/adapters/security/jwt-token-service.ts) | Use cases see only a port; the database or library can change without touching them. |
 | Behavioural | **Strategy** (mandatory) | [`IResultPolicy`](src/domain/variants/result-policy.ts), [`ILevelSectionValidator`](src/domain/variants/level-section-validator.ts), [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts) with [`BestPerPlayerRanking`](src/domain/leaderboard/ranking/best-per-player-ranking.ts) and [`SumOfBestPerLevelRanking`](src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts), each parametrised by an [`IRankingMetric`](src/domain/leaderboard/ranking-metric.ts) | The rule that changes per game is a replaceable object, not a branch. The metric is a second strategy: what a board measures (points or stars) is separate from how it ranks. |
 | Other (not GoF) | **Optional / Null Object** | [`Optional.none()`](src/common/optional.ts) returned by `createLevelValidator()` of Lines and Merge | "This game has no levels" is a value, so no `if gameId == ...` is needed. |
 
@@ -189,7 +189,7 @@ error handling → logging → metrics → authentication* → cache* → use ca
                                       (* only where listed above)
 ```
 
-Authentication sits outside the cache, so an unauthenticated call never reads it. The controller never fills `userId`: it passes the raw bearer token, and the authentication decorator replaces any `userId` with the token's.
+The cached reads are public, and no use case is both authenticated and cached today. If one were, authentication would sit outside the cache, so an unauthenticated call never reads it. The controller never fills `userId`: it passes the raw bearer token, and the authentication decorator replaces any `userId` with the token's.
 
 ## API Documentation
 
@@ -309,7 +309,7 @@ Test types:
 - **Architecture** ([`test/architecture/`](test/architecture)): layer imports.
 - **Contract** ([`test/contract/`](test/contract)): Pact provider verification. The app is the consumer; its pact file goes in [`test/contract/pacts/`](test/contract/pacts) and `npm run test:contract` replays every interaction against the real API, with provider states seeded through the real repositories. With no pact the run is skipped with a warning, and a small sample pact always checks the harness. The pact is the binding contract; [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) and the OpenAPI document explain it. Contract tests are outside the coverage gate.
 
-Jest runs two projects ([`jest.config.js`](jest.config.js)). Nest 12 is ESM-only and Jest on Node 22 cannot `require` an ES module, so everything that boots the Nest app (`test/integration/http`, `test/integration/e2e`) runs as ESM with `--experimental-vm-modules` (the npm scripts pass it) and the rest runs as CommonJS. Coverage is split the same way; the gate is 80 % lines and branches overall and 90 % in `src/domain` and `src/application`.
+Jest runs two projects ([`jest.config.js`](jest.config.js)). Nest 12 is ESM-only and Jest cannot load ES modules without `--experimental-vm-modules`, so everything that boots the Nest app (`test/integration/http`, `test/integration/e2e`) runs as ESM with `--experimental-vm-modules` (the npm scripts pass it) and the rest runs as CommonJS. Coverage is split the same way; the gate is 80 % lines and branches overall and 90 % in `src/domain` and `src/application`.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `format:check`, `lint`, `typecheck` and `test:cov` on every pull request and on pushes to `main`. A second job, `contract`, runs `npm run test:contract`.
 
