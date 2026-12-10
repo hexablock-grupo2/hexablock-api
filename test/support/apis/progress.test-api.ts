@@ -10,6 +10,7 @@ import { Result } from '../../../src/common/result';
 import { LevelDefinition } from '../../../src/domain/levels/level-definition';
 import { PlayerProgress } from '../../../src/domain/progress/player-progress';
 import { UserId } from '../../../src/domain/users/user-id';
+import { VariantRegistry } from '../../../src/domain/variants/variant-registry';
 import { LevelDefinitionMother } from '../mothers/level-definition.mother';
 import { VariantRegistryMother } from '../mothers/variant-registry.mother';
 
@@ -31,14 +32,11 @@ export class ProgressTestAPI {
   private readonly repository = mock<IProgressRepository>();
   private readonly levelRepository = mock<ILevelDefinitionRepository>();
   private readonly pull = new PullProgressUseCase(this.repository);
-  private readonly push = new PushProgressUseCase(
-    this.repository,
-    VariantRegistryMother.allFour(),
-    this.levelRepository,
-  );
+  private readonly push: PushProgressUseCase;
   private outcome?: Result<PlayerProgress[], AppError> | Result<void, AppError>;
 
-  constructor() {
+  constructor(registry: VariantRegistry = VariantRegistryMother.allFour()) {
+    this.push = new PushProgressUseCase(this.repository, registry, this.levelRepository);
     this.repository.load.mockImplementation(async (user, gameId) =>
       Optional.ofNullable(this.stored.get(`${user.value}|${gameId.value}`)),
     );

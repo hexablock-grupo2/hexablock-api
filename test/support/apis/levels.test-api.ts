@@ -11,6 +11,7 @@ import { Result } from '../../../src/common/result';
 import { LevelDefinition } from '../../../src/domain/levels/level-definition';
 import { GameId } from '../../../src/domain/shared/game-id';
 import { UserId } from '../../../src/domain/users/user-id';
+import { VariantRegistry } from '../../../src/domain/variants/variant-registry';
 import { VariantRegistryMother } from '../mothers/variant-registry.mother';
 
 /** Raw level fields a request can carry, even invalid ones. */
@@ -27,12 +28,13 @@ type Outcome = Result<LevelDefinition[], AppError> | Result<PutLevelResult, AppE
 export class LevelsTestAPI {
   private readonly stored = new Map<string, LevelDefinition>();
   private readonly repository = mock<ILevelDefinitionRepository>();
-  private readonly registry = VariantRegistryMother.allFour();
-  private readonly getLevels = new GetLevelsUseCase(this.repository, this.registry);
-  private readonly putLevel = new PutLevelUseCase(this.repository, this.registry);
+  private readonly getLevels: GetLevelsUseCase;
+  private readonly putLevel: PutLevelUseCase;
   private outcome?: Outcome;
 
-  constructor() {
+  constructor(registry: VariantRegistry = VariantRegistryMother.allFour()) {
+    this.getLevels = new GetLevelsUseCase(this.repository, registry);
+    this.putLevel = new PutLevelUseCase(this.repository, registry);
     this.repository.findByGame.mockImplementation(async (gameId) =>
       [...this.stored.values()]
         .filter((level) => level.gameId.equals(gameId))
