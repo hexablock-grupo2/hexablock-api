@@ -1,5 +1,6 @@
 import { LevelsTestAPI } from '../../../support/apis/levels.test-api';
 import { LevelDefinitionMother } from '../../../support/mothers/level-definition.mother';
+import { VariantRegistryMother } from '../../../support/mothers/variant-registry.mother';
 
 describe('PutLevelUseCase', () => {
   // api-from-class-diagram-v0/U8/T4
@@ -193,4 +194,32 @@ describe('PutLevelUseCase', () => {
       api.thenItFailsWith('invalid-level').thenNothingIsSaved();
     },
   );
+
+  // api-delivery-final/U4/T6
+  it('should_save_a_level_of_the_fake_variant_when_it_is_registered', async () => {
+    // Arrange
+    const level = LevelDefinitionMother.ofGame('hexa-fill', {
+      id: 'hexa-fill-01',
+      section: { size: 3 },
+    });
+    const api = new LevelsTestAPI(VariantRegistryMother.withFake());
+
+    // Act
+    await api.whenAnAdminPuts('hexa-fill', level);
+
+    // Assert
+    api.thenItReports('created').thenTheLevelIsSaved(level);
+  });
+
+  // api-delivery-final/U4/T13
+  it('should_fail_with_unknown_game_when_the_fake_variant_is_not_registered', async () => {
+    // Arrange
+    const api = new LevelsTestAPI();
+
+    // Act
+    await api.whenAnAdminPuts('hexa-fill', LevelDefinitionMother.ofGame('hexa-fill'));
+
+    // Assert
+    api.thenItFailsWith('unknown-game').thenNothingIsSaved();
+  });
 });

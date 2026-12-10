@@ -1,5 +1,6 @@
 import { ProgressTestAPI } from '../../../support/apis/progress.test-api';
 import { PlayerProgressMother } from '../../../support/mothers/player-progress.mother';
+import { VariantRegistryMother } from '../../../support/mothers/variant-registry.mother';
 
 const GAME_IDS = ['hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge'];
 
@@ -146,4 +147,34 @@ describe('PushProgressUseCase', () => {
       api.thenItFailsWith('validation-failed').thenNothingIsSaved();
     },
   );
+
+  // api-delivery-final/U4/T7
+  it('should_save_the_progress_of_the_fake_variant_when_it_is_registered', async () => {
+    // Arrange
+    const pushed = PlayerProgressMother.withLevels('hexa-fill', 'hexa-fill-01');
+    const api = new ProgressTestAPI(VariantRegistryMother.withFake()).givenTheGameHasLevels(
+      'hexa-fill',
+      'hexa-fill-01',
+    );
+
+    // Act
+    await api.whenThePlayerPushes('u1', [pushed]);
+
+    // Assert
+    api.thenItSucceeds().thenStoredProgressIs('u1', pushed);
+  });
+
+  // api-delivery-final/U4/T14
+  it('should_fail_with_unknown_game_and_save_nothing_when_the_fake_variant_is_not_registered', async () => {
+    // Arrange
+    const api = new ProgressTestAPI();
+
+    // Act
+    await api.whenThePlayerPushes('u1', [
+      PlayerProgressMother.withBestScore(50, { gameId: 'hexa-fill' }),
+    ]);
+
+    // Assert
+    api.thenItFailsWith('unknown-game').thenNothingIsSaved();
+  });
 });

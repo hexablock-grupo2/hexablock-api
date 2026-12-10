@@ -214,4 +214,64 @@ describe('player journey over HTTP', () => {
     // Assert
     expect(pulled.body).toEqual(bobProgress);
   });
+
+  // api-delivery-final/U4/T1
+  it('should_keep_one_entry_per_game_when_a_player_pushes_two_games', async () => {
+    // Arrange
+    const player = ApiTestClient.bearer((await api.registerAndLogin()).accessToken);
+    const [fit] = RequestMother.progress('hexa-fit', { bestScore: 30 });
+    const [sort] = RequestMother.progress('hexa-sort', { bestScore: 90 });
+
+    // Act
+    await api.http
+      .put('/progress')
+      .set(...player)
+      .send([fit])
+      .expect(204);
+    await api.http
+      .put('/progress')
+      .set(...player)
+      .send([sort])
+      .expect(204);
+    const pulled = await api.http.get('/progress').set(...player);
+
+    // Assert
+    expect(pulled.status).toBe(200);
+    expect(pulled.body).toHaveLength(2);
+    const byGame = [...pulled.body].sort((a, b) => a.gameId.localeCompare(b.gameId));
+    expect(byGame).toEqual([fit, sort]);
+  });
+
+  // api-delivery-final/U4/T2
+  it('should_show_only_that_levels_results_when_reading_a_level_board', async () => {
+    // Arrange
+    const ana = ApiTestClient.bearer(
+      (await api.registerAndLogin(RequestMother.register({ email: 'ana@example.com' })))
+        .accessToken,
+    );
+    const bob = ApiTestClient.bearer(
+      (
+        await api.registerAndLogin(
+          RequestMother.register({ email: 'bob@example.com', username: 'bob_02' }),
+        )
+      ).accessToken,
+    );
+    await api.http
+      .post('/leaderboards/hexa-fit/results')
+      .set(...ana)
+      .send(RequestMother.fitResult({ levelId: 'hexa-fit-01', stars: 2 }))
+      .expect(201);
+    await api.http
+      .post('/leaderboards/hexa-fit/results')
+      .set(...bob)
+      .send(RequestMother.fitResult({ levelId: 'hexa-fit-02', stars: 3 }))
+      .expect(201);
+
+    // Act
+    const board = await api.http.get('/leaderboards/hexa-fit?levelId=hexa-fit-01').set(...ana);
+
+    // Assert
+    expect(board.status).toBe(200);
+    expect(board.body).toEqual([{ rank: 1, player: 'ana_01', score: null, stars: 2 }]);
+  });
 });
