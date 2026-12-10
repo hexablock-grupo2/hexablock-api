@@ -1,6 +1,6 @@
 {
   "name": "hexablock-api",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "HexaBlock Suite backend REST API",
   "private": true,
   "license": "MIT",
