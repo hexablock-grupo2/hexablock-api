@@ -403,7 +403,7 @@
 <g class="edge" data-s="AuthenticationQueryDecorator" data-t="Authenticate" data-k="uses"><path d="M3835.0,3428.0 L3835.0,3529.0 L4119.0,3529.0 L4119.0,3553.0" stroke="#2d5f9e"   marker-end="url(#arr-C3)"/>
 <text x="3806" y="3494">uses</text>
 </g>
-<g class="edge" data-s="Messages" data-t="CacheKeyed" data-k="implements"><path d="M4572.0,4774.0 L4572.0,4788.0 L4450.0,4788.0 L4450.0,4892.0 L5092.0,4892.0 L5092.0,4942.0" stroke="#6a4a9c" stroke-dasharray="7 4"  marker-end="url(#tri-C2)"/>
+<g class="edge" data-s="Messages" data-t="CacheKeyed" data-k="inherits"><path d="M4572.0,4774.0 L4572.0,4788.0 L4450.0,4788.0 L4450.0,4892.0 L5092.0,4892.0 L5092.0,4942.0" stroke="#6a4a9c"   marker-end="url(#tri-C2)"/>
 <text x="4301" y="4866">GetLeaderboard, GetLevels</text>
 </g>
 <g class="edge" data-s="AuthenticationCommandDecorator" data-t="Messages" data-k="uses"><path d="M4765.0,3428.0 L4765.0,3442.0 L4812.0,3442.0 L4812.0,3529.0 L4908.0,3529.0 L4908.0,4515.0 L4663.0,4515.0 L4663.0,4636.0" stroke="#2d5f9e"   marker-end="url(#arr-C3)"/>

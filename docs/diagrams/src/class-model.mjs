@@ -331,7 +331,7 @@ export const rels = [
   ['CachingQueryDecorator', 'aggr', 'IQueryService', 'decoratee', '1'],
   ['AuthenticationCommandDecorator', 'uses', 'Authenticate'],
   ['AuthenticationQueryDecorator', 'uses', 'Authenticate'],
-  ['Messages', 'impl', 'CacheKeyed', 'GetLeaderboard, GetLevels'],
+  ['Messages', 'ext', 'CacheKeyed', 'GetLeaderboard, GetLevels'],
   ['AuthenticationCommandDecorator', 'uses', 'Messages', '{ userId } satisfied by 4 protected messages'],
   ['AuthenticationQueryDecorator', 'uses', 'Messages', '{ userId } satisfied by 4 protected messages'],
   ['CachingQueryDecorator', 'uses', 'CacheKeyed', 'TQuery extends'],
