@@ -57,7 +57,8 @@
 <text class="sm" x="700" y="508" text-anchor="middle">User, PlayerProgress,</text>
 <text class="sm" x="700" y="524" text-anchor="middle">GameResult, variant</text>
 <text class="sm" x="700" y="540" text-anchor="middle">policies, rankings</text>
-<text class="ok" x="700" y="562" text-anchor="middle">imports nothing</text>
+<text class="ok" x="700" y="558" text-anchor="middle">no outer-layer imports</text>
+<text class="ok" x="700" y="574" text-anchor="middle">(only src/common)</text>
 
 <!-- Inward dependency arrows (4 → 3 → 2 → 1) -->
 <line class="dep" x1="268" y1="237" x2="375" y2="307" marker-end="url(#arr)"/>
@@ -88,7 +89,7 @@
 <rect class="box" x="250" y="598" width="220" height="64" rx="4"/>
 <text class="tx mono" x="262" y="618" font-weight="700">adapters/decorators</text>
 <text class="ok" x="262" y="636">no library (AOP by hand)</text>
-<text class="sm" x="262" y="654">wrap the use cases, same port</text>
+<text class="sm" x="262" y="654">implement both driving ports</text>
 <line class="imp" x1="440" y1="598" x2="440" y2="552" marker-end="url(#tri)"/>
 
 <!-- Driven side (east): ports on the Layer 2 boundary, adapters in Layer 3 -->
