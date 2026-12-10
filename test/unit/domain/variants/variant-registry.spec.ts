@@ -1,36 +1,6 @@
-import { Optional } from '../../../../src/common/optional';
-import { Result } from '../../../../src/common/result';
-import { IRankingPolicy } from '../../../../src/domain/leaderboard/ranking-policy';
 import { GameId } from '../../../../src/domain/shared/game-id';
-import { ILevelSectionValidator } from '../../../../src/domain/variants/level-section-validator';
-import { IResultPolicy } from '../../../../src/domain/variants/result-policy';
-import { IVariantPolicyFactory } from '../../../../src/domain/variants/variant-policy-factory';
 import { VariantRegistry } from '../../../../src/domain/variants/variant-registry';
-
-/** A hand-written fake variant: accepts every result, has no levels, ranks nothing. */
-class FakeVariantPolicyFactory implements IVariantPolicyFactory {
-  readonly gameId: GameId;
-
-  constructor(gameId: string) {
-    this.gameId = GameId.create(gameId).getOrThrow();
-  }
-
-  createResultPolicy(): IResultPolicy {
-    return { check: () => Result.ok(undefined) };
-  }
-
-  createLevelValidator(): Optional<ILevelSectionValidator<unknown>> {
-    return Optional.none();
-  }
-
-  createLevelRanking(): Optional<IRankingPolicy> {
-    return Optional.none();
-  }
-
-  createBoardRanking(): IRankingPolicy {
-    return { rank: () => [] };
-  }
-}
+import { FakeVariantPolicyFactory } from '../../../support/fakes/fake-variant-policy-factory';
 
 const gameId = (value: string): GameId => GameId.create(value).getOrThrow();
 
