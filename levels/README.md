@@ -2,7 +2,7 @@
 
 The 15 Hexa Fit and 10 Hexa Sort levels, designed one by one. The seed reads them from `levels/<gameId>/*.json`, and `manifest.json` holds their hashes (`npm run levels:manifest`).
 
-All 25 designed levels passed the exact-cover placement check at PR #7 commit `73131d4`. The validator no longer runs that check, so from now on play-testing is the guarantee that a level can be finished. Coordinates are axial (`q`, `r`). Pieces can be turned in steps of 60° but never flipped, so a piece and its mirror image (L and J, S and Z) are different pieces.
+All 15 Hexa Fit levels passed the exact-cover placement check at PR #7 commit `73131d4`. The validator no longer runs that check, so from now on play-testing is the guarantee that a level can be finished. Coordinates are axial (`q`, `r`). Pieces can be turned in steps of 60° but never flipped, so a piece and its mirror image (L and J, S and Z) are different pieces.
 
 ## Hexa Fit
 
