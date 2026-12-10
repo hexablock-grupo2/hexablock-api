@@ -2,6 +2,7 @@ import { Optional } from '../../../../src/common/optional';
 import { GameResult } from '../../../../src/domain/leaderboard/game-result';
 import { LeaderboardTestAPI } from '../../../support/apis/leaderboard.test-api';
 import { GameResultMother } from '../../../support/mothers/game-result.mother';
+import { VariantRegistryMother } from '../../../support/mothers/variant-registry.mother';
 
 interface ValidCase {
   gameId: string;
@@ -175,4 +176,28 @@ describe('SubmitResultUseCase', () => {
       api.thenItIsRejectedWith('unauthenticated').thenNothingIsStored();
     },
   );
+
+  // api-delivery-final/U4/T3
+  it('should_accept_a_result_for_the_fake_variant_when_it_is_registered', async () => {
+    // Arrange
+    const api = new LeaderboardTestAPI(
+      VariantRegistryMother.withFake(),
+    ).givenThePlayerIsRegistered();
+    const result = GameResultMother.linesGameOver(75, { gameId: 'hexa-fill' });
+    // Act
+    await api.whenThePlayerSubmits(result);
+    // Assert
+    api.thenOneScoreIsStored({ gameId: 'hexa-fill', points: 75, outcome: 'defeat' });
+  });
+
+  // api-delivery-final/U4/T9
+  it('should_fail_with_unknown_game_when_the_fake_variant_is_not_registered', async () => {
+    // Arrange
+    const api = withLevelExisting();
+    const result = GameResultMother.linesGameOver(75, { gameId: 'hexa-fill' });
+    // Act
+    await api.whenThePlayerSubmits(result);
+    // Assert
+    api.thenItIsRejectedWith('unknown-game').thenNothingIsStored();
+  });
 });
