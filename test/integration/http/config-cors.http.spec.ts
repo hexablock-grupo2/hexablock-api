@@ -67,7 +67,7 @@ describe('cors', () => {
   });
 
   // api-delivery-final/U3/T3
-  it('should_not_expose_the_etag_header_when_origin_is_not_allowed', async () => {
+  it('should_send_no_allow_origin_when_origin_is_not_allowed_even_though_etag_is_listed', async () => {
     // Arrange
     const api = await ApiTestClient.start({ CORS_ORIGINS: 'https://app.example' });
 
