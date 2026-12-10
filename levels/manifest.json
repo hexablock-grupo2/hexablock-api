@@ -1,13 +1,4 @@
 {
-  "fixtures/fit-solvability/solvable-identical-pieces.json": "f432bb0e1dd8c088e42d7a0faaadb081b8c5fcfd2fbbea0844c4eb068124f666",
-  "fixtures/fit-solvability/solvable-mixed-shapes.json": "2efbbc442d418c9a07d5349bf49b5bfd8ae10a1ddef6edc9a3a7525f6f01103d",
-  "fixtures/fit-solvability/solvable-needs-rotation.json": "eb751c257b76f677009ac27f1e36f3864bd98cb2b9a2a9c492b51a2a4db2ccbe",
-  "fixtures/fit-solvability/solvable-offset-pieces.json": "07de59f796c8f5cd11b071905952c28be03d8bc0642e514388fc488743de26da",
-  "fixtures/fit-solvability/solvable-single-piece.json": "52f18f7ab6b2c7c83152ab43cae410853f2dcbc3f23610267b316d38f8e97f5d",
-  "fixtures/fit-solvability/unsolvable-identical-pieces.json": "f5e6b22bbf469a612813ee16ed53a85e6df17dae28ca81e1ade2705844087f3a",
-  "fixtures/fit-solvability/unsolvable-no-arrangement.json": "784474ea468fa216d7e5286d5b294067206f326c3728ddef8c6441b8a8036f45",
-  "fixtures/fit-solvability/unsolvable-piece-fits-nowhere.json": "c9003e617c4487720ee363e22b36b9889a141dd6085edf21f3e86bc30fab1d81",
-  "fixtures/fit-solvability/unsolvable-split-figure.json": "18187abe9f0bb06765e452f20299e9c041ffca0393df43d60227f26c70324467",
   "hexa-fit/hexa-fit-01.json": "11b4a542aa638bd18b858201a6a68bc17de2ce2ae82aac1d66368bdeac498b89",
   "hexa-fit/hexa-fit-02.json": "aa7ef7373242376012606ffba57d0d0777be4e1141d687644a1919ae88187f3c",
   "hexa-fit/hexa-fit-03.json": "eccba98757928887f5167dd0629fc823b1fdadc4f7fd862c10d0f09587279a04",

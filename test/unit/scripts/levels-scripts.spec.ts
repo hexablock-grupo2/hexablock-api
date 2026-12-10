@@ -40,7 +40,7 @@ describe('levels scripts', () => {
     const fit = levelJson('hexa-fit', 'hexa-fit-01');
     writeFile(dir, 'hexa-sort/hexa-sort-01.json', sort);
     writeFile(dir, 'hexa-fit/hexa-fit-01.json', fit);
-    writeFile(dir, 'fixtures/fit-solvability/solvable-a.json', '{}');
+    writeFile(dir, 'fixtures/example/level-a.json', '{}');
     writeFile(dir, 'hexa-fit/readme.txt', 'ignored');
     writeFile(dir, 'manifest.json', '{"stale": "entry"}');
 
@@ -51,13 +51,13 @@ describe('levels scripts', () => {
     expect(result.status).toBe(0);
     const manifest = readManifest(dir);
     expect(Object.keys(manifest)).toEqual([
-      'fixtures/fit-solvability/solvable-a.json',
+      'fixtures/example/level-a.json',
       'hexa-fit/hexa-fit-01.json',
       'hexa-sort/hexa-sort-01.json',
     ]);
     expect(manifest['hexa-fit/hexa-fit-01.json']).toBe(sha256(fit));
     expect(manifest['hexa-sort/hexa-sort-01.json']).toBe(sha256(sort));
-    expect(manifest['fixtures/fit-solvability/solvable-a.json']).toBe(sha256('{}'));
+    expect(manifest['fixtures/example/level-a.json']).toBe(sha256('{}'));
   });
 
   // pr7-review-fixes/U7/T10
@@ -67,7 +67,7 @@ describe('levels scripts', () => {
     const target = tempDir();
     const sort = levelJson('hexa-sort', 'hexa-sort-01');
     writeFile(source, 'hexa-sort/hexa-sort-01.json', sort);
-    writeFile(source, 'fixtures/fit-solvability/unsolvable-a.json', '{"a":1}');
+    writeFile(source, 'fixtures/example/level-b.json', '{"a":1}');
     writeFile(source, 'hexa-sort/notes.txt', 'not copied');
     writeFile(source, 'manifest.json', '{"from-app": "ignored"}');
     writeFile(target, 'hexa-sort/hexa-sort-01.json', 'old content');
@@ -79,12 +79,10 @@ describe('levels scripts', () => {
     // Assert
     expect(result.status).toBe(0);
     expect(readFileSync(join(target, 'hexa-sort/hexa-sort-01.json'), 'utf8')).toBe(sort);
-    expect(readFileSync(join(target, 'fixtures/fit-solvability/unsolvable-a.json'), 'utf8')).toBe(
-      '{"a":1}',
-    );
+    expect(readFileSync(join(target, 'fixtures/example/level-b.json'), 'utf8')).toBe('{"a":1}');
     expect(existsSync(join(target, 'hexa-sort/notes.txt'))).toBe(false);
     expect(readManifest(target)).toEqual({
-      'fixtures/fit-solvability/unsolvable-a.json': sha256('{"a":1}'),
+      'fixtures/example/level-b.json': sha256('{"a":1}'),
       'hexa-sort/hexa-sort-01.json': sha256(sort),
     });
   });
@@ -98,7 +96,7 @@ describe('levels scripts', () => {
     writeFile(source, 'hexa-sort/hexa-sort-01.json', kept);
     writeFile(target, 'hexa-sort/hexa-sort-01.json', 'old');
     writeFile(target, 'hexa-sort/hexa-sort-02.json', '{}');
-    writeFile(target, 'fixtures/fit-solvability/gone.json', '{}');
+    writeFile(target, 'fixtures/example/gone.json', '{}');
     writeFile(target, 'hexa-sort/notes.txt', 'untouched');
 
     // Act
@@ -107,7 +105,7 @@ describe('levels scripts', () => {
     // Assert
     expect(result.status).toBe(0);
     expect(existsSync(join(target, 'hexa-sort/hexa-sort-02.json'))).toBe(false);
-    expect(existsSync(join(target, 'fixtures/fit-solvability/gone.json'))).toBe(false);
+    expect(existsSync(join(target, 'fixtures/example/gone.json'))).toBe(false);
     expect(existsSync(join(target, 'hexa-sort/notes.txt'))).toBe(true);
     expect(readManifest(target)).toEqual({ 'hexa-sort/hexa-sort-01.json': sha256(kept) });
   });

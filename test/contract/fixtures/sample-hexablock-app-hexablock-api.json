@@ -350,7 +350,7 @@
       }
     },
     {
-      "description": "a request to upload a Fit level whose pieces cannot cover the figure",
+      "description": "a request to upload a Fit level whose pieces do not match the figure's area",
       "providerStates": [{ "name": "an admin is logged in" }],
       "request": {
         "method": "PUT",

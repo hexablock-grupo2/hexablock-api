@@ -3,7 +3,7 @@ import { basename, extname, join } from 'node:path';
 import { GameId } from '../../../domain/shared/game-id';
 import { SeedLevel } from './seed-level';
 
-/** Folders under the levels dir that hold shared test data, never levels. */
+/** Folders under the levels dir that are reserved for test data, never levels. */
 const NON_GAME_FOLDERS: readonly string[] = ['fixtures'];
 
 /**
