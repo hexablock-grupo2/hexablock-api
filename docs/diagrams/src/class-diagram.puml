@@ -689,7 +689,7 @@ AuthenticationQueryDecorator o-- IQueryService : decoratee
 CachingQueryDecorator o-- IQueryService : decoratee
 AuthenticationCommandDecorator --> Authenticate
 AuthenticationQueryDecorator --> Authenticate
-Messages ..|> CacheKeyed : GetLeaderboard, GetLevels
+Messages --|> CacheKeyed : GetLeaderboard, GetLevels
 AuthenticationCommandDecorator --> Messages : { userId } satisfied by 4 protected messages
 AuthenticationQueryDecorator --> Messages : { userId } satisfied by 4 protected messages
 CachingQueryDecorator --> CacheKeyed : TQuery extends
