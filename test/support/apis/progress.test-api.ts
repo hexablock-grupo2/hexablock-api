@@ -23,8 +23,9 @@ function keyOf(user: UserId, progress: PlayerProgress): string {
 }
 
 /**
- * Wires the progress use cases over in-memory progress and level repository mocks and the four
- * real variants. No game has stored levels until `givenTheGameHasLevels` says so.
+ * Wires the progress use cases over in-memory progress and level repository mocks and the given
+ * registry (default: the four real variants). No game has stored levels until
+ * `givenTheGameHasLevels` says so.
  */
 export class ProgressTestAPI {
   private readonly stored = new Map<string, PlayerProgress>();
