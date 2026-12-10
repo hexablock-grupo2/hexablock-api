@@ -176,7 +176,7 @@ The seed levels give each piece's cells relative to its own origin (the server d
 Every error, from any route, has this body:
 
 ```json
-{ "error": { "code": "unknown-game", "message": "Game 'hexa-fill' is not registered", "details": [] } }
+{ "error": { "code": "unknown-game", "message": "Game 'hexa-foo' is not registered", "details": [] } }
 ```
 
 - `code`: stable, kebab-case. Copy it into the client's `AppError.code`.
