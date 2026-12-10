@@ -23,6 +23,89 @@ describe('cors', () => {
       await api.close();
     }
   });
+
+  // api-delivery-final/U3/T1
+  it('should_expose_the_etag_header_when_an_allowed_origin_reads_levels', async () => {
+    // Arrange
+    const api = await ApiTestClient.start({ CORS_ORIGINS: 'https://app.example' });
+
+    try {
+      // Act
+      const response = await api.http
+        .get('/games/hexa-fit/levels')
+        .set('Origin', 'https://app.example');
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.headers['etag']).toBeDefined();
+      expect(response.headers['access-control-expose-headers']).toMatch(/etag/i);
+    } finally {
+      await api.close();
+    }
+  });
+
+  // api-delivery-final/U3/T2
+  it('should_allow_the_authorization_header_when_preflight_comes_from_an_allowed_origin', async () => {
+    // Arrange
+    const api = await ApiTestClient.start({ CORS_ORIGINS: 'https://app.example' });
+
+    try {
+      // Act
+      const preflight = await api.http
+        .options('/progress')
+        .set('Origin', 'https://app.example')
+        .set('Access-Control-Request-Method', 'PUT')
+        .set('Access-Control-Request-Headers', 'authorization');
+
+      // Assert
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers['access-control-allow-origin']).toBe('https://app.example');
+      expect(preflight.headers['access-control-allow-headers']).toMatch(/authorization/i);
+    } finally {
+      await api.close();
+    }
+  });
+
+  // api-delivery-final/U3/T3
+  it('should_not_expose_the_etag_header_when_origin_is_not_allowed', async () => {
+    // Arrange
+    const api = await ApiTestClient.start({ CORS_ORIGINS: 'https://app.example' });
+
+    try {
+      // Act
+      const response = await api.http
+        .get('/games/hexa-fit/levels')
+        .set('Origin', 'https://evil.example');
+
+      // Assert
+      // The cors middleware still lists the exposed headers; without allow-origin a browser
+      // blocks the response, so nothing (ETag included) is readable.
+      expect(response.headers['access-control-allow-origin']).toBeUndefined();
+    } finally {
+      await api.close();
+    }
+  });
+
+  // api-delivery-final/U3/T4
+  it('should_send_no_cors_headers_when_no_origins_are_configured', async () => {
+    // Arrange
+    const api = await ApiTestClient.start({});
+
+    try {
+      // Act
+      const response = await api.http
+        .get('/games/hexa-fit/levels')
+        .set('Origin', 'https://app.example');
+
+      // Assert
+      const corsHeaders = Object.keys(response.headers).filter((name) =>
+        name.startsWith('access-control-'),
+      );
+      expect(corsHeaders).toEqual([]);
+    } finally {
+      await api.close();
+    }
+  });
 });
 
 describe('production startup', () => {
