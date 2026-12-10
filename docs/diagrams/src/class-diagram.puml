@@ -442,7 +442,8 @@ package "Layer 1 · Entities (Domain) / Variants · Strategy: level validators" 
     + parse(section: unknown): Result<TSection, InvalidLevel>
   }
   class "FitLevelSectionValidator" as FitLevelSectionValidator {
-    - solver: IFitSolver
+    + MAX_FIT_FIGURE_CELLS = 64
+    + MAX_FIT_PIECES = 16
     + parse(section: unknown): Result<FitSection, InvalidLevel>
   }
   class "SortLevelSectionValidator" as SortLevelSectionValidator {
@@ -450,20 +451,6 @@ package "Layer 1 · Entities (Domain) / Variants · Strategy: level validators" 
   }
   class "InvalidLevel" as InvalidLevel {
     + reason: string
-  }
-}
-package "Layer 1 · Entities (Domain) / Variants · Strategy: Fit solvability check" #F6E2A0 {
-  interface "IFitSolver" as IFitSolver {
-    + verdict(figure: readonly HexCell[], pieceShapes: readonly (readonly HexCell[])[]): FitSolverVerdict
-  }
-  class "FitSolver" as FitSolver {
-    - maxNodes: number  (MAX_FIT_SOLVER_NODES = 200_000)
-    + MAX_FIT_FIGURE_CELLS = 64
-    + MAX_FIT_PIECES = 16
-    + verdict(figure, pieceShapes): FitSolverVerdict
-  }
-  enum "FitSolverVerdict" as FitSolverVerdict {
-    'solvable' | 'unsolvable' | 'too-complex'
   }
   interface "HexCell" as HexCell {
     + q: number
@@ -781,11 +768,7 @@ SortPolicies --> SortResultPolicy : creates
 MergePolicies --> MergeResultPolicy : creates
 FitPolicies --> FitLevelSectionValidator : creates
 SortPolicies --> SortLevelSectionValidator : creates
-FitPolicies --> FitSolver : creates
-FitLevelSectionValidator --> IFitSolver : solver
-FitSolver ..|> IFitSolver
-IFitSolver --> FitSolverVerdict
-IFitSolver --> HexCell
+FitLevelSectionValidator --> HexCell
 LinesPolicies --> BestPerPlayerRanking : creates (board)
 MergePolicies --> BestPerPlayerRanking : creates (board)
 SortPolicies --> BestPerPlayerRanking : creates (level)

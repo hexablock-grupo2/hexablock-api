@@ -130,8 +130,7 @@ Rules the server enforces on `PUT` (any failure is `422 invalid-level`):
 - `figure` and each piece are non-empty lists of distinct integer cells.
 - Piece `id`s are integers `>= 1` (a string, `0` or a fraction is rejected) and unique within the level.
 - The pieces' cells in total equal the figure's cell count.
-- The pieces can cover the figure exactly, rotating them as needed (a solvability check). A level whose pieces cannot is rejected with "the pieces cannot cover the figure".
-- At most 64 figure cells and 16 pieces. The solver also has a search budget: a level it cannot decide within it is rejected as "too complex to check".
+- At most 64 figure cells and 16 pieces.
 - `maxMoves` and `maxTimeMs` are integers `>= 1`.
 
 The seed levels give each piece's cells relative to its own origin (the server does not check this). At startup the server validates every seed level file with its game's validator, the same one `PUT` uses; a file that is invalid, belongs to an unregistered game or to a game without levels stops the start, naming the file. The seed only inserts missing levels.
@@ -167,7 +166,7 @@ Every error, from any route, has this body:
 | `not-found` | 404 | Unknown route |
 | `email-taken` | 409 | Email already registered |
 | `username-taken` | 409 | Username already taken |
-| `invalid-level` | 422 | Level fails the format or the game's section rules (for Fit also: pieces that cannot cover the figure, or more than 64 cells or 16 pieces) |
+| `invalid-level` | 422 | Level fails the format or the game's section rules (for Fit also: more than 64 cells or 16 pieces) |
 | `result-rejected` | 422 | The game's rules do not accept this result (for example a Fit result with a score, or a Sort, Lines or Merge result without one) |
 | `game-has-no-levels` | 422 | `PUT` level on Lines or Merge |
 | `internal` | 500 | Unexpected server error |
