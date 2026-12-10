@@ -242,6 +242,40 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): why did the limits and the app disagree until the comparison, and how will you check that both repos agree before a release?
 - **Related commits / PR:** on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged). The app makes the same limits change in its next PR.
 
+### 2026-12-10 — API delivery round: integration, pull requests and merges (orchestrated)
+
+- **Task / problem:** Integrate the whole API into `main` and check that it works with the merged app. The code of each unit is logged in the entries above; this one explains how it reached `main`.
+- **Tool and model:** Claude Code.
+  - Main session: Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed the agents, opened the PRs, merged #7, and corrected the wording of the combined PR and of one log entry.
+  - `developer`, Claude Haiku (`haiku` alias): rebased three branches onto `main`, ran the checks and committed the D11 line of ADR-0001.
+  - `developer`, Claude Sonnet (`sonnet` alias): built the combined branch.
+  - `general-purpose`, Claude Sonnet (`sonnet` alias): compared the app with the API, and computed the fewest moves of each Fit level.
+  - A second Claude Code session, working on both repos, merged #8 and #12.
+- **Prompt (literal or faithful paraphrase):**
+  - Paraphrase: wait until the other session finishes merging, then build the remaining API units from the brief, delegating everything below the high-level role.
+  - Paraphrase: check that everything in the API is still compatible and works with the merged app PRs (relayed by the second session).
+  - Paraphrase: open as few PRs as possible, because a teammate approves each one by hand (relayed by the second session; the owner then chose one PR).
+- **Result obtained:**
+  - **How the work reached `main`.** Every merge was a rebase merge, after a teammate's approval and green CI:
+
+    | PR | Content | Outcome |
+    | --- | --- | --- |
+    | #7 | The whole API | Approved by MDiSc, merged (`7905f6c`) |
+    | #8 | Model choice in the `orchestrate` skill | Approved by MDiSc, merged (`d0e9a8d`) |
+    | #9 | `ETag` exposed through CORS | Closed unmerged, included in #12 |
+    | #10 | `gameId` filtering and fake fifth variant tests | Closed unmerged, included in #12 |
+    | #11 | Fit solver removal | Closed unmerged, included in #12 |
+    | #12 | #9 to #11, plus the diagrams, docs, AI log, Fit move limits and version 1.0.0 | Approved by marid29, merged (`93acf07`) |
+
+  - **Why one PR.** The plan was five code and docs PRs plus one for the AI log, some of which had to merge in order. Each merge would leave the other open PRs behind `main`, and each needed its own approval. The owner chose one PR, with the commits kept separate.
+  - **Checks.** The branches were first combined on a throwaway branch to find conflicts; there were none. #12 passed 672 tests, with 99.45 % statement coverage, and the contract tests (7 passed, 1 skipped). CI on `main` is green after the merge.
+  - **App and API comparison**, by reading the code, since the app's HTTP gateways were not written yet. The 25 level files were identical and the progress data matched. Two problems were found: the app's leaderboard entry cannot show Fit boards, which are ranked by stars (the app has to change), and the Fit move limits ignored turns (fixed, see the entry above).
+  - **Decisions by the owner:** one combined PR, the new Fit limits, D11 confirmed, and the v1.0.0 tag only on Monday 14 December.
+  - **Problems on the way:** one commit message over 100 columns, fixed before pushing; and a script written to watch the PRs that did not work at first, because it needed a program (`jq`) that was not installed.
+- **Modifications made by the team:** TODO(team): what did you check, question or change when reviewing #7 and #12 before approving them?
+- **Lessons learned / limitations found:** TODO(team): what did you learn from planning several PRs and ending with one, and what would you do differently next time?
+- **Related commits / PR:** #7, #8 and #12 (merged); #9, #10 and #11 (closed, replaced by #12).
+
 ## 3. Critical evaluation
 
 > Fill in near the end of the project.
