@@ -3,13 +3,14 @@ import { basename, extname, join } from 'node:path';
 import { GameId } from '../../../domain/shared/game-id';
 import { SeedLevel } from './seed-level';
 
-/** Folders under the levels dir that are reserved for test data, never levels. */
+/** Folder names reserved for test data: ignored when present, since they never hold levels. */
 const NON_GAME_FOLDERS: readonly string[] = ['fixtures'];
 
 /**
  * Reads `<levelsDir>/<gameId>/*.json` into seed levels, ordered by game folder and file name.
- * A game folder is a directory named like a game id (lowercase kebab-case) other than `fixtures`;
- * every other entry is ignored, as is any file that is not `.json`. Each file is a client
+ * A game folder is a directory named like a game id (lowercase kebab-case); the name `fixtures`
+ * is reserved for test data and ignored if present. Every other entry is ignored, as is any
+ * file that is not `.json`. Each file is a client
  * `LevelDto`: `{ id, gameId, order, schemaVersion, section }`, with `id` equal to the file name
  * and `gameId` equal to the folder name.
  *

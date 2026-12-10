@@ -166,7 +166,7 @@ Every error, from any route, has this body:
 | `not-found` | 404 | Unknown route |
 | `email-taken` | 409 | Email already registered |
 | `username-taken` | 409 | Username already taken |
-| `invalid-level` | 422 | Level fails the format or the game's section rules (for Fit also: more than 64 cells or 16 pieces) |
+| `invalid-level` | 422 | Level fails the format or the game's section rules (for Fit also: more than 64 cells or 16 pieces, or pieces whose total area differs from the figure) |
 | `result-rejected` | 422 | The game's rules do not accept this result (for example a Fit result with a score, or a Sort, Lines or Merge result without one) |
 | `game-has-no-levels` | 422 | `PUT` level on Lines or Merge |
 | `internal` | 500 | Unexpected server error |
