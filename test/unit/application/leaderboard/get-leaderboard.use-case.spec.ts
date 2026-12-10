@@ -1,6 +1,7 @@
 import { DEFAULT_LEADERBOARD_LIMIT } from '../../../../src/application/messages/leaderboard/get-leaderboard';
 import { Optional } from '../../../../src/common/optional';
 import { LeaderboardTestAPI } from '../../../support/apis/leaderboard.test-api';
+import { VariantRegistryMother } from '../../../support/mothers/variant-registry.mother';
 
 const GAME_IDS = ['hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge'];
 
@@ -147,5 +148,45 @@ describe('GetLeaderboardUseCase', () => {
     await api.whenTheBoardIsRequested(gameId);
     // Assert
     api.thenTheRanksAre();
+  });
+
+  // api-delivery-final/U4/T4
+  it('should_rank_the_fake_variant_when_it_is_registered_without_use_case_changes', async () => {
+    // Arrange
+    const api = new LeaderboardTestAPI(VariantRegistryMother.withFake()).givenScores(
+      { player: 'A', gameId: 'hexa-fill', points: 60 },
+      { player: 'A', gameId: 'hexa-fill', points: 90 },
+      { player: 'B', gameId: 'hexa-fill', points: 70 },
+    );
+    // Act
+    await api.whenTheBoardIsRequested('hexa-fill');
+    // Assert
+    api.thenTheRanksAre({ rank: 1, player: 'A', points: 90 }, { rank: 2, player: 'B', points: 70 });
+  });
+
+  // api-delivery-final/U4/T10
+  it('should_rank_the_fake_variants_level_board_when_it_is_registered', async () => {
+    // Arrange
+    const api = new LeaderboardTestAPI(VariantRegistryMother.withFake())
+      .givenTheLevelExists('hexa-fill-01')
+      .givenScores(
+        { player: 'A', gameId: 'hexa-fill', levelId: 'hexa-fill-01', points: 40 },
+        { player: 'B', gameId: 'hexa-fill', levelId: 'hexa-fill-01', points: 55 },
+        { player: 'B', gameId: 'hexa-fill', levelId: 'hexa-fill-02', points: 99 },
+      );
+    // Act
+    await api.whenTheBoardIsRequested('hexa-fill', 'hexa-fill-01');
+    // Assert
+    api.thenTheRanksAre({ rank: 1, player: 'B', points: 55 }, { rank: 2, player: 'A', points: 40 });
+  });
+
+  // api-delivery-final/U4/T11
+  it('should_fail_with_unknown_game_when_the_fake_variant_is_not_registered', async () => {
+    // Arrange
+    const api = new LeaderboardTestAPI();
+    // Act
+    await api.whenTheBoardIsRequested('hexa-fill');
+    // Assert
+    api.thenItIsRejectedWith('unknown-game');
   });
 });

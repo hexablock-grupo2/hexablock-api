@@ -1,5 +1,6 @@
 import { LevelDefinitionMother } from '../../../support/mothers/level-definition.mother';
 import { LevelsTestAPI } from '../../../support/apis/levels.test-api';
+import { VariantRegistryMother } from '../../../support/mothers/variant-registry.mother';
 
 describe('GetLevelsUseCase', () => {
   // api-from-class-diagram-v0/U8/T1
@@ -49,4 +50,33 @@ describe('GetLevelsUseCase', () => {
       api.thenTheLevelsAre(first, second, third);
     },
   );
+
+  // api-delivery-final/U4/T5
+  it('should_return_the_fake_variants_levels_in_order_when_it_is_registered', async () => {
+    // Arrange
+    const first = LevelDefinitionMother.ofGame('hexa-fill', { id: 'hexa-fill-01', order: 1 });
+    const second = LevelDefinitionMother.ofGame('hexa-fill', { id: 'hexa-fill-02', order: 2 });
+    const api = new LevelsTestAPI(VariantRegistryMother.withFake()).givenStoredLevels(
+      second,
+      first,
+    );
+
+    // Act
+    await api.whenLevelsAreRequested('hexa-fill');
+
+    // Assert
+    api.thenTheLevelsAre(first, second);
+  });
+
+  // api-delivery-final/U4/T12
+  it('should_fail_with_unknown_game_when_the_fake_variant_is_not_registered', async () => {
+    // Arrange
+    const api = new LevelsTestAPI();
+
+    // Act
+    await api.whenLevelsAreRequested('hexa-fill');
+
+    // Assert
+    api.thenItFailsWith('unknown-game');
+  });
 });
