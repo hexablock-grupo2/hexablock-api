@@ -222,7 +222,7 @@ No secret is committed. Outside production a missing JWT secret is replaced by a
 | `JWT_ACCESS_TTL_SECONDS` | `900` (15 min) | no | Access token lifetime, integer >= 1 |
 | `JWT_REFRESH_TTL_SECONDS` | `604800` (7 days) | no | Refresh token lifetime, integer >= 1 |
 | `BCRYPT_COST` | `10` | no | bcrypt work factor, 4 to 31 |
-| `CORS_ORIGINS` | empty (no origin allowed) | for a browser client | Comma-separated allowed origins |
+| `CORS_ORIGINS` | empty (no origin allowed) | for a browser client | Comma-separated allowed origins; `ETag` is exposed to browser clients through CORS |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | unset | to have an admin | Set both or neither; the password must be 8 to 72 bytes. The admin user (username `admin`) is created at startup if absent. An existing account with that email is left as it is (a player is not promoted; a warning is logged), and the start fails if `admin` is another email's username. |
 | `CACHE_TTL_SECONDS` | `30` | no | Lifetime of cached boards and level lists; `0` disables the wait |
 | `LEVELS_DIR` | the repo's [`levels/`](levels) folder | no | Folder with the level JSON files (`<LEVELS_DIR>/<gameId>/*.json`) seeded at startup |
