@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="940" viewBox="0 0 1300 940" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="950" viewBox="0 0 1300 950" font-family="Helvetica, Arial, sans-serif">
 <style>
   .t{font-size:22px;font-weight:700;fill:#1d2330}
   .s{font-size:13px;fill:#4a5160}
@@ -88,7 +88,7 @@
 <text class="sm" x="956" y="669">board: BestPerPlayerRanking(ScoreMetric)</text>
 
 <!-- dashed 5th spoke -->
-<rect class="ext" x="480" y="735" width="340" height="180" rx="8" stroke-dasharray="7 5"/>
+<rect class="ext" x="480" y="735" width="340" height="190" rx="8" stroke-dasharray="7 5"/>
 <text class="tag" x="496" y="757">NOT SHIPPED · the fifth variant, as an example</text>
 <text class="bt mono" x="496" y="781">FillPolicies · hexa-fill</text>
 <text class="sm" x="496" y="802">FillResultPolicy (IResultPolicy)</text>
@@ -96,23 +96,24 @@
 <text class="sm" x="496" y="838">ranking: reuses ScoreMetric and the two rankings</text>
 <rect x="494" y="850" width="312" height="26" rx="3" fill="#fff" stroke="#2e8b3a" stroke-width="2.2" stroke-dasharray="5 3"/>
 <text class="sm mono" x="504" y="868" font-weight="700">registry.register(new FillPolicies());</text>
-<text class="sm" x="496" y="898">the only line that changes: nest/composition.ts</text>
+<text class="sm" x="496" y="906">the only line that changes: nest/composition.ts</text>
 
 <!-- notes -->
-<rect class="box" x="20" y="735" width="440" height="180" rx="8"/>
+<rect class="box" x="20" y="735" width="440" height="190" rx="8"/>
 <text class="bt" x="36" y="762">Nothing else changes</text>
 <text class="sm" x="36" y="786">Controllers and DTOs: :gameId is data, no new route.</text>
 <text class="sm" x="36" y="806">Decorators: they wrap the generic ports, not a variant.</text>
 <text class="sm" x="36" y="826">Repositories and schema: rows are keyed by gameId.</text>
 <text class="sm" x="36" y="846">Level seed: reads levels/&lt;gameId&gt;/*.json.</text>
 <text class="sm" x="36" y="866">No game engine on the server: the app plays the game.</text>
-<rect class="box" x="840" y="735" width="440" height="180" rx="8"/>
+<rect class="box" x="840" y="735" width="440" height="190" rx="8"/>
 <text class="bt" x="856" y="762">Checklist for a fifth variant</text>
 <text class="sm" x="856" y="786">1. FillResultPolicy implements IResultPolicy.</text>
 <text class="sm" x="856" y="806">2. If it has levels: FillLevelSectionValidator and</text>
-<text class="sm" x="856" y="822">levels/hexa-fill/*.json.</text>
-<text class="sm" x="856" y="842">3. FillPolicies implements IVariantPolicyFactory; pick</text>
-<text class="sm" x="856" y="858">an IRankingMetric and an IRankingPolicy.</text>
-<text class="sm" x="856" y="878">4. One line in composition.ts. No other class is edited</text>
-<text class="sm" x="856" y="894">(Open/Closed).</text>
+<text class="sm" x="856" y="822">levels/hexa-fill/*.json, then regenerate the manifest</text>
+<text class="sm" x="856" y="838">with npm run levels:manifest.</text>
+<text class="sm" x="856" y="858">3. FillPolicies implements IVariantPolicyFactory; pick</text>
+<text class="sm" x="856" y="874">an IRankingMetric and an IRankingPolicy.</text>
+<text class="sm" x="856" y="894">4. One line in composition.ts. No other class is edited</text>
+<text class="sm" x="856" y="910">(Open/Closed).</text>
 </svg>
