@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="890" viewBox="0 0 1300 890" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="940" viewBox="0 0 1300 940" font-family="Helvetica, Arial, sans-serif">
 <style>
   .t{font-size:22px;font-weight:700;fill:#1d2330}
   .s{font-size:13px;fill:#4a5160}
@@ -7,123 +7,112 @@
   .sm{font-size:12px;fill:#3d4350}
   .mono{font-family:Menlo,Consolas,'DejaVu Sans Mono',monospace}
   .box{fill:#fff;stroke:#5b5b5b;stroke-width:1}
-  .new{fill:#E3F4DF;stroke:#2e8b3a;stroke-width:2.2}
-  .old{fill:#F4F5F7;stroke:#8A93A2;stroke-width:1.2}
-  .dom{fill:#FDF7E3;stroke:#C9A227;stroke-width:1.2}
-  .fw{fill:#F4F5F7;stroke:#8A93A2;stroke-width:1.5}
-  .tag{font-size:11px;font-weight:700;fill:#2e6b2e}
+  .ext{fill:#E3F4DF;stroke:#2e8b3a;stroke-width:2.2}
+  .dom{fill:#FDF7E3;stroke:#C9A227;stroke-width:1.5}
+  .app{fill:#F3EEFA;stroke:#9A7CC4;stroke-width:1.2}
+  .hub{fill:#F4F5F7;stroke:#8A93A2;stroke-width:1.5}
+  .tag{font-size:12px;font-weight:700;fill:#2e6b2e}
+  .spoke{stroke:#1d2330;stroke-width:2;fill:none}
+  .spoke5{stroke:#2e8b3a;stroke-width:2.2;stroke-dasharray:7 5;fill:none}
 </style>
 <defs>
-  <marker id="tri" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L13,6 L1,11 z" fill="#fff" stroke="#8a6a00" stroke-width="1.3"/></marker>
+  <marker id="tri" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L13,6 L1,11 z" fill="#fff" stroke="#1d2330" stroke-width="1.3"/></marker>
   <marker id="trig" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L13,6 L1,11 z" fill="#fff" stroke="#2e8b3a" stroke-width="1.5"/></marker>
-  <marker id="arr" viewBox="0 0 12 10" refX="11" refY="5" markerWidth="12" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,5 L1,9" fill="none" stroke="#1d2330" stroke-width="1.5"/></marker>
-  <marker id="arrg" viewBox="0 0 12 10" refX="11" refY="5" markerWidth="12" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,5 L1,9" fill="none" stroke="#2e8b3a" stroke-width="1.8"/></marker>
 </defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text class="t" x="40" y="38">HexaBlock Suite (backend REST API) · Adding a 5th variant</text>
-<text class="s" x="40" y="60">One new IVariantPolicyFactory (plus a validator and level files if it has levels), its ranking metric and one register() line. The server has no game engine and no per-variant branch.</text>
+<text class="s" x="40" y="60">Hub and spokes. The generic core never changes; each variant is a spoke, one IVariantPolicyFactory with its strategies, registered by one line.</text>
 
 <!-- legend -->
-<rect class="new" x="40" y="80" width="18" height="14" rx="2"/><text class="sm" x="66" y="92">new code for the 5th variant</text>
-<rect class="old" x="300" y="80" width="18" height="14" rx="2"/><text class="sm" x="326" y="92">existing, untouched</text>
-<rect x="520" y="80" width="18" height="14" rx="2" fill="#fff" stroke="#2e8b3a" stroke-width="2.2" stroke-dasharray="5 3"/><text class="sm" x="546" y="92">the single line that changes</text>
+<rect class="box" x="40" y="78" width="22" height="16" rx="3"/><text class="sm" x="70" y="91">generic core, never edited</text>
+<rect class="ext" x="280" y="78" width="22" height="16" rx="3"/><text class="sm" x="310" y="91">extension point (interface a variant implements)</text>
+<line class="spoke" x1="640" y1="86" x2="684" y2="86" marker-end="url(#tri)"/><text class="sm" x="696" y="91">spoke: shipped variant</text>
+<line class="spoke5" x1="880" y1="86" x2="924" y2="86" marker-end="url(#trig)"/><text class="sm" x="936" y="91">spoke: new variant, one register() line</text>
 
-<!-- New code column -->
-<rect x="40" y="120" width="380" height="570" rx="10" fill="#FDF7E3" stroke="#C9A227" stroke-width="1.5"/>
-<text class="bt" x="58" y="148">Layer 1 · domain/variants/foo/ (new)</text>
-<rect class="new" x="60" y="166" width="340" height="104" rx="4"/>
-<text class="tag" x="74" y="186">NEW · required</text>
-<text class="tx mono" x="74" y="206" font-weight="700">FooPolicies</text>
-<text class="sm mono" x="74" y="224">implements IVariantPolicyFactory</text>
-<text class="sm" x="74" y="242">createResultPolicy · createLevelValidator</text>
-<text class="sm" x="74" y="260">createLevelRanking · createBoardRanking</text>
-<rect class="new" x="60" y="292" width="340" height="70" rx="4"/>
-<text class="tag" x="74" y="312">NEW · required</text>
-<text class="tx mono" x="74" y="332" font-weight="700">FooResultPolicy</text>
-<text class="sm mono" x="74" y="350">implements IResultPolicy  (Strategy)</text>
-<rect class="new" x="60" y="384" width="340" height="86" rx="4" stroke-dasharray="0"/>
-<text class="tag" x="74" y="404">NEW · only if the variant has levels</text>
-<text class="tx mono" x="74" y="424" font-weight="700">FooLevelSectionValidator</text>
-<text class="sm mono" x="74" y="442" style="font-size:11px">implements ILevelSectionValidator&lt;FooSection&gt;</text>
-<text class="sm" x="74" y="460" style="font-size:11px">else createLevelValidator/Ranking() return none</text>
-<rect class="old" x="60" y="492" width="340" height="86" rx="4"/>
-<text class="tag" x="74" y="512" style="fill:#4a5160">REUSED or new · the ranking extension point</text>
-<text class="tx mono" x="74" y="532" font-weight="700">IRankingMetric + IRankingPolicy</text>
-<text class="sm" x="74" y="550" style="font-size:11px">metric: ScoreMetric · StarsMetric · a new IRankingMetric</text>
-<text class="sm" x="74" y="566" style="font-size:11px">ranking: BestPerPlayerRanking · SumOfBestPerLevelRanking</text>
-<rect class="new" x="60" y="600" width="340" height="70" rx="4"/>
-<text class="tag" x="74" y="620">NEW · only if the variant has levels (data)</text>
-<text class="tx mono" x="74" y="640" font-weight="700">levels/hexa-foo/*.json</text>
-<text class="sm" x="74" y="658">one JSON file per level; the seed reads the folder</text>
+<!-- spokes (connectors drawn first) -->
+<line class="spoke" x1="360" y1="190" x2="420" y2="250" marker-end="url(#tri)"/>
+<line class="spoke" x1="940" y1="190" x2="880" y2="250" marker-end="url(#tri)"/>
+<line class="spoke" x1="360" y1="640" x2="420" y2="600" marker-end="url(#tri)"/>
+<line class="spoke" x1="940" y1="640" x2="880" y2="600" marker-end="url(#tri)"/>
+<line class="spoke5" x1="650" y1="735" x2="650" y2="680" marker-end="url(#trig)"/>
 
-<!-- Composition root -->
-<rect class="fw" x="470" y="120" width="360" height="190" rx="10"/>
-<text class="bt" x="488" y="148">Layer 4 · nest/composition.ts</text>
-<rect x="490" y="166" width="320" height="130" rx="4" fill="#fff" stroke="#5b5b5b"/>
-<text class="tx mono" x="504" y="190" font-weight="700">buildComposition()</text>
-<text class="sm mono" x="504" y="212">registry.register(new LinesPolicies());</text>
-<text class="sm mono" x="504" y="230">registry.register(new FitPolicies());</text>
-<text class="sm mono" x="504" y="248">registry.register(new SortPolicies());</text>
-<text class="sm mono" x="504" y="266">registry.register(new MergePolicies());</text>
-<rect x="498" y="272" width="304" height="20" rx="3" fill="#E3F4DF" stroke="#2e8b3a" stroke-width="2.2" stroke-dasharray="5 3"/>
-<text class="sm mono" x="506" y="287" font-weight="700">registry.register(new FooPolicies());</text>
+<!-- hub -->
+<rect class="hub" x="420" y="200" width="460" height="480" rx="14"/>
+<text class="bt" x="650" y="224" text-anchor="middle">Generic core · never edited</text>
+<rect class="app" x="436" y="236" width="428" height="90" rx="4"/>
+<text class="tx" x="450" y="256" font-weight="700">9 generic use cases (layer 2)</text>
+<text class="sm mono" x="450" y="274">RegisterUser · Login · RefreshTokens</text>
+<text class="sm mono" x="450" y="290">PushProgress · PullProgress · SubmitResult</text>
+<text class="sm mono" x="450" y="306">GetLeaderboard · GetLevels · PutLevel</text>
+<rect class="dom" x="436" y="338" width="428" height="66" rx="4"/>
+<text class="tx mono" x="450" y="358" font-weight="700">VariantRegistry</text>
+<text class="sm mono" x="450" y="376">register(factory) · byId(gameId) · ids()</text>
+<text class="sm" x="450" y="394">the only lookup by game id; no if on the game id elsewhere</text>
+<text class="tag" x="450" y="424">Extension points: what a variant plugs into</text>
+<rect class="ext" x="436" y="434" width="428" height="40" rx="4"/>
+<text class="tx mono" x="450" y="450" font-weight="700">IVariantPolicyFactory</text>
+<text class="sm" x="450" y="466">Abstract Factory: one family per game (each spoke)</text>
+<rect class="ext" x="436" y="480" width="428" height="40" rx="4"/>
+<text class="tx mono" x="450" y="496" font-weight="700">IResultPolicy</text>
+<text class="sm" x="450" y="512">Strategy: which submitted results a game accepts</text>
+<rect class="ext" x="436" y="526" width="428" height="40" rx="4"/>
+<text class="tx mono" x="450" y="542" font-weight="700">ILevelSectionValidator&lt;TSection&gt;</text>
+<text class="sm" x="450" y="558">Strategy: checks the section of a level (optional)</text>
+<rect class="ext" x="436" y="572" width="428" height="40" rx="4"/>
+<text class="tx mono" x="450" y="588" font-weight="700">IRankingPolicy</text>
+<text class="sm" x="450" y="604">Strategy: how a board ranks the players</text>
+<rect class="ext" x="436" y="618" width="428" height="40" rx="4"/>
+<text class="tx mono" x="450" y="634" font-weight="700">IRankingMetric</text>
+<text class="sm" x="450" y="650">Strategy: what a board measures (score or stars)</text>
 
-<!-- Registry and existing factories -->
-<rect class="dom" x="470" y="350" width="360" height="210" rx="10"/>
-<text class="bt" x="488" y="378">Layer 1 · domain/variants/ (unchanged)</text>
-<rect class="old" x="490" y="394" width="320" height="64" rx="4"/>
-<text class="tx mono" x="504" y="416" font-weight="700">VariantRegistry</text>
-<text class="sm mono" x="504" y="434">register(factory) · byId(gameId) · ids()</text>
-<text class="sm" x="504" y="450">the only lookup by game id</text>
-<rect class="old" x="490" y="474" width="320" height="64" rx="4"/>
-<text class="tx mono" x="504" y="496" font-weight="700">IVariantPolicyFactory</text>
-<text class="sm" x="504" y="514">Lines · Fit · Sort · Merge Policies</text>
-<text class="sm" x="504" y="530">(Abstract Factory, one family per variant)</text>
+<!-- solid spokes -->
+<rect class="dom" x="20" y="115" width="340" height="120" rx="8"/>
+<text class="bt mono" x="36" y="140">LinesPolicies · hexa-lines</text>
+<text class="sm" x="36" y="163">LinesResultPolicy (IResultPolicy)</text>
+<text class="sm" x="36" y="181">no level validator, no level ranking</text>
+<text class="sm" x="36" y="199">board: BestPerPlayerRanking(ScoreMetric)</text>
+<rect class="dom" x="940" y="115" width="340" height="120" rx="8"/>
+<text class="bt mono" x="956" y="140">FitPolicies · hexa-fit</text>
+<text class="sm" x="956" y="163">FitResultPolicy · FitLevelSectionValidator</text>
+<text class="sm" x="956" y="181">level: BestPerPlayerRanking(StarsMetric)</text>
+<text class="sm" x="956" y="199">board: SumOfBestPerLevelRanking(StarsMetric)</text>
+<rect class="dom" x="20" y="585" width="340" height="120" rx="8"/>
+<text class="bt mono" x="36" y="610">SortPolicies · hexa-sort</text>
+<text class="sm" x="36" y="633">SortResultPolicy · SortLevelSectionValidator</text>
+<text class="sm" x="36" y="651">level: BestPerPlayerRanking(ScoreMetric)</text>
+<text class="sm" x="36" y="669">board: SumOfBestPerLevelRanking(ScoreMetric)</text>
+<rect class="dom" x="940" y="585" width="340" height="120" rx="8"/>
+<text class="bt mono" x="956" y="610">MergePolicies · hexa-merge</text>
+<text class="sm" x="956" y="633">MergeResultPolicy (IResultPolicy)</text>
+<text class="sm" x="956" y="651">no level validator, no level ranking</text>
+<text class="sm" x="956" y="669">board: BestPerPlayerRanking(ScoreMetric)</text>
 
-<!-- arrows -->
-<line x1="400" y1="209" x2="489" y2="506" stroke="#2e8b3a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#trig)"/>
-<text class="sm" x="436" y="270" style="fill:#2e6b2e;font-weight:700" transform="rotate(73 436 270)">implements</text>
-<line x1="650" y1="310" x2="650" y2="392" stroke="#1d2330" stroke-width="1.6" marker-end="url(#arr)"/>
-<text class="sm" x="660" y="356">fills</text>
+<!-- dashed 5th spoke -->
+<rect class="ext" x="480" y="735" width="340" height="180" rx="8" stroke-dasharray="7 5"/>
+<text class="tag" x="496" y="757">NOT SHIPPED · the fifth variant, as an example</text>
+<text class="bt mono" x="496" y="781">FillPolicies · hexa-fill</text>
+<text class="sm" x="496" y="802">FillResultPolicy (IResultPolicy)</text>
+<text class="sm" x="496" y="820">FillLevelSectionValidator, levels/hexa-fill/*.json</text>
+<text class="sm" x="496" y="838">ranking: reuses ScoreMetric and the two rankings</text>
+<rect x="494" y="850" width="312" height="26" rx="3" fill="#fff" stroke="#2e8b3a" stroke-width="2.2" stroke-dasharray="5 3"/>
+<text class="sm mono" x="504" y="868" font-weight="700">registry.register(new FillPolicies());</text>
+<text class="sm" x="496" y="898">the only line that changes: nest/composition.ts</text>
 
-<!-- Untouched column -->
-<rect x="880" y="120" width="380" height="570" rx="10" fill="#fff" stroke="#8A93A2" stroke-width="1.5"/>
-<text class="bt" x="898" y="148">Nothing else changes</text>
-<rect class="old" x="900" y="166" width="340" height="62" rx="4"/>
-<text class="tx" x="914" y="188" font-weight="700">Generic use cases (layer 2)</text>
-<text class="sm" x="914" y="206">Only 5 of 9 use the registry (Push, Submit,</text>
-<text class="sm" x="914" y="221">Leaderboard, Levels, Put); no if on the game id</text>
-<rect class="old" x="900" y="240" width="340" height="62" rx="4"/>
-<text class="tx" x="914" y="262" font-weight="700">Decorator chains (layer 3)</text>
-<text class="sm" x="914" y="280">logging, errors, metrics, auth, cache wrap the</text>
-<text class="sm" x="914" y="295">generic ports, not a variant</text>
-<rect class="old" x="900" y="314" width="340" height="62" rx="4"/>
-<text class="tx" x="914" y="336" font-weight="700">Controllers, DTOs, Swagger (layer 3)</text>
-<text class="sm" x="914" y="354">routes take :gameId as data; a new id works</text>
-<text class="sm" x="914" y="369">without a new route</text>
-<rect class="old" x="900" y="388" width="340" height="62" rx="4"/>
-<text class="tx" x="914" y="410" font-weight="700">Repositories and DB schema (layer 3)</text>
-<text class="sm" x="914" y="428">rows are keyed by gameId; no table per variant</text>
-<text class="sm" x="914" y="443">and no migration</text>
-<rect class="old" x="900" y="462" width="340" height="82" rx="4"/>
-<text class="tx" x="914" y="484" font-weight="700">No game engine on the server</text>
-<text class="sm" x="914" y="502">the server stores progress, scores and level</text>
-<text class="sm" x="914" y="517">definitions and checks results; the playable</text>
-<text class="sm" x="914" y="532">variant lives in the client app</text>
-<rect class="old" x="900" y="556" width="340" height="62" rx="4"/>
-<text class="tx" x="914" y="578" font-weight="700">Leaderboard use case (layer 2)</text>
-<text class="sm" x="914" y="596">asks the factory for the level or board ranking;</text>
-<text class="sm" x="914" y="611">it never builds one</text>
-<rect class="old" x="900" y="630" width="340" height="50" rx="4"/>
-<text class="tx" x="914" y="650" font-weight="700">Level seed (layer 4)</text>
-<text class="sm" x="914" y="667">reads levels/&lt;gameId&gt;/*.json; a new folder is found</text>
-
-<!-- Footer: summary -->
-<rect x="40" y="710" width="1220" height="158" rx="10" fill="#E3F4DF" stroke="#2e8b3a" stroke-width="1.5"/>
-<text class="bt" x="60" y="738">Checklist for a 5th variant</text>
-<text class="tx" x="60" y="764">1. Add FooResultPolicy (what a submitted result must look like for this game; points or stars must match the metric).</text>
-<text class="tx" x="60" y="784">2. If the game has levels, add FooLevelSectionValidator&lt;FooSection&gt; and levels/hexa-foo/*.json; if not, createLevelValidator() and createLevelRanking() are none.</text>
-<text class="tx" x="60" y="804">3. Add FooPolicies implements IVariantPolicyFactory; pick its IRankingMetric (ScoreMetric, StarsMetric or new) and IRankingPolicy for level and board.</text>
-<text class="tx" x="60" y="824">4. Add one line in composition.ts: registry.register(new FooPolicies()). Existing classes are not edited (Open/Closed).</text>
-<text class="sm" x="60" y="850">Existing variants: Fit ranks by stars, Sort by points (level and board); Lines and Merge have no level ranking and rank the board by points.</text>
+<!-- notes -->
+<rect class="box" x="20" y="735" width="440" height="180" rx="8"/>
+<text class="bt" x="36" y="762">Nothing else changes</text>
+<text class="sm" x="36" y="786">Controllers and DTOs: :gameId is data, no new route.</text>
+<text class="sm" x="36" y="806">Decorators: they wrap the generic ports, not a variant.</text>
+<text class="sm" x="36" y="826">Repositories and schema: rows are keyed by gameId.</text>
+<text class="sm" x="36" y="846">Level seed: reads levels/&lt;gameId&gt;/*.json.</text>
+<text class="sm" x="36" y="866">No game engine on the server: the app plays the game.</text>
+<rect class="box" x="840" y="735" width="440" height="180" rx="8"/>
+<text class="bt" x="856" y="762">Checklist for a fifth variant</text>
+<text class="sm" x="856" y="786">1. FillResultPolicy implements IResultPolicy.</text>
+<text class="sm" x="856" y="806">2. If it has levels: FillLevelSectionValidator and</text>
+<text class="sm" x="856" y="822">levels/hexa-fill/*.json.</text>
+<text class="sm" x="856" y="842">3. FillPolicies implements IVariantPolicyFactory; pick</text>
+<text class="sm" x="856" y="858">an IRankingMetric and an IRankingPolicy.</text>
+<text class="sm" x="856" y="878">4. One line in composition.ts. No other class is edited</text>
+<text class="sm" x="856" y="894">(Open/Closed).</text>
 </svg>
