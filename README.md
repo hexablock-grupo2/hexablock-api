@@ -3,6 +3,10 @@
 [![ci](https://github.com/hexablock-grupo2/hexablock-api/actions/workflows/ci.yml/badge.svg)](https://github.com/hexablock-grupo2/hexablock-api/actions/workflows/ci.yml)
 [![commitlint](https://github.com/hexablock-grupo2/hexablock-api/actions/workflows/commitlint.yml/badge.svg?event=pull_request)](https://github.com/hexablock-grupo2/hexablock-api/actions/workflows/commitlint.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![tests: unit](https://img.shields.io/badge/tests-unit-blue.svg)](test/unit)
+[![tests: integration](https://img.shields.io/badge/tests-integration-blue.svg)](test/integration)
+[![tests: e2e](https://img.shields.io/badge/tests-e2e-blue.svg)](test/integration/e2e)
+[![tests: contract](https://img.shields.io/badge/tests-contract-blue.svg)](test/contract)
 
 > REST API for HexaBlock Suite: users (JWT), progress per `gameId`, leaderboards and level definitions.
 
@@ -28,7 +32,7 @@
 The backend of the HexaBlock Suite, a mobile game with one generic engine and four variants: Hexa Lines, Hexa Fit, Hexa Sort and Hexa Merge. The game runs in the [client](https://github.com/hexablock-grupo2/hexablock-app); this server stores what the client needs to share between devices and players:
 
 - user accounts, with login and token refresh;
-- progress per user and `gameId`, merged so two devices never lose a record. Scores are optional: a game without points (Hexa Fit) stores none, and a missing score never replaces a present one;
+- progress per user and `gameId`, merged so two devices never lose a record. Scores are optional: a missing score never replaces a present one, and a Hexa Fit progress entry may carry points or none;
 - leaderboards per `gameId` and per level, from the results players submit. Each variant ranks by its own metric (Fit by stars, the others by points), and reading a board is public;
 - level definitions, seeded at startup from the JSON files in [`levels/`](levels) (15 Fit, 10 Sort) and editable by an admin.
 
@@ -95,6 +99,19 @@ The bounded ones come first. The rest are unbounded on purpose; the reason is in
 
 Optional values are `Optional<T>`, never a `?` property or parameter. Default parameter values (`overrides = NO_OVERRIDES`) are allowed.
 
+### How each variant binds the generics
+
+Each variant is one [`IVariantPolicyFactory`](src/domain/variants/variant-policy-factory.ts). It answers four questions; `Optional.none()` means "this game has no such thing". The ranking classes take an [`IRankingMetric`](src/domain/leaderboard/ranking-metric.ts) (`ScoreMetric` for points, `StarsMetric` for stars).
+
+| Variant | `createResultPolicy()` | `createLevelValidator()` | Level ranking (`createLevelRanking()`) | Board ranking (`createBoardRanking()`) |
+| --- | --- | --- | --- | --- |
+| Hexa Lines ([`LinesPolicies`](src/domain/variants/lines/lines-policies.ts)) | [`LinesResultPolicy`](src/domain/variants/lines/lines-result-policy.ts): a finished game with a score, no level, no stars | `Optional.none()` | `Optional.none()` | `BestPerPlayerRanking(ScoreMetric)` |
+| Hexa Fit ([`FitPolicies`](src/domain/variants/fit/fit-policies.ts)) | [`FitResultPolicy`](src/domain/variants/fit/fit-result-policy.ts): a victory on a level, with stars and no score | [`FitLevelSectionValidator`](src/domain/variants/fit/fit-level-section-validator.ts) | `BestPerPlayerRanking(StarsMetric)` | `SumOfBestPerLevelRanking(StarsMetric)` |
+| Hexa Sort ([`SortPolicies`](src/domain/variants/sort/sort-policies.ts)) | [`SortResultPolicy`](src/domain/variants/sort/sort-result-policy.ts): a victory on a level, with a score and no stars | [`SortLevelSectionValidator`](src/domain/variants/sort/sort-level-section-validator.ts) | `BestPerPlayerRanking(ScoreMetric)` | `SumOfBestPerLevelRanking(ScoreMetric)` |
+| Hexa Merge ([`MergePolicies`](src/domain/variants/merge/merge-policies.ts)) | [`MergeResultPolicy`](src/domain/variants/merge/merge-result-policy.ts): a finished game with a score, no level, no stars | `Optional.none()` | `Optional.none()` | `BestPerPlayerRanking(ScoreMetric)` |
+
+The rankings are [`BestPerPlayerRanking`](src/domain/leaderboard/ranking/best-per-player-ranking.ts) (each player's best value) and [`SumOfBestPerLevelRanking`](src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts) (the sum of each player's best per level).
+
 How to support a new `gameId`: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
 
 ## Design Patterns
@@ -102,11 +119,13 @@ How to support a new `gameId`: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.
 | Category | Pattern | Where (link to code) | Why |
 | --- | --- | --- | --- |
 | Creational | **Abstract Factory** (mandatory) | [`IVariantPolicyFactory`](src/domain/variants/variant-policy-factory.ts) and its four implementations: [`LinesPolicies`](src/domain/variants/lines/lines-policies.ts), [`FitPolicies`](src/domain/variants/fit/fit-policies.ts), [`SortPolicies`](src/domain/variants/sort/sort-policies.ts), [`MergePolicies`](src/domain/variants/merge/merge-policies.ts) | Each variant creates its family of rules (result policy, level validator, level ranking, board ranking) together, so they always match. |
-| Creational | **Registry** | [`VariantRegistry`](src/domain/variants/variant-registry.ts), filled in [`composition.ts`](src/frameworks/nest/composition.ts) | Finds the factory of a `gameId` without conditionals; a fifth variant is one `register()` line. |
-| Structural | **Decorator / Proxy** (AOP) | [`src/adapters/decorators/`](src/adapters/decorators) | Logging, metrics, errors, authentication and cache wrap the generic use cases. See [AOP](#aop). |
+| Other (not GoF) | **Registry** | [`VariantRegistry`](src/domain/variants/variant-registry.ts), filled in [`composition.ts`](src/frameworks/nest/composition.ts) | Finds the factory of a `gameId` without conditionals; a fifth variant is one `register()` line. |
+| Structural | **Decorator** (AOP) | [`LoggingDecorator`](src/adapters/decorators/logging-decorator.ts), [`MetricsDecorator`](src/adapters/decorators/metrics-decorator.ts), [`ErrorHandlingDecorator`](src/adapters/decorators/error-handling-decorator.ts) | Logging, metrics and error handling wrap the generic use cases without touching them. See [AOP](#aop). |
+| Structural | **Protection Proxy** (AOP) | [`AuthenticationCommandDecorator`](src/adapters/decorators/authentication-command.decorator.ts), [`AuthenticationQueryDecorator`](src/adapters/decorators/authentication-query.decorator.ts) | Controls access to a use case: it verifies the token and the role, and only then calls the real one. |
+| Structural | **Caching Proxy** (AOP) | [`CachingQueryDecorator`](src/adapters/decorators/caching-query-decorator.ts) | Answers a repeated query from memory for `CACHE_TTL_SECONDS` and calls the real use case only when there is no fresh entry. |
 | Structural | **Repository / Adapter** | [`TypeOrmProgressRepository`](src/adapters/persistence/typeorm-progress-repository.ts) and the other three repositories; [`BcryptPasswordHasher`](src/adapters/security/bcrypt-password-hasher.ts); [`JwtTokenService`](src/adapters/security/jwt-token-service.ts) | Use cases see only a port; the database or library can change without touching them. |
 | Behavioural | **Strategy** (mandatory) | [`IResultPolicy`](src/domain/variants/result-policy.ts), [`ILevelSectionValidator`](src/domain/variants/level-section-validator.ts), [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts) with [`BestPerPlayerRanking`](src/domain/leaderboard/ranking/best-per-player-ranking.ts) and [`SumOfBestPerLevelRanking`](src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts), each parametrised by an [`IRankingMetric`](src/domain/leaderboard/ranking-metric.ts) | The rule that changes per game is a replaceable object, not a branch. The metric is a second strategy: what a board measures (points or stars) is separate from how it ranks. |
-| Behavioural | **Optional / Null Object** | [`Optional.none()`](src/common/optional.ts) returned by `createLevelValidator()` of Lines and Merge | "This game has no levels" is a value, so no `if gameId == ...` is needed. |
+| Other (not GoF) | **Optional / Null Object** | [`Optional.none()`](src/common/optional.ts) returned by `createLevelValidator()` of Lines and Merge | "This game has no levels" is a value, so no `if gameId == ...` is needed. |
 
 ## SOLID Principles
 
@@ -160,8 +179,8 @@ Cross-cutting concerns are decorators over the generic use cases. No AOP library
 | Error handling | [`ErrorHandlingDecorator`](src/adapters/decorators/error-handling-decorator.ts): an exception becomes `internal`; the log keeps the service name and error class, never the message | all use cases |
 | Logging | [`LoggingDecorator`](src/adapters/decorators/logging-decorator.ts): name, outcome and duration, never the message or result | all |
 | Metrics | [`MetricsDecorator`](src/adapters/decorators/metrics-decorator.ts): duration and outcome per call | all |
-| Authentication | [`AuthenticationCommandDecorator`](src/adapters/decorators/authentication-command.decorator.ts), [`AuthenticationQueryDecorator`](src/adapters/decorators/authentication-query.decorator.ts): verify the access token, set `userId`, check the role | `PullProgress`, `PushProgress`, `SubmitResult`, `PutLevel` (admin only). `GetLeaderboard` and `GetLevels` are public: no token is read |
-| Cache | [`CachingQueryDecorator`](src/adapters/decorators/caching-query-decorator.ts): ok results kept for `CACHE_TTL_SECONDS`, never errors | `GetLeaderboard`, `GetLevels` |
+| Authentication (Protection Proxy) | [`AuthenticationCommandDecorator`](src/adapters/decorators/authentication-command.decorator.ts), [`AuthenticationQueryDecorator`](src/adapters/decorators/authentication-query.decorator.ts): verify the access token, set `userId`, check the role | `PullProgress`, `PushProgress`, `SubmitResult`, `PutLevel` (admin only). `GetLeaderboard` and `GetLevels` are public: no token is read |
+| Cache (Caching Proxy) | [`CachingQueryDecorator`](src/adapters/decorators/caching-query-decorator.ts): ok results kept for `CACHE_TTL_SECONDS`, never errors | `GetLeaderboard`, `GetLevels` |
 
 The chain is built in [`composition.ts`](src/frameworks/nest/composition.ts), outermost first:
 
@@ -174,6 +193,7 @@ Authentication sits outside the cache, so an unauthenticated call never reads it
 
 ## API Documentation
 
+- Base URL: `http://localhost:3000` (local run, the default `PORT`). The hosted URL is added here when the API is deployed.
 - Swagger UI: `http://localhost:3000/docs` · OpenAPI JSON: `http://localhost:3000/docs-json` (the bearer scheme is named `bearer`).
 - Contract for the client team, with examples and decisions: [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
@@ -305,11 +325,10 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `form
 - The username `admin` is not reserved. If a player takes it before `ADMIN_EMAIL` is configured, the start stops with a clear message: rename or remove that player, or configure the admin first.
 - A demoted admin keeps admin rights until the access token expires (15 min by default).
 - Two progress pushes at the same time are not atomic; one may overwrite the other. The next push fixes it, because the merge keeps the best of both and is idempotent.
-- The Fit and Sort level section fields (D10) and the overall board metric for Fit and Sort (D14) are provisional until the client team confirms them.
-- Hosting is not chosen yet (D13).
+- The API is not deployed yet: hosting is led by another teammate (D13). Use the local base URL until the hosted one is added.
 - A Fit level is checked for structure, size (64 cells, 16 pieces) and area.
 - A Fit piece whose cells are not connected is accepted when the area matches.
-- Fit results carry stars and no points, so the Fit boards rank by stars. Until the app reads `stars` and a nullable `score` in leaderboard entries, its leaderboard screen cannot show Fit boards.
+- Fit results carry stars and no points (a Fit result with a score answers `422 result-rejected`), so the Fit boards rank by stars. A Fit progress entry may carry points: `PUT /progress` stores any score, but points never reach a board.
 - Seeding only inserts: a changed level file does not update a level already in the database. Reset the database or use `PUT /games/{gameId}/levels/{levelId}`. Every file, also from a custom `LEVELS_DIR`, is validated by its game's variant at startup, and an invalid one stops the start naming the file.
 
 ## AI Usage Documentation
@@ -318,8 +337,13 @@ See [`AI_USAGE.md`](AI_USAGE.md).
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) (Conventional Commits, branch workflow, pull request process).
+- Work on a short-lived branch named `<type>/<short-description>`; `main` is protected and changes go through a pull request.
+- Write commits as Conventional Commits in English (`feat(scope): description`); `commitlint` checks them in CI.
+- A pull request needs one approval, resolved conversations and green CI.
+- Merge with rebase only (linear history); head branches are deleted after merge.
+
+Details: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## License
 
-MIT, proposed, pending team confirmation. See [`LICENSE`](LICENSE). Dependencies and their licenses: [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
+MIT. See [`LICENSE`](LICENSE). Dependencies and their licenses: [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
