@@ -87,12 +87,7 @@ describe('level seed files', () => {
     const manifest = JSON.parse(readFileSync(join(REPO_LEVELS_DIR, 'manifest.json'), 'utf8')) as {
       [path: string]: string;
     };
-    const jsonFiles = [
-      ...levelFilePaths(),
-      ...readdirSync(join(REPO_LEVELS_DIR, 'fixtures/fit-solvability')).map(
-        (file) => `fixtures/fit-solvability/${file}`,
-      ),
-    ].sort();
+    const jsonFiles = levelFilePaths().sort();
 
     // Act
     const hashes = Object.fromEntries(

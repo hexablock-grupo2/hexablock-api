@@ -1,8 +1,13 @@
 import { Result } from '../../../common/result';
 import { InvalidLevel } from '../../levels/invalid-level';
 import { ILevelSectionValidator } from '../level-section-validator';
-import { IFitSolver, MAX_FIT_FIGURE_CELLS, MAX_FIT_PIECES } from './fit-solver';
 import { HexCell } from './hex-cell';
+
+/** Largest figure a Fit level may have, so a stored level stays small. */
+export const MAX_FIT_FIGURE_CELLS = 64;
+
+/** Largest number of pieces a Fit level may have, so a stored level stays small. */
+export const MAX_FIT_PIECES = 16;
 
 export interface FitPiece {
   readonly id: number;
@@ -92,12 +97,10 @@ function parseThresholds(value: unknown): Result<FitThresholds, InvalidLevel> {
 }
 
 /**
- * Strategy for Hexa Fit levels. The level must stay within the size limits, the pieces must cover
- * exactly the figure's area (L55), and the solver must find an arrangement that covers the figure.
+ * Strategy for Hexa Fit levels. The level must stay within the size limits and the pieces must
+ * cover exactly the figure's area (L55).
  */
 export class FitLevelSectionValidator implements ILevelSectionValidator<FitSection> {
-  constructor(private readonly solver: IFitSolver) {}
-
   parse(section: unknown): Result<FitSection, InvalidLevel> {
     if (!isRecord(section)) {
       return invalid('section must be an object');
@@ -118,16 +121,6 @@ export class FitLevelSectionValidator implements ILevelSectionValidator<FitSecti
     const pieceArea = pieces.value.reduce((total, piece) => total + piece.cells.length, 0);
     if (pieceArea !== figure.value.length) {
       return invalid(`pieces cover ${pieceArea} cells but the figure has ${figure.value.length}`);
-    }
-    const verdict = this.solver.verdict(
-      figure.value,
-      pieces.value.map((piece) => piece.cells),
-    );
-    if (verdict === 'unsolvable') {
-      return invalid('the pieces cannot cover the figure');
-    }
-    if (verdict === 'too-complex') {
-      return invalid('the level is too complex to check');
     }
     return Result.ok({
       figure: figure.value,
