@@ -57,7 +57,7 @@ Status: **Adopted** = the recommended answer used for the implementation baselin
 | D10 | Wire schemas for levels and progress | `ProgressDto.levels[]` typed; section fields as in `docs/API_CONTRACT.md`; the app adopts the level files in `levels/` | Confirmed |
 | D11 | Where libraries may live in C3 | A: one hop, libraries in `adapters/persistence` and `adapters/security` | Confirmed |
 | D12 | Error-code style | A: kebab-case, reusing the client codes | Settled (copied from app) |
-| D13 | Hosting, HTTPS and CORS | Decided: hosting is led by a teammate outside this plan; the hosted URL goes in the README when live | Decided |
+| D13 | Hosting, HTTPS and CORS | Deployed on Vercel (`Dockerfile.vercel` container function) with Neon PostgreSQL at `https://hexablock-api.vercel.app` | Confirmed |
 | D14 | What the per-game board ranks for Fit and Sort | Fit by stars, Sort by sum of best scores per level (the Fit overall board sums each player's best stars per level) | Decided |
 | D15 | Coverage gate in CI | A: 90 % lines and branches on `domain` + `application`, 80 % overall | Adopted |
 | D16 | Pact contract tests | A: Pact; the app's pact is verified against the API (`npm run test:contract`, CI job `contract`). `docs/API_CONTRACT.md` and the OpenAPI document explain it | Decided |
@@ -77,7 +77,7 @@ Status: **Adopted** = the recommended answer used for the implementation baselin
   - Each unit adds tests (AAA, `should_<expected>_when_<condition>`) and keeps coverage above the D15 gate.
   - The composition root (`src/frameworks/nest/`) is the only place that wires implementations.
   - The app's pact stays verified by `npm run test:contract` (D16); a contract change updates `docs/API_CONTRACT.md`.
-- **Still open:** hosting is led by a teammate outside this plan (D13); the hosted URL goes in the README when the API is live.
+- **Done (hosting, D13):** deployed on Vercel (`https://hexablock-api.vercel.app`) with Neon PostgreSQL and CORS configured for the web client.
 
 ## AI assistance
 
