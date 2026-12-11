@@ -193,8 +193,8 @@ The cached reads are public, and no use case is both authenticated and cached to
 
 ## API Documentation
 
-- Base URL: `http://localhost:3000` (local run, the default `PORT`). The hosted URL is added here when the API is deployed.
-- Swagger UI: `http://localhost:3000/docs` · OpenAPI JSON: `http://localhost:3000/docs-json` (the bearer scheme is named `bearer`).
+- Base URL: `https://hexablock-api.vercel.app` (production on Vercel + Neon PostgreSQL) · `http://localhost:3000` (local run, the default `PORT`).
+- Swagger UI: `https://hexablock-api.vercel.app/docs` (`http://localhost:3000/docs` locally) · OpenAPI JSON: `https://hexablock-api.vercel.app/docs-json` (the bearer scheme is named `bearer`).
 - Contract for the client team, with examples and decisions: [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
 | Method | Path | Description | Auth | Success |
@@ -325,7 +325,6 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `form
 - The username `admin` is not reserved. If a player takes it before `ADMIN_EMAIL` is configured, the start stops with a clear message: rename or remove that player, or configure the admin first.
 - A demoted admin keeps admin rights until the access token expires (15 min by default).
 - Two progress pushes at the same time are not atomic; one may overwrite the other. The next push fixes it, because the merge keeps the best of both and is idempotent.
-- The API is not deployed yet: hosting is led by another teammate (D13). Use the local base URL until the hosted one is added.
 - A Fit level is checked for structure, size (64 cells, 16 pieces) and area.
 - A Fit piece whose cells are not connected is accepted when the area matches.
 - Fit results carry stars and no points (a Fit result with a score answers `422 result-rejected`), so the Fit boards rank by stars. A Fit progress entry may carry points: `PUT /progress` stores any score, but points never reach a board.

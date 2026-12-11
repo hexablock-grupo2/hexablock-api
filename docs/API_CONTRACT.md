@@ -2,7 +2,7 @@
 
 What the game client must send and can expect. The machine-readable twin is the OpenAPI document: Swagger UI at `GET /docs`, JSON at `GET /docs-json`. Every status, code and field below is covered by the HTTP integration tests in [`test/integration/http/`](../test/integration/http/) and the end-to-end tests in [`test/integration/e2e/`](../test/integration/e2e/).
 
-Base URL: `http://localhost:3000` (local run, the default `PORT`). The hosted URL is added here when the API is deployed.
+Base URL: `https://hexablock-api.vercel.app` (production) · `http://localhost:3000` (local run, the default `PORT`).
 
 Decisions D3, D8, D10 and D14 are settled (see [Decisions the client must follow](#decisions-the-client-must-follow)).
 
