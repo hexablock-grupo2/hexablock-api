@@ -65,7 +65,7 @@ Ports and adapters:
 
 ![Extensibility diagram](docs/diagrams/img/extensibility-diagram.svg)
 
-Editable source: [`docs/diagrams/src/`](docs/diagrams/src/)
+Interactive viewer: [`docs/diagrams/viewer.html`](docs/diagrams/viewer.html) · Editable source: [`docs/diagrams/src/`](docs/diagrams/src/)
 
 How to support a new `gameId` or swap an infrastructure adapter: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
 
@@ -311,7 +311,7 @@ Test types:
 
 Jest runs two projects ([`jest.config.js`](jest.config.js)). Nest 12 is ESM-only and Jest cannot load ES modules without `--experimental-vm-modules`, so everything that boots the Nest app (`test/integration/http`, `test/integration/e2e`) runs as ESM with `--experimental-vm-modules` (the npm scripts pass it) and the rest runs as CommonJS. Coverage is split the same way; the gate is 80 % lines and branches overall and 90 % in `src/domain` and `src/application`.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `format:check`, `lint`, `typecheck` and `test:cov` on every pull request and on pushes to `main`. A second job, `contract`, runs `npm run test:contract`.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `format:check`, `lint`, `typecheck` and `test:cov` on every pull request and on pushes to `main`. A second job, `contract`, runs `npm run test:contract`. Production deploys to Vercel run on pushes to `main` via [`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml).
 
 ## Known limitations
 
