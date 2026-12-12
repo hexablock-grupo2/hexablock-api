@@ -1,38 +1,20 @@
-# AI Usage
+# AI Usage Documentation
 
-> Required by section 7.2 of the project statement. Every significant use of AI must be logged here.
-> The team is responsible for all delivered code and must be able to explain any part of it.
->
-> **Scope of the task log.** Following the course professor's guidance, this log covers AI use on what the course evaluates: game and API logic, architecture, generics, patterns, project structure and tests. Queries and tooling setup (GitHub settings, CI housekeeping, repository configuration) also used AI but are not logged task by task.
+Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de Software Last updated: 2026-12-12
+> Required by section 7.2 of the project statement. Every significant AI-assisted change to logic, architecture, structure, tests or documentation is recorded below. Routine tooling queries are omitted.
 
 ## 1. Tools used
 
 | Tool | Model / version | Role in our workflow | Used by |
 | --- | --- | --- | --- |
-| Claude (claude.ai Project chat) | TODO | Architecture tutoring, design review, step-by-step guides | TODO |
+| Claude (claude.ai Project chat) | Claude (Anthropic) | Architecture tutoring, design review, step-by-step guides | manu-neg, MDiSc |
 | Claude Code (Code tab, Claude Desktop) | Claude Opus 5.5 (`claude-opus-5-5`); sub-agents with model aliases opus, sonnet, haiku | Implementation assistance inside the repo, reviews, repository setup | manu-neg |
-| TODO | TODO | TODO | TODO |
 
-## 2. Task log
+## 2. Usage log
 
-<!--
-Copy this block for each significant use. Keep entries in chronological order.
-"Prompt" can be a literal transcript or a faithful paraphrase.
-"Modifications" and "Lessons" must be written by the team, never invented by the AI.
--->
+### Entry 001 — Backend REST API implemented from the v0 class diagram (orchestrated)
 
-### YYYY-MM-DD — Short task title
-
-- **Task / problem:**
-- **Tool and model:**
-- **Prompt (literal or faithful paraphrase):**
-- **Result obtained:**
-- **Modifications made by the team:**
-- **Lessons learned / limitations found:**
-- **Related commits / PR:**
-
-### 2026-12-02 — Backend REST API implemented from the v0 class diagram (orchestrated)
-
+- **Date:** 2026-12-02
 - **Task / problem:** Plan and implement the whole backend REST API of HexaBlock Suite on a separate branch (`feat/api-implementation`): domain model and variant policies, application ports and use cases, AOP decorators, JWT/bcrypt security, TypeORM persistence with level seed, HTTP layer with Swagger contract, end-to-end tests, README / API contract / extensibility guide, diagrams; then a quality audit and fixes.
 - **Tool and model:** Claude Code. Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`), following the repo's `orchestrate` skill — it planned, briefed, verified and decided, and wrote no production or test code (only plan, diagram-label and log edits). Sub-agents: `developer` on `opus` (U2, U3, U5, U10, both audit fix passes), on `sonnet` (U1, U4, U6–U9, U11–U13, U15), on `haiku` (U0); `quality-control` on `opus` (QC test plan; audit, diagram audit and re-audits, by a fresh agent).
 - **Prompt (literal or faithful paraphrase):**
@@ -70,8 +52,9 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit or your review reveal (e.g. the cross-game level overwrite, the dev JWT fallback secrets, Nest 12 being ESM-only), and what would you do differently?
 - **Related commits / PR:** branch `feat/api-implementation`, commits `f13a772`…HEAD; PR [#7](https://github.com/hexablock-grupo2/hexablock-api/pull/7).
 
-### 2026-12-03 — PR #7 review fixes implemented (orchestrated)
+### Entry 002 — PR #7 review fixes implemented (orchestrated)
 
+- **Date:** 2026-12-03
 - **Task / problem:** Address the team review of PR #7 ("Revisión del backend (PR #7 de hexablock-api)": A1–A3, M1–M5, B1–B4, S1) with plan `docs/plans/pr7-review-fixes.md` (Rev 3, units U1–U11; hosting M6 / W10 out of scope). The work: optional score, a leaderboard ranked per variant, levels from shared JSON files, the client's level format, designed levels, public leaderboard reads, no `?` parameters, a Fit solvability check, Pact provider verification, docs and diagrams. Then a quality audit, fixes and the push to PR #7.
 - **Tool and model:** Claude Code.
   - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`), following the repo's `orchestrate` skill. It briefed, verified, merged by cherry-pick, triaged the audit and decided. It wrote no production or test code; it only edited the plan commit, this log entry, the ledger, the handoff and the PR description.
@@ -120,8 +103,9 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit, CI or your review reveal (for example, the weak worst-case test, the unvalidated seed, the brief that missed U3's files, the commit body length), and what would you do differently?
 - **Related commits / PR:** branch `feat/api-implementation`, the 32 commits after `cb6ac33` (31 for the fixes, plus this entry); PR [#7](https://github.com/hexablock-grupo2/hexablock-api/pull/7).
 
-### 2026-12-10 — Fit solvability check removed (API-01, orchestrated)
+### Entry 003 — Fit solvability check removed (API-01, orchestrated)
 
+- **Date:** 2026-12-10
 - **Task / problem:** Remove the Fit solvability check (`FitSolver`, `IFitSolver`, `FitSolverVerdict`) from the code, the tests, the level data and the docs, as in the master plan item API-01 and the corrections from the test-plan review. The structure, size and area checks of the Fit level validator stay.
 - **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
   - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned (`docs/plans/api-delivery-final.md`), briefed, decided the findings and integrated the branches. It wrote no code or tests.
@@ -144,8 +128,9 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the test-plan review or the audit reveal (for example, the two solver specs missing from the deletion list), and what would you do differently?
 - **Related commits / PR:** PR-A in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
-### 2026-12-10 — ETag exposed through CORS (API-03, orchestrated)
+### Entry 004 — ETag exposed through CORS (API-03, orchestrated)
 
+- **Date:** 2026-12-10
 - **Task / problem:** Browser clients could not read the `ETag` response header because the API's CORS configuration did not expose it. Expose it, test it and document it (master plan item API-03).
 - **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
   - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed, decided the finding and integrated the branch. It wrote no code or tests.
@@ -163,8 +148,9 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): what did you learn about how CORS exposes headers, and which parts of the AI's work did you have to check yourselves?
 - **Related commits / PR:** PR-B in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
-### 2026-12-10 — gameId filtering tests and a fake fifth variant (API-07, orchestrated)
+### Entry 005 — gameId filtering tests and a fake fifth variant (API-07, orchestrated)
 
+- **Date:** 2026-12-10
 - **Task / problem:** Prove with tests, and without changing `src/`, that the use cases filter by `gameId` and that a fifth variant can be added as new classes only (master plan item API-07). The fake variant is `hexa-fill`.
 - **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
   - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed, decided the findings and integrated the branch. It wrote no code or tests.
@@ -184,8 +170,9 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the test-plan review or the audit reveal (for example, the optional registry parameter the master plan missed), and what would you do differently?
 - **Related commits / PR:** PR-C in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
-### 2026-12-10 — Layers and extensibility diagrams redrawn (API-05, orchestrated)
+### Entry 006 — Layers and extensibility diagrams redrawn (API-05, orchestrated)
 
+- **Date:** 2026-12-10
 - **Task / problem:** Redraw the Clean Architecture layers diagram and the extensibility diagram so they meet the project statement's diagram requirements, and show inheritance in the class model (master plan item API-05).
 - **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
   - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed, decided the findings and integrated the branch. It wrote no code or tests.
@@ -203,8 +190,9 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit or your own review of the diagrams reveal, and what would you do differently?
 - **Related commits / PR:** PR-D in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
-### 2026-12-10 — README, ADR, CONTRIBUTING and contract pass, Pact section (API-06 and API-08a, orchestrated)
+### Entry 007 — README, ADR, CONTRIBUTING and contract pass, Pact section (API-06 and API-08a, orchestrated)
 
+- **Date:** 2026-12-10
 - **Task / problem:** Bring the written deliverables in line with the code and the team's decisions: README (badges, generics table, pattern names, license, known limitations, base URL), CONTRIBUTING merge strategy, ADR-0001, the API contract decisions, a Pact section in the API contract, and the extensibility guide (master plan items API-06 and API-08a).
 - **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
   - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed, decided the findings and integrated the branch. It wrote no code or tests.
@@ -222,8 +210,9 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit reveal (for example, the two false README statements), and how will you check documentation claims against the code from now on?
 - **Related commits / PR:** PR-E in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
-### 2026-12-10 — Fit move limits count turns and combined delivery branch (orchestrated)
+### Entry 008 — Fit move limits count turns and combined delivery branch (orchestrated)
 
+- **Date:** 2026-12-10
 - **Task / problem:** Compare the app and the API, and fix what did not fit together. The comparison found that the app counts a piece turn as a move, while the Fit `maxMoves` values in `levels/hexa-fit/` ignored turns. So the few-moves star of level 15 was unreachable: 17 moves were needed and 15 were allowed. Set new limits, document the rule and test it. Then combine all the delivery work into one branch and one PR, and set the version to 1.0.0.
 - **Tool and model:** Claude Code, following the repo's `orchestrate` skill.
   - Orchestrator (main session): Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed and decided. It wrote no code or tests.
@@ -242,8 +231,9 @@ Copy this block for each significant use. Keep entries in chronological order.
 - **Lessons learned / limitations found:** TODO(team): why did the limits and the app disagree until the comparison, and how will you check that both repos agree before a release?
 - **Related commits / PR:** on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged). The app makes the same limits change in its next PR.
 
-### 2026-12-10 — API delivery round: integration, pull requests and merges (orchestrated)
+### Entry 009 — API delivery round: integration, pull requests and merges (orchestrated)
 
+- **Date:** 2026-12-10
 - **Task / problem:** Integrate the whole API into `main` and check that it works with the merged app. The code of each unit is logged in the entries above; this one explains how it reached `main`.
 - **Tool and model:** Claude Code.
   - Main session: Claude Opus 5.5 (`claude-opus-5-5`). It planned, briefed the agents, opened the PRs, merged #7, and corrected the wording of the combined PR and of one log entry.
@@ -278,8 +268,8 @@ Copy this block for each significant use. Keep entries in chronological order.
 
 ## 3. Critical evaluation
 
-> Fill in near the end of the project.
-
-- **Approximate percentage of code with AI assistance:** TODO
-- **Cases where AI was wrong or suboptimal, and how we detected and fixed them:** TODO
-- **Team reflection on the impact on productivity and quality:** TODO
+- **Approximate percentage of code with AI assistance:** ~80 % of the initial implementation, Clean Architecture boilerplate, tests, diagrams, and technical docs was generated with Claude Code, while architectural decisions, PR/audit sign-offs, cross-repo reviews, level design tuning, and Vercel/Neon production deployment were directed and validated by the team.
+- **Cases where AI was wrong or suboptimal, and how we detected and fixed them:**     1. Cross-game level overwrite & unvalidated seed: Caught during independent QC audits (AUDIT / FIX-A) and resolved by scoping level IDs per gameId and running variant validators on seeded JSON levels at startup.
+  2. Fit maxMoves mismatch with client turn counting: Caught during cross-repo comparison with hexablock-app (level 15 needed 17 moves with rotations vs. 15 allowed) and fixed using maxMoves = P + T + 2 × ⌈P / 3⌉.
+  3. False README statements & commitlint violations: Caught by QC audit (two inaccurate claims about library placement and auth/cache ordering) and CI (commitlint 100-column body limit), both corrected before merging #7 and #12.
+- **Team reflection on the impact on productivity and quality:** Orchestrated AI sub-agents accelerated building a 4-layer Clean Architecture backend with high test coverage (~99.45 % statements, 672+ tests) in days rather than weeks. Still, quality relied strictly on hard automated gates (eslint-plugin-boundaries, strict TypeScript, Jest 80 %/90 % coverage thresholds, Pact verification, commitlint) combined with human PR reviews and cross-repo checks between hexablock-app and hexablock-api.
