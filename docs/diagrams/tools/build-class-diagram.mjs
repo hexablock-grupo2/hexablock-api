@@ -304,7 +304,8 @@ for (const c of classes) {
   const n = pos[c.id], m = M[c.id], b = bandOf(c.id);
   const x = fx(n.x), y = fy(n.y) + m.tpH;
   const w = m.w;
-  const parts = [`<g class="cls node" data-id="${c.id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">`];
+  const bandKey = groups[groupIndex[byId[c.id].g]].band;
+  const parts = [`<g class="cls node" data-id="${c.id}" data-band="${bandKey}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">`];
   const total = m.headH + m.attrsH + m.opsH;
   parts.push(`<title>${esc(c.name)}</title>`);
   parts.push(`<rect class="box" width="${w}" height="${total}" rx="3"/>`);

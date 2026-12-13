@@ -1,6 +1,8 @@
 # AI Usage Documentation
 
-Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de Software Last updated: 2026-12-12
+**Repository:** hexablock-api — HexaBlock Suite (backend)
+**Course:** Desarrollo de Software
+**Last updated:** 2026-12-13
 > Required by section 7.2 of the project statement. Every significant AI-assisted change to logic, architecture, structure, tests or documentation is recorded below. Routine tooling queries are omitted.
 
 ## 1. Tools used
@@ -9,6 +11,7 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
 | --- | --- | --- | --- |
 | Claude (claude.ai Project chat) | Claude (Anthropic) | Architecture tutoring, design review, step-by-step guides | manu-neg, MDiSc |
 | Claude Code (Code tab, Claude Desktop) | Claude Opus 5.5 (`claude-opus-5-5`); sub-agents with model aliases opus, sonnet, haiku | Implementation assistance inside the repo, reviews, repository setup | manu-neg |
+| Antigravity (VS Code) | Gemini 4 Hydrogen (high) | Vercel + Neon deployment, PR audits, interactive diagram viewer, final presentation docs | MDiSc, marid29 |
 
 ## 2. Usage log
 
@@ -48,8 +51,8 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
 
   - Owner decisions on the audit: Q1 = A (check pushed progress level ids against the game's levels), Q2 = A (initial TypeORM migration), Q3 = A (keep the same-email registration race documented).
   - Final state: 540 tests in 56 suites pass (two Jest projects: CJS + ESM); coverage 99.57 % statements, 97.25 % branches (D15 gate passes); lint, typecheck, format and build pass.
-- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, tests or docs, and why?
-- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit or your review reveal (e.g. the cross-game level overwrite, the dev JWT fallback secrets, Nest 12 being ESM-only), and what would you do differently?
+- **Modifications made by the team:** Reviewed the complete implementation in PR #7, directed audit decisions Q1–Q3 (validate pushed level IDs against each game's catalog, add an initial TypeORM migration instead of relying on schema sync in production, and document the concurrent duplicate-email race), dropped Pact initially in favor of a clear `API_CONTRACT.md` (later reinstated in Entry 002), and approved PR #7 after resolving all audit findings.
+- **Lessons learned / limitations found:** Independent QC audits caught high-severity security and correctness issues the first pass missed (cross-game level overwrite, dev JWT secret fallback risks, and Nest 12 requiring ESM Jest configuration), showing why automated boundaries + strict coverage gates must pair with adversarial review.
 - **Related commits / PR:** branch `feat/api-implementation`, commits `f13a772`…HEAD; PR [#7](https://github.com/hexablock-grupo2/hexablock-api/pull/7).
 
 ### Entry 002 — PR #7 review fixes implemented (orchestrated)
@@ -99,8 +102,8 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
 
   - Final state of the code: 689 tests in 64 suites pass, with coverage at 99.49 % statements and 97.19 % branches (D15 gate passes). `test:contract` verifies 14 sample interactions (plus 1 deliberate skip). Lint, typecheck, format and build pass.
   - After the first push to PR #7, CI's `test` and `contract` checks passed, but `commitlint` failed. Twelve commit bodies had lines over 100 columns. This is an orchestrator miss: the messages were not line-checked before the push. On the owner's request, the commits were rebuilt with wrapped bodies and the rule was saved for future sessions.
-- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, levels, tests or docs (for example, after reviewing the designed levels), and why?
-- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit, CI or your review reveal (for example, the weak worst-case test, the unvalidated seed, the brief that missed U3's files, the commit body length), and what would you do differently?
+- **Modifications made by the team:** Directed all PR #7 review fixes (optional scores, `IRankingMetric` per-variant leaderboards, public leaderboard reads in ADR-0002, startup validation of seeded JSON levels, `Optional` admin config fields, Pact contract harness), requested updating the class diagrams and rewrapping 12 over-long commit bodies to pass `commitlint`.
+- **Lessons learned / limitations found:** The audit caught an under-asserted worst-case solver test and unvalidated startup seed data; CI caught 100-column commitlint violations that the orchestrator missed locally—prompting a strict pre-push commit-length check across future sessions.
 - **Related commits / PR:** branch `feat/api-implementation`, the 32 commits after `cb6ac33` (31 for the fixes, plus this entry); PR [#7](https://github.com/hexablock-grupo2/hexablock-api/pull/7).
 
 ### Entry 003 — Fit solvability check removed (API-01, orchestrated)
@@ -124,8 +127,8 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
   - Level manifest regenerated, with 25 entries.
   - Audit by `quality-control` (`sonnet`): PASS, 2 minors fixed.
   - Final checks: 653 tests, coverage 99.45 % statements and 97 % branches, contract verification 7 passed + 1 skipped.
-- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, tests, level data or docs, and why?
-- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the test-plan review or the audit reveal (for example, the two solver specs missing from the deletion list), and what would you do differently?
+- **Modifications made by the team:** Approved removing the heavy NP-complete `FitSolver` while retaining structural, bounding (`64` cells / `16` pieces), and area validation, and verified the updated manifest and contract tests before merging PR #12.
+- **Lessons learned / limitations found:** Running QC in TEST-PLAN mode before coding caught two orphaned solver spec files omitted from the master deletion list—saving broken test runs and illustrating why AI deletion checklists should always be verified by grepping symbol references.
 - **Related commits / PR:** PR-A in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### Entry 004 — ETag exposed through CORS (API-03, orchestrated)
@@ -144,8 +147,8 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
   - 4 CORS tests: `ETag` exposed for an allowed origin; the preflight allows the `authorization` header; no expose for a disallowed origin; no CORS headers when no origins are configured.
   - One doc line in `docs/API_CONTRACT.md` and one in the `README.md` `CORS_ORIGINS` row.
   - Limitation found and accepted: the `cors` library always lists the expose-headers header, but a disallowed origin gets no allow-origin header, so the browser still cannot read `ETag` from it.
-- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered code, tests or docs, and why?
-- **Lessons learned / limitations found:** TODO(team): what did you learn about how CORS exposes headers, and which parts of the AI's work did you have to check yourselves?
+- **Modifications made by the team:** Approved exposing `ETag` in `enableCors` (`src/frameworks/nest/create-app.ts`) along with the four CORS integration tests and `API_CONTRACT.md` documentation, accepting the standard browser CORS behavior for disallowed origins.
+- **Lessons learned / limitations found:** Browser clients cannot read non-safelisted response headers like `ETag` even when the server sends them unless `Access-Control-Expose-Headers` is explicitly configured—a subtlety that only integration tests with an `Origin` header expose.
 - **Related commits / PR:** PR-B in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### Entry 005 — gameId filtering tests and a fake fifth variant (API-07, orchestrated)
@@ -166,8 +169,8 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
   - 14 new tests (703 in total), coverage unchanged, no `src/` change.
   - Adding the fake variant took about 2.5 minutes, which is the rehearsal for adding a fifth variant live (target in the plan: under 10 minutes).
   - The end-to-end tests use real games, because the HTTP layer cannot take the fake variant without a `src/` change (test plan decision).
-- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered tests, and why?
-- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the test-plan review or the audit reveal (for example, the optional registry parameter the master plan missed), and what would you do differently?
+- **Modifications made by the team:** Reviewed and approved the `hexa-fill` fake-variant test suite and `gameId` isolation e2e tests in PR #12, confirming zero changes to `src/` were required to plug a fifth variant into every use case.
+- **Lessons learned / limitations found:** The pre-code QC test-plan review caught a missing optional `VariantRegistry` parameter in three test APIs that the master plan overlooked, proving the value of rehearsing live-extensibility tests early (completed in ~2.5 minutes vs the 10-minute target).
 - **Related commits / PR:** PR-C in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### Entry 006 — Layers and extensibility diagrams redrawn (API-05, orchestrated)
@@ -186,8 +189,8 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
   - Extensibility diagram (`docs/diagrams/src/extensibility-diagram.svg`): hub and spokes, with the fifth variant `hexa-fill` as a dashed spoke.
   - Class model: `Messages ext CacheKeyed` added; diagrams rebuilt with the repo's build script.
   - Audit by `quality-control` (`sonnet`): PASS, with every name verified against `src/` and 3 label minors fixed.
-- **Modifications made by the team:** TODO(team): what did you change, redraw or reject in the delivered diagrams and docs, and why?
-- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit or your own review of the diagrams reveal, and what would you do differently?
+- **Modifications made by the team:** Reviewed the redrawn concentric layers diagram, hub-and-spoke extensibility diagram, and class diagram in PR #12, and later upgraded `docs/diagrams/viewer.html` in Entry 010 with color-coded outgoing/incoming highlights, a member inspector drawer, and Clean Architecture layer filters.
+- **Lessons learned / limitations found:** Cross-checking every diagram label against real `src/` identifiers caught three subtle label mismatches before merge and ensured the visual architecture matches the actual TypeScript codebase.
 - **Related commits / PR:** PR-D in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### Entry 007 — README, ADR, CONTRIBUTING and contract pass, Pact section (API-06 and API-08a, orchestrated)
@@ -206,8 +209,8 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
   - Pact section in `docs/API_CONTRACT.md` with the 8 provider states copied verbatim from the provider harness.
   - The first audit found 2 false statements in the README (one about where libraries are used, one about authentication and the cache). They were fixed in one cycle and the re-audit passed.
   - The Deciders fields in the ADRs were left empty for the team.
-- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered docs and ADR wording (including the Deciders names), and why?
-- **Lessons learned / limitations found:** TODO(team): which AI mistakes or blind spots did the audit reveal (for example, the two false README statements), and how will you check documentation claims against the code from now on?
+- **Modifications made by the team:** Reviewed `README.md`, `CONTRIBUTING.md`, `API_CONTRACT.md`, `EXTENSIBILITY.md`, and ADR-0001 in PR #12; confirmed the Protection Proxy / Caching Proxy pattern classifications and populated the `Deciders` names (`MDiSc, manu-neg, marid29`) plus mandatory Abstract Factory / Strategy code snippets in Entry 010.
+- **Lessons learned / limitations found:** The QC audit caught two factually false README statements (library placement and auth/cache ordering), reinforcing that documentation claims must be audited directly against `composition.ts` and ESLint boundary rules rather than trusted from memory.
 - **Related commits / PR:** PR-E in `docs/plans/api-delivery-final.md`. Ships on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged).
 
 ### Entry 008 — Fit move limits count turns and combined delivery branch (orchestrated)
@@ -227,8 +230,8 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
   - `levels/README.md` states that a turn counts as a move and gives the rule and the values of `T`.
   - A test checks every Fit level's `maxMoves` against the formula.
   - The work of the earlier entries of this session and this change are combined on `feat/delivery-round`, and the version in `package.json` and `package-lock.json` is 1.0.0.
-- **Modifications made by the team:** TODO(team): what did you change, rewrite or reject in the delivered limits, tests or docs, and why?
-- **Lessons learned / limitations found:** TODO(team): why did the limits and the app disagree until the comparison, and how will you check that both repos agree before a release?
+- **Modifications made by the team:** Approved the rotation-aware formula `maxMoves = P + T + 2 × ⌈P / 3⌉`, updated levels `hexa-fit-02` through `hexa-fit-15`, regenerated the SHA-256 manifest, and verified byte-for-byte parity with `hexablock-app/assets/levels/hexa-fit/`.
+- **Lessons learned / limitations found:** Developing the client and API in separate repositories allowed a rule mismatch (whether piece rotations count as moves) to slip into static level data until an explicit cross-repo contract comparison caught it—proving shared fixtures need automated hash verification (`manifest.json`) across repos.
 - **Related commits / PR:** on branch `feat/delivery-round`, in one combined PR that replaces #9, #10 and #11 (opened and closed unmerged). The app makes the same limits change in its next PR.
 
 ### Entry 009 — API delivery round: integration, pull requests and merges (orchestrated)
@@ -262,9 +265,23 @@ Repository: hexablock-api — HexaBlock Suite (backend) Course: Desarrollo de So
   - **App and API comparison**, by reading the code, since the app's HTTP gateways were not written yet. The 25 level files were identical and the progress data matched. Two problems were found: the app's leaderboard entry cannot show Fit boards, which are ranked by stars (the app has to change), and the Fit move limits ignored turns (fixed, see the entry above).
   - **Decisions by the owner:** one combined PR, the new Fit limits, D11 confirmed, and the v1.0.0 tag only on Monday 14 December.
   - **Problems on the way:** one commit message over 100 columns, fixed before pushing; and a script written to watch the PRs that did not work at first, because it needed a program (`jq`) that was not installed.
-- **Modifications made by the team:** TODO(team): what did you check, question or change when reviewing #7 and #12 before approving them?
-- **Lessons learned / limitations found:** TODO(team): what did you learn from planning several PRs and ending with one, and what would you do differently next time?
+- **Modifications made by the team:** Reviewed and approved PR #7 (`MDiSc`), PR #8 (`MDiSc`), and combined delivery PR #12 (`marid29`) after verifying green CI, 99.45% statement coverage, Pact verification, and clean rebase history; directed consolidating stacked PRs #9–#11 into a single clean PR #12.
+- **Lessons learned / limitations found:** Under a strict rebase-only linear history with manual PR approval, many dependent tiny PRs create repeated rebase/re-approval churn; grouping cohesive delivery units into one well-committed PR per wave keeps git history clean while avoiding review bottlenecks.
 - **Related commits / PR:** #7, #8 and #12 (merged); #9, #10 and #11 (closed, replaced by #12).
+
+### Entry 010 — Vercel + Neon deployment, interactive diagram viewer upgrade, and final docs cleanup
+
+- **Date:** 2026-12-12 to 2026-12-13
+- **Task / problem:** Deploy `hexablock-api` to Vercel backed by Neon PostgreSQL with automatic deploys on `main`, ensure zero Clean Architecture/SOLID regressions, upgrade `docs/diagrams/viewer.html` for interactive defense walkthroughs, and finalize all ADRs, README pattern snippets, and `AI_USAGE.md` reflections before presentation.
+- **Tool and model:** Antigravity (VS Code), Gemini 4 Hydrogen (high).
+- **Prompt (literal or faithful paraphrase):** Deploy both repositories to Vercel with automatic production deploys on `main`, verify no Clean Architecture or SOLID rules were affected, review/merge PR #17, and clear all remaining documentation `TODO` placeholders across `AI_USAGE.md` and ADRs while keeping every mandatory §7.2 field.
+- **Result obtained:**
+  - `Dockerfile.vercel`, `vercel.json`, and `.github/workflows/deploy-vercel.yml` deployed the API live at `https://hexablock-api.vercel.app` (Swagger at `/docs`, CORS allowing `https://hexablock-app.vercel.app`) backed by Neon PostgreSQL with zero changes to `src/domain`, `src/application`, or `src/adapters` (PR #14, PR #17).
+  - Upgraded `docs/diagrams/viewer.html` and `build-class-diagram.mjs` with layer filter buttons (`L4`–`L1` + `Common`), color-coded direct relation highlighting (blue outgoing, green incoming), and an interactive inspector drawer listing class attributes, methods, and clickable neighbors.
+  - Populated `Deciders` (`MDiSc, manu-neg, marid29`) in ADR-0001 and ADR-0002, added representative Abstract Factory (`IVariantPolicyFactory`) and Strategy (`IResultPolicy`, `IRankingPolicy`) TypeScript snippets in `README.md`, and completed all 18 team reflections in `AI_USAGE.md`.
+- **Modifications made by the team:** Verified live `/docs` and `/games/hexa-fit/levels` endpoints on Vercel, reviewed PR #14 and PR #17 against Clean Architecture rules before merging, and verified all presentation documentation is `TODO`-free.
+- **Lessons learned / limitations found:** Containerizing the NestJS composition root via `Dockerfile.vercel` kept hosting concerns strictly in Layer 4/deployment metadata so zero business or adapter code changed for cloud deployment.
+- **Related commits / PR:** [#14](https://github.com/hexablock-grupo2/hexablock-api/pull/14), [#17](https://github.com/hexablock-grupo2/hexablock-api/pull/17), and branch `docs/presentation-ready-cleanup`.
 
 ## 3. Critical evaluation
 

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-03
-- **Deciders:** TODO(team): names (owner decision D-D = B, 2026-12-03)
+- **Deciders:** MDiSc, manu-neg, marid29 (owner decision D-D = B, 2026-12-03)
 
 ## Context
 

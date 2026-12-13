@@ -65,7 +65,7 @@ Ports and adapters:
 
 ![Extensibility diagram](docs/diagrams/img/extensibility-diagram.svg)
 
-Interactive viewer: [`docs/diagrams/viewer.html`](docs/diagrams/viewer.html) · Editable source: [`docs/diagrams/src/`](docs/diagrams/src/)
+Interactive viewer: [`docs/diagrams/viewer.html`](docs/diagrams/viewer.html) (click any class to highlight its direct relations — blue outgoing, green incoming — inspect attributes & methods, or filter by layer) · Editable source: [`docs/diagrams/src/`](docs/diagrams/src/)
 
 How to support a new `gameId` or swap an infrastructure adapter: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
 
@@ -126,6 +126,32 @@ How to support a new `gameId`: see [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.
 | Structural | **Repository (not GoF) / Adapter** | [`TypeOrmProgressRepository`](src/adapters/persistence/typeorm-progress-repository.ts) and the other three repositories; [`BcryptPasswordHasher`](src/adapters/security/bcrypt-password-hasher.ts); [`JwtTokenService`](src/adapters/security/jwt-token-service.ts) | Use cases see only a port; the database or library can change without touching them. |
 | Behavioural | **Strategy** (mandatory) | [`IResultPolicy`](src/domain/variants/result-policy.ts), [`ILevelSectionValidator`](src/domain/variants/level-section-validator.ts), [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts) with [`BestPerPlayerRanking`](src/domain/leaderboard/ranking/best-per-player-ranking.ts) and [`SumOfBestPerLevelRanking`](src/domain/leaderboard/ranking/sum-of-best-per-level-ranking.ts), each parametrised by an [`IRankingMetric`](src/domain/leaderboard/ranking-metric.ts) | The rule that changes per game is a replaceable object, not a branch. The metric is a second strategy: what a board measures (points or stars) is separate from how it ranks. |
 | Other (not GoF) | **Optional / Null Object** | [`Optional.none()`](src/common/optional.ts) returned by `createLevelValidator()` of Lines and Merge | "This game has no levels" is a value, so no `if gameId == ...` is needed. |
+
+### Representative code snippets (mandatory patterns)
+
+**Abstract Factory** ([`IVariantPolicyFactory`](src/domain/variants/variant-policy-factory.ts)) creates a matching family of result policy, level validator, and leaderboard rankings for each variant without branching on `gameId`:
+
+```ts
+export interface IVariantPolicyFactory {
+  readonly gameId: GameId;
+  createResultPolicy(): IResultPolicy;
+  createLevelValidator(): Optional<ILevelSectionValidator<unknown>>;
+  createLevelRanking(): Optional<IRankingPolicy>;
+  createBoardRanking(): IRankingPolicy;
+}
+```
+
+**Strategy** ([`IResultPolicy`](src/domain/variants/result-policy.ts) and [`IRankingPolicy`](src/domain/leaderboard/ranking-policy.ts)) lets use cases validate submitted results and rank leaderboards generically for any variant:
+
+```ts
+export interface IResultPolicy {
+  check(result: GameResult): Result<void, DomainError>;
+}
+
+export interface IRankingPolicy {
+  rank(rows: readonly LeaderboardScore[], limit: number): LeaderboardEntry[];
+}
+```
 
 ## SOLID Principles
 
