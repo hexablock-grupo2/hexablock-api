@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-02
-- **Deciders:** TODO(team): names
+- **Deciders:** MDiSc, manu-neg, marid29
 
 ## Context
 

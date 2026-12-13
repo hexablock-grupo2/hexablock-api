@@ -3,50 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HexaBlock Suite · API diagrams</title>
+<title>HexaBlock Suite · Interactive API Architecture Diagrams</title>
 <style>
-  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#d9dde4; --accent:#3b5bdb; }
+  :root {
+    --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#d9dde4;
+    --accent:#3b5bdb; --out:#2563eb; --in:#059669; --sel:#e8590c;
+  }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
   body { display:flex; flex-direction:column; height:100dvh; }
-  header { display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  header h1 { font-size:15px; margin:0; font-weight:600; }
-  nav { display:flex; gap:4px; flex-wrap:wrap; }
-  button { border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:6px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+  header { display:flex; align-items:center; gap:10px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; font-weight:700; }
+  nav, .filters { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+  button { border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:5px 11px; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; transition:background .12s, border-color .12s; }
+  button:hover { background:#f1f3f7; }
   nav button[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .filters button[aria-pressed="true"] { background:#1d2330; border-color:#1d2330; color:#fff; }
   .tools { display:flex; gap:4px; align-items:center; margin-left:auto; flex-wrap:wrap; }
-  .tools span { color:var(--muted); min-width:48px; text-align:right; font-variant-numeric:tabular-nums; }
-  #search { border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; width:220px; }
+  .tools span { color:var(--muted); min-width:44px; text-align:right; font-variant-numeric:tabular-nums; font-size:13px; }
+  #search { border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; font-size:13px; width:215px; }
   #stage { flex:1; position:relative; overflow:hidden; cursor:grab; background:#eef0f3; touch-action:none; -webkit-user-select:none; user-select:none; }
   #stage.dragging { cursor:grabbing; }
   #canvas { position:absolute; left:0; top:0; transform-origin:0 0; }
-  #canvas > svg { display:block; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.15); }
-  #info { position:absolute; right:12px; bottom:12px; max-width:420px; background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; box-shadow:0 2px 8px rgba(0,0,0,.12); display:none; }
-  #info b { font-family: Menlo, Consolas, monospace; }
-  #info .close { float:right; margin:-4px -4px 4px 8px; padding:2px 10px; font-size:16px; line-height:1.2; }
-  #info ul { margin:6px 0 0; padding-left:18px; max-height:260px; overflow:auto; }
-  #info li { font-family: Menlo, Consolas, monospace; font-size:12px; }
-  /* focus mode for the class diagram */
-  svg.focus .node, svg.focus .edge { opacity:.10; transition:opacity .15s; }
-  svg.focus .node.on, svg.focus .edge.on { opacity:1; }
-  svg.focus .edge.on path { stroke-width:2.4; }
-  svg.focus .node.sel rect.box { stroke:#e8590c; stroke-width:3; }
+  #canvas > svg { display:block; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.12); }
+
+  /* Interactive inspector drawer */
+  #info {
+    position:absolute; right:14px; top:14px; bottom:14px; width:360px; max-width:calc(100% - 28px);
+    background:rgba(255,255,255,.98); border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; font-size:13px; box-shadow:0 6px 24px rgba(0,0,0,.14);
+    display:none; overflow:auto;
+  }
+  #info .head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  #info h2 { margin:0; font-family:Menlo, Consolas, monospace; font-size:14px; word-break:break-word; }
+  #info .close { padding:2px 9px; font-size:16px; line-height:1.2; flex-shrink:0; }
+  #info .badges { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  #info .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid var(--line); background:#f8f9fb; }
+  #info .sec { margin-top:10px; padding-top:8px; border-top:1px solid #eceef2; }
+  #info .sec-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:5px; }
+  #info .sec-title.out { color:var(--out); }
+  #info .sec-title.inc { color:var(--in); }
+  #info ul { margin:0; padding-left:16px; }
+  #info li { font-family:Menlo, Consolas, monospace; font-size:11.5px; margin:3px 0; word-break:break-word; }
+  #info button.rel-link { border:none; background:none; padding:1px 0; text-align:left; font-family:Menlo, Consolas, monospace; font-size:12px; color:var(--ink); text-decoration:underline; text-decoration-color:#cbd5e1; cursor:pointer; }
+  #info button.rel-link:hover { color:var(--accent); text-decoration-color:var(--accent); background:none; }
+  #info .kind { color:var(--muted); font-size:11px; }
+
+  /* Focus mode: dim unrelated nodes & edges, highlight direct relations clearly */
+  svg.focus .node, svg.focus .edge { opacity:.09; transition:opacity .15s ease; }
+  svg.focus .node.on { opacity:1; }
+  svg.focus .edge.on { opacity:1; }
+  svg.focus .edge.on.out path { stroke:var(--out) !important; stroke-width:2.6; }
+  svg.focus .edge.on.out text { fill:var(--out); font-weight:700; }
+  svg.focus .edge.on.inc path { stroke:var(--in) !important; stroke-width:2.6; }
+  svg.focus .edge.on.inc text { fill:var(--in); font-weight:700; }
+  svg.focus .node.sel rect.box { stroke:var(--sel); stroke-width:3.2; filter:drop-shadow(0 0 6px rgba(232,89,12,.35)); }
+  svg.focus .node.nbr-out rect.box { stroke:var(--out); stroke-width:2.2; }
+  svg.focus .node.nbr-inc rect.box { stroke:var(--in); stroke-width:2.2; }
+  svg.focus .node.nbr-both rect.box { stroke:#7c3aed; stroke-width:2.4; }
   svg .node { cursor:pointer; }
+  svg .node:hover rect.box { stroke:var(--accent); stroke-width:2; }
+
   footer { padding:6px 16px; font-size:12px; color:var(--muted); background:var(--panel); border-top:1px solid var(--line); }
   footer .mob { display:none; }
-  /* ---------- phones ---------- */
   @media (max-width: 760px) {
     header { padding:6px 8px; gap:6px; }
     header h1 { font-size:13px; width:100%; }
-    nav { width:100%; overflow-x:auto; flex-wrap:nowrap; -webkit-overflow-scrolling:touch; }
-    nav button { white-space:nowrap; padding:6px 10px; font-size:13px; }
     .tools { margin-left:0; width:100%; flex-wrap:nowrap; }
-    #search { flex:1; width:auto; min-width:0; font-size:16px; } /* 16px: iOS does not auto-zoom */
-    .tools button { padding:6px 10px; }
+    #search { flex:1; width:auto; min-width:0; font-size:16px; }
     #actual, #zoomLabel { display:none; }
-    #info { left:8px; right:8px; bottom:8px; max-width:none; max-height:45%; overflow:auto; }
-    #info ul { max-height:none; }
-    footer { padding:5px 8px; font-size:11px; }
+    #info { left:8px; right:8px; top:auto; bottom:8px; width:auto; max-height:48%; }
     footer .desk { display:none; } footer .mob { display:inline; }
   }
   kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; font-size:11px; background:#fafbfc; }
@@ -54,30 +80,43 @@
 </head>
 <body>
 <header>
-  <h1>HexaBlock Suite · API diagrams</h1>
+  <h1>HexaBlock Suite · API Diagrams</h1>
   <nav role="tablist" id="tabs"></nav>
+  <div class="filters" id="layerFilters" aria-label="Filter by Clean Architecture layer">
+    <button data-band="" aria-pressed="true">All layers</button>
+    <button data-band="C4" aria-pressed="false">L4 Frameworks</button>
+    <button data-band="C3" aria-pressed="false">L3 Adapters</button>
+    <button data-band="C2" aria-pressed="false">L2 Use Cases</button>
+    <button data-band="C1" aria-pressed="false">L1 Domain</button>
+    <button data-band="C0" aria-pressed="false">Common</button>
+  </div>
   <div class="tools">
     <input id="search" type="search" placeholder="Find a class (e.g. VariantRegistry)" list="names" autocomplete="off">
     <datalist id="names"></datalist>
     <button id="zoomOut" title="Zoom out (-)">−</button>
     <span id="zoomLabel">100%</span>
     <button id="zoomIn" title="Zoom in (+)">+</button>
-    <button id="fit" title="Fit to the window (0)">Fit</button>
-    <button id="width" title="Fit to the width (W)">Width</button>
+    <button id="fit" title="Fit to window (0)">Fit</button>
+    <button id="width" title="Fit width (W)">Width</button>
     <button id="actual" title="Actual size (1)">100%</button>
   </div>
 </header>
-<div id="stage"><div id="canvas"></div><div id="info"></div></div>
+<div id="stage"><div id="canvas"></div><aside id="info" aria-live="polite"></aside></div>
 <footer>
-  <span class="mob"><b>Tap a class</b> to highlight its relations (tap the background to clear) · pinch to zoom · drag with one finger to move.</span>
-  <span class="desk"><b>Click a class</b>: highlights only its relations and the connected classes (click the background or <kbd>Esc</kbd> to clear) ·
-  wheel or pinch: zoom · drag: move · <kbd>0</kbd> fit · <kbd>W</kbd> width · <kbd>1</kbd> 100% · <kbd>←</kbd><kbd>→</kbd> diagram.
-  Source: <code>src/</code>. Rebuild: <code>npm run build --prefix docs/diagrams/tools</code></span>
+  <span class="mob"><b>Tap any class</b> to highlight its direct relations (tap background to clear) · pinch to zoom · drag to move.</span>
+  <span class="desk"><b>Click any class</b> to highlight its direct relations (<span style="color:var(--out);font-weight:600">blue = depends on</span>, <span style="color:var(--in);font-weight:600">green = used by</span>) · click background or <kbd>Esc</kbd> to clear · wheel: zoom · drag: pan · <kbd>0</kbd> fit · <kbd>W</kbd> width · <kbd>1</kbd> 100%.</span>
 </footer>
 <script>
 (() => {
-  // Embedded SVG sources. Rebuild with: node build.mjs
   const DIAGRAMS = /*__SVGS__*/[];
+  const BAND_LABELS = {
+    C4: 'Layer 4 · Frameworks & Drivers',
+    C3: 'Layer 3 · Interface Adapters',
+    C2: 'Layer 2 · Use Cases (Application)',
+    C1: 'Layer 1 · Entities (Domain)',
+    C0: 'Common · Shared Kernel',
+  };
+
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('canvas');
   const label = document.getElementById('zoomLabel');
@@ -85,7 +124,16 @@
   const search = document.getElementById('search');
   const names = document.getElementById('names');
   const nav = document.getElementById('tabs');
+  const layerFilters = document.getElementById('layerFilters');
   let scale = 1, x = 0, y = 0, current = 0, svg = null, W = 1, H = 1;
+
+  const INDEX = new Map();
+  DIAGRAMS.forEach((d, i) => {
+    for (const m of d.svg.matchAll(/class="cls node" data-id="([^"]+)"[^>]*><title>([^<]*)<\/title>/g)) {
+      const title = m[2].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+      INDEX.set(m[1], { tab: i, title });
+    }
+  });
 
   const tabs = DIAGRAMS.map((d, i) => {
     const b = document.createElement('button');
@@ -94,6 +142,7 @@
     nav.appendChild(b); return b;
   });
 
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const apply = () => {
     canvas.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
     label.textContent = Math.round(scale * 100) + '%';
@@ -120,83 +169,145 @@
     return [w, h];
   }
 
-  function show(i) {
+  function setLayerFilter(band) {
+    layerFilters.querySelectorAll('button').forEach((b) =>
+      b.setAttribute('aria-pressed', String((b.dataset.band || '') === band))
+    );
+    if (!svg) return;
+    clearFocus(false);
+    if (!band) return;
+    svg.classList.add('focus');
+    const inBand = new Set();
+    svg.querySelectorAll(`.node[data-band="${band}"]`).forEach((n) => {
+      n.classList.add('on');
+      inBand.add(n.dataset.id);
+    });
+    svg.querySelectorAll('.edge').forEach((e) => {
+      if (inBand.has(e.dataset.s) || inBand.has(e.dataset.t)) {
+        e.classList.add('on');
+      }
+    });
+  }
+
+  layerFilters.querySelectorAll('button').forEach((b) => {
+    b.addEventListener('click', () => setLayerFilter(b.dataset.band || ''));
+  });
+
+  function show(i, focusId) {
     current = (i + DIAGRAMS.length) % DIAGRAMS.length;
     tabs.forEach((t, k) => t.setAttribute('aria-selected', String(k === current)));
     canvas.innerHTML = DIAGRAMS[current].svg;
     svg = canvas.querySelector('svg');
     [W, H] = size(svg);
+    const hasClassNodes = svg.querySelector('.cls.node') !== null;
+    layerFilters.style.display = hasClassNodes ? 'flex' : 'none';
     clearFocus();
-    const nodes = [...svg.querySelectorAll('.node[data-id]')];
-    names.innerHTML = nodes.map((n) => `<option value="${n.querySelector('title')?.textContent || n.dataset.id}">`).join('');
-    search.disabled = nodes.length === 0;
-    search.placeholder = nodes.length ? 'Find a class (e.g. VariantRegistry)' : 'Search works on the class diagram only';
-    try { history.replaceState(null, '', '#' + current); } catch { /* sandboxed frame */ }
+    try { history.replaceState(null, '', '#' + current); } catch {}
     DIAGRAMS[current].tall ? fitWidth() : fit();
+    if (focusId) focus(focusId, true);
   }
 
-  // ---------------- focus on one class: its edges and neighbours
-  function clearFocus() {
+  function clearFocus(resetBandButtons = true) {
+    if (resetBandButtons) {
+      layerFilters.querySelectorAll('button').forEach((b) =>
+        b.setAttribute('aria-pressed', String((b.dataset.band || '') === ''))
+      );
+    }
     if (!svg) return;
     svg.classList.remove('focus');
-    svg.querySelectorAll('.on, .sel').forEach((e) => e.classList.remove('on', 'sel'));
+    svg.querySelectorAll('.on, .sel, .nbr-out, .nbr-inc, .nbr-both, .out, .inc').forEach((e) =>
+      e.classList.remove('on', 'sel', 'nbr-out', 'nbr-inc', 'nbr-both', 'out', 'inc')
+    );
     info.style.display = 'none';
   }
+
   function focus(id, center) {
     clearFocus();
     const node = svg.querySelector(`.node[data-id="${CSS.escape(id)}"]`);
     if (!node) return;
     svg.classList.add('focus');
     node.classList.add('on', 'sel');
-    const out = [], inc = [];
+
+    const out = [], inc = [], outNodes = new Set(), incNodes = new Set();
     svg.querySelectorAll('.edge').forEach((e) => {
       const s = e.dataset.s, t = e.dataset.t;
       if (s !== id && t !== id) return;
-      e.classList.add('on');
-      const other = s === id ? t : s;
-      svg.querySelector(`.node[data-id="${CSS.escape(other)}"]`)?.classList.add('on');
-      const nm = svg.querySelector(`.node[data-id="${CSS.escape(other)}"] title`)?.textContent || other;
-      (s === id ? out : inc).push(`${nm} (${e.dataset.k})`);
+      const isOut = s === id;
+      e.classList.add('on', isOut ? 'out' : 'inc');
+      const otherId = isOut ? t : s;
+      const otherNode = svg.querySelector(`.node[data-id="${CSS.escape(otherId)}"]`);
+      if (otherNode) {
+        otherNode.classList.add('on');
+        (isOut ? outNodes : incNodes).add(otherNode);
+      }
+      const nm = otherNode?.querySelector('title')?.textContent || otherId;
+      (isOut ? out : inc).push({ id: otherId, name: nm, kind: e.dataset.k });
     });
+    outNodes.forEach((n) => n.classList.add(incNodes.has(n) ? 'nbr-both' : 'nbr-out'));
+    incNodes.forEach((n) => { if (!outNodes.has(n)) n.classList.add('nbr-inc'); });
+
     const title = node.querySelector('title')?.textContent || id;
-    info.innerHTML = `<button class="close" aria-label="Close">×</button><b>${esc(title)}</b>` +
-      (out.length ? `<div>Depends on / implements:</div><ul>${out.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '') +
-      (inc.length ? `<div>Used or implemented by:</div><ul>${inc.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+    const band = node.dataset.band || '';
+    const members = [...node.querySelectorAll('text.mem')].map((el) => el.textContent);
+    const renderRelList = (items) =>
+      `<ul>${items.map((r) => `<li><button class="rel-link" data-jump="${esc(r.id)}">${esc(r.name)}</button> <span class="kind">(${esc(r.kind)})</span></li>`).join('')}</ul>`;
+
+    info.innerHTML =
+      `<div class="head"><h2>${esc(title)}</h2><div style="display:flex;gap:4px;flex-shrink:0"><button class="center" title="Center on this class">Center</button><button class="close" aria-label="Close">×</button></div></div>` +
+      `<div class="badges">` +
+      (band ? `<span class="badge">${esc(BAND_LABELS[band] || band)}</span>` : '') +
+      `</div>` +
+      (members.length ? `<div class="sec"><div class="sec-title">Attributes &amp; Methods</div><ul>${members.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '') +
+      (out.length ? `<div class="sec"><div class="sec-title out">Depends on / implements (${out.length})</div>${renderRelList(out)}</div>` : '') +
+      (inc.length ? `<div class="sec"><div class="sec-title inc">Used / implemented by (${inc.length})</div>${renderRelList(inc)}</div>` : '');
+
     info.style.display = 'block';
-    info.querySelector('.close').onclick = clearFocus;
+    info.querySelector('.close').onclick = () => clearFocus();
+    info.querySelector('.center').onclick = () => focus(id, true);
+    info.querySelectorAll('button.rel-link').forEach((btn) => {
+      btn.onclick = () => focus(btn.dataset.jump, true);
+    });
+
     if (center) {
-      const b = node.getBBox(); const m = node.transform.baseVal.consolidate()?.matrix;
-      const cx = (m ? m.e : 0) + b.x + b.width / 2, cy = (m ? m.f : 0) + b.y + b.height / 2;
-      scale = Math.max(scale, 0.6);
-      x = stage.clientWidth / 2 - cx * scale; y = stage.clientHeight / 2 - cy * scale; apply();
+      const b = node.getBBox();
+      const m = node.transform.baseVal.consolidate()?.matrix;
+      const cx = (m ? m.e : 0) + b.x + b.width / 2;
+      const cy = (m ? m.f : 0) + b.y + b.height / 2;
+      scale = Math.max(scale, 0.75);
+      const viewW = stage.clientWidth > 800 ? stage.clientWidth - 360 : stage.clientWidth;
+      x = viewW / 2 - cx * scale;
+      y = stage.clientHeight / 2 - cy * scale;
+      apply();
     }
   }
-  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+  names.innerHTML = [...INDEX.values()].map((e) => `<option value="${esc(e.title)}">`).join('');
   const onSearch = () => {
-    if (!svg) return;
     const q = search.value.trim().toLowerCase();
-    const node = [...svg.querySelectorAll('.node[data-id]')].find((n) =>
-      (n.querySelector('title')?.textContent || '').toLowerCase().startsWith(q) || n.dataset.id.toLowerCase() === q);
-    if (node) { focus(node.dataset.id, true); search.blur(); }
+    if (!q) return;
+    const hits = [...INDEX.entries()];
+    const hit = hits.find(([id, e]) => id.toLowerCase() === q || e.title.toLowerCase() === q) ||
+      hits.find(([id, e]) => e.title.toLowerCase().includes(q));
+    if (!hit) return;
+    if (hit[1].tab === current) focus(hit[0], true); else show(hit[1].tab, hit[0]);
+    search.blur();
   };
   search.addEventListener('change', onSearch);
   search.addEventListener('search', onSearch);
 
-  // ---------------- pan, zoom, click
   stage.addEventListener('wheel', (e) => {
-    e.preventDefault(); const r = stage.getBoundingClientRect();
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
     zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
-  // One pointer (mouse or finger): pan, or tap/click to focus a class.
-  // Two fingers: pinch to zoom around their midpoint (and pan with it).
+
   const pts = new Map();
   let drag = null, moved = false, pinch = null, tapTarget = null;
   const rel = (p) => { const r = stage.getBoundingClientRect(); return { x: p.x - r.left, y: p.y - r.top }; };
   const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), m: rel({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) }; };
   stage.addEventListener('pointerdown', (e) => {
     if (e.target.closest('#info')) return;
-    try { stage.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    try { stage.setPointerCapture(e.pointerId); } catch {}
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 1) { drag = { px: e.clientX, py: e.clientY, x, y }; moved = false; tapTarget = e.target; }
     else if (pts.size === 2) { const t = two(); pinch = { d: t.d || 1, m: t.m, scale, x, y }; drag = null; moved = true; }
@@ -220,7 +331,7 @@
   const end = (e) => {
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
-    if (pts.size === 1) { // pinch finished with one finger still down: keep panning from here
+    if (pts.size === 1) {
       const [p] = [...pts.values()]; pinch = null; drag = { px: p.x, py: p.y, x, y }; return;
     }
     if (pts.size > 0) return;
@@ -238,14 +349,19 @@
   document.getElementById('actual').onclick = actual;
   window.addEventListener('keydown', (e) => {
     if (e.target === search) return;
-    const c = [stage.clientWidth / 2, stage.clientHeight / 2];
-    if (e.key === '0') fit(); else if (e.key === '1') actual(); else if (e.key === 'w' || e.key === 'W') fitWidth();
-    else if (e.key === '+' || e.key === '=') zoomAt(1.25, ...c); else if (e.key === '-') zoomAt(0.8, ...c);
-    else if (e.key === 'ArrowRight') show(current + 1); else if (e.key === 'ArrowLeft') show(current - 1);
-    else if (e.key === 'Escape') clearFocus();
+    if (e.key === 'Escape') clearFocus();
+    else if (e.key === '+' || e.key === '=') zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
+    else if (e.key === '-') zoomAt(0.8, stage.clientWidth / 2, stage.clientHeight / 2);
+    else if (e.key === '0') fit();
+    else if (e.key === 'w' || e.key === 'W') fitWidth();
+    else if (e.key === '1') actual();
+    else if (e.key === 'ArrowRight') show(current + 1);
+    else if (e.key === 'ArrowLeft') show(current - 1);
   });
-  window.addEventListener('resize', () => (DIAGRAMS[current].tall ? fitWidth() : fit()));
-  show(Number(location.hash.slice(1)) || 0);
+  window.addEventListener('resize', () => { if (svg) DIAGRAMS[current].tall ? fitWidth() : fit(); });
+
+  const initial = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(initial) ? initial : 0);
 })();
 </script>
 </body>
