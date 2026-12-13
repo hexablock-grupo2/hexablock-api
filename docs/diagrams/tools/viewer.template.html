@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#d9dde4;
-    --accent:#3b5bdb; --out:#2563eb; --in:#059669; --sel:#e8590c;
+    --accent:#3b5bdb; --out:#2563eb; --in:#059669; --sel:#e8590c; --pat:#b45309;
   }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
@@ -15,10 +15,12 @@
   header { display:flex; align-items:center; gap:10px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
   header h1 { font-size:15px; margin:0; font-weight:700; }
   nav, .filters { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
-  button { border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:5px 11px; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; transition:background .12s, border-color .12s; }
-  button:hover { background:#f1f3f7; }
+  button, select { border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:5px 10px; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; transition:background .12s, border-color .12s; }
+  button:hover, select:hover { background:#f1f3f7; }
   nav button[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
   .filters button[aria-pressed="true"] { background:#1d2330; border-color:#1d2330; color:#fff; }
+  #patternFilter { border-color:#d4b13f; background:#fffbeb; color:#5a4500; font-weight:600; max-width:230px; }
+  #patternFilter.active { background:#fef3c7; border-color:#b45309; box-shadow:0 0 0 2px rgba(180,83,9,.15); }
   .tools { display:flex; gap:4px; align-items:center; margin-left:auto; flex-wrap:wrap; }
   .tools span { color:var(--muted); min-width:44px; text-align:right; font-variant-numeric:tabular-nums; font-size:13px; }
   #search { border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; font-size:13px; width:215px; }
@@ -37,8 +39,10 @@
   #info .head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:8px; }
   #info h2 { margin:0; font-family:Menlo, Consolas, monospace; font-size:14px; word-break:break-word; }
   #info .close { padding:2px 9px; font-size:16px; line-height:1.2; flex-shrink:0; }
+  #info .desc { margin:0 0 8px; color:#374151; font-size:12.5px; line-height:1.45; }
   #info .badges { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
   #info .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid var(--line); background:#f8f9fb; }
+  #info .badge.pat { background:#FFF4D6; border-color:#C9A227; color:#5a4500; }
   #info .sec { margin-top:10px; padding-top:8px; border-top:1px solid #eceef2; }
   #info .sec-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:5px; }
   #info .sec-title.out { color:var(--out); }
@@ -57,7 +61,9 @@
   svg.focus .edge.on.out text { fill:var(--out); font-weight:700; }
   svg.focus .edge.on.inc path { stroke:var(--in) !important; stroke-width:2.6; }
   svg.focus .edge.on.inc text { fill:var(--in); font-weight:700; }
+  svg.focus .edge.on.pat path { stroke:var(--pat) !important; stroke-width:2.4; }
   svg.focus .node.sel rect.box { stroke:var(--sel); stroke-width:3.2; filter:drop-shadow(0 0 6px rgba(232,89,12,.35)); }
+  svg.focus .node.pat-hl rect.box { stroke:var(--pat); stroke-width:2.6; filter:drop-shadow(0 0 5px rgba(180,83,9,.25)); }
   svg.focus .node.nbr-out rect.box { stroke:var(--out); stroke-width:2.2; }
   svg.focus .node.nbr-inc rect.box { stroke:var(--in); stroke-width:2.2; }
   svg.focus .node.nbr-both rect.box { stroke:#7c3aed; stroke-width:2.4; }
@@ -89,6 +95,17 @@
     <button data-band="C2" aria-pressed="false">L2 Use Cases</button>
     <button data-band="C1" aria-pressed="false">L1 Domain</button>
     <button data-band="C0" aria-pressed="false">Common</button>
+    <select id="patternFilter" aria-label="Highlight a Design Pattern or AOP">
+      <option value="">Highlight Pattern / AOP…</option>
+      <option value="AOP">AOP · Full Decorator Chain</option>
+      <option value="Abstract Factory">Abstract Factory &amp; Registry (mandatory)</option>
+      <option value="Strategy">Strategy (Rules, Validators, Rankings)</option>
+      <option value="Decorator">Decorator (Error, Logging, Metrics)</option>
+      <option value="Protection Proxy">Protection Proxy (Authentication)</option>
+      <option value="Caching Proxy">Caching Proxy (TTL Query Cache)</option>
+      <option value="Repository / Adapter">Repository &amp; Security Adapters</option>
+      <option value="Use Cases">All 9 Use Cases &amp; Driving Ports</option>
+    </select>
   </div>
   <div class="tools">
     <input id="search" type="search" placeholder="Find a class (e.g. VariantRegistry)" list="names" autocomplete="off">
@@ -116,6 +133,40 @@
     C1: 'Layer 1 · Entities (Domain)',
     C0: 'Common · Shared Kernel',
   };
+  const PATTERN_GROUPS = {
+    'AOP': {
+      desc: 'Full AOP chain wired in CompositionRoot over generic ICommandService / IQueryService (zero AOP library): ErrorHandling → Logging → Metrics → Authentication (protected routes) → Caching (public boards/levels) → Use Case.',
+      ids: ['ErrorHandlingDecorator', 'LoggingDecorator', 'MetricsDecorator', 'Authenticate', 'AuthenticationCommandDecorator', 'AuthenticationQueryDecorator', 'CachingQueryDecorator', 'ICommandService', 'IQueryService', 'CacheKeyed', 'WithToken'],
+    },
+    'Abstract Factory': {
+      desc: 'Mandatory pattern (§3.3): IVariantPolicyFactory creates a matching family (result policy, level validator, level ranking, board ranking) per variant, indexed dynamically in VariantRegistry.',
+      ids: ['IVariantPolicyFactory', 'VariantRegistry', 'LinesPolicies', 'FitPolicies', 'SortPolicies', 'MergePolicies'],
+    },
+    'Strategy': {
+      desc: 'Mandatory pattern (§3.3): Interchangeable result validation (IResultPolicy), level section validation (ILevelSectionValidator), board ranking (IRankingPolicy), and ranking metric (IRankingMetric: points vs stars) — zero gameId conditionals.',
+      ids: ['IResultPolicy', 'LinesResultPolicy', 'FitResultPolicy', 'SortResultPolicy', 'MergeResultPolicy', 'ILevelSectionValidator', 'FitLevelSectionValidator', 'SortLevelSectionValidator', 'IRankingPolicy', 'BestPerPlayerRanking', 'SumOfBestPerLevelRanking', 'IRankingMetric', 'ScoreMetric', 'StarsMetric'],
+    },
+    'Decorator': {
+      desc: 'Pure TypeScript Decorators wrapping any ICommandService or IQueryService without touching business logic.',
+      ids: ['ErrorHandlingDecorator', 'LoggingDecorator', 'MetricsDecorator', 'ICommandService', 'IQueryService'],
+    },
+    'Protection Proxy': {
+      desc: 'Controls access to protected use cases (PullProgress, PushProgress, SubmitResult, PutLevel) by verifying JWT signature, expiry, and role before invoking the inner use case.',
+      ids: ['AuthenticationCommandDecorator', 'AuthenticationQueryDecorator', 'Authenticate', 'WithToken', 'ITokenService'],
+    },
+    'Caching Proxy': {
+      desc: 'Caches successful public query responses (GetLeaderboard, GetLevels) by CacheKeyed.cacheKey() for CACHE_TTL_SECONDS.',
+      ids: ['CachingQueryDecorator', 'CacheKeyed', 'IQueryService'],
+    },
+    'Repository / Adapter': {
+      desc: 'Layer 3 adapters implementing Layer 2 driven ports behind TypeORM, JWT, bcrypt, and system interfaces.',
+      ids: ['IUserRepository', 'IProgressRepository', 'ILeaderboardRepository', 'ILevelDefinitionRepository', 'ITokenService', 'IPasswordHasher', 'IClock', 'ILogger', 'IMetricsRecorder', 'IIdGenerator', 'TypeOrmUserRepository', 'TypeOrmProgressRepository', 'TypeOrmLeaderboardRepository', 'TypeOrmLevelDefinitionRepository', 'JwtTokenService', 'BcryptPasswordHasher', 'SystemClock', 'ConsoleLogger', 'LoggerMetricsRecorder', 'UuidIdGenerator'],
+    },
+    'Use Cases': {
+      desc: 'All 9 Layer 2 application use cases implementing ICommandService or IQueryService, completely free of NestJS or TypeORM.',
+      ids: ['ICommandService', 'IQueryService', 'RegisterUserUseCase', 'LoginUseCase', 'RefreshTokensUseCase', 'PullProgressUseCase', 'PushProgressUseCase', 'SubmitResultUseCase', 'GetLeaderboardUseCase', 'GetLevelsUseCase', 'PutLevelUseCase'],
+    },
+  };
 
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('canvas');
@@ -125,6 +176,7 @@
   const names = document.getElementById('names');
   const nav = document.getElementById('tabs');
   const layerFilters = document.getElementById('layerFilters');
+  const patternFilter = document.getElementById('patternFilter');
   let scale = 1, x = 0, y = 0, current = 0, svg = null, W = 1, H = 1;
 
   const INDEX = new Map();
@@ -170,11 +222,13 @@
   }
 
   function setLayerFilter(band) {
+    patternFilter.value = '';
+    patternFilter.classList.remove('active');
     layerFilters.querySelectorAll('button').forEach((b) =>
       b.setAttribute('aria-pressed', String((b.dataset.band || '') === band))
     );
     if (!svg) return;
-    clearFocus(false);
+    clearFocus(false, false);
     if (!band) return;
     svg.classList.add('focus');
     const inBand = new Set();
@@ -183,15 +237,49 @@
       inBand.add(n.dataset.id);
     });
     svg.querySelectorAll('.edge').forEach((e) => {
-      if (inBand.has(e.dataset.s) || inBand.has(e.dataset.t)) {
-        e.classList.add('on');
+      if (inBand.has(e.dataset.s) || inBand.has(e.dataset.t)) e.classList.add('on');
+    });
+  }
+
+  function setPatternFilter(pat) {
+    if (!svg) return;
+    clearFocus(true, false);
+    patternFilter.value = pat;
+    patternFilter.classList.toggle('active', Boolean(pat));
+    const group = PATTERN_GROUPS[pat];
+    if (!group) return;
+
+    svg.classList.add('focus');
+    const matched = new Set(group.ids);
+    const list = [];
+    svg.querySelectorAll('.cls.node').forEach((n) => {
+      if (matched.has(n.dataset.id)) {
+        n.classList.add('on', 'pat-hl');
+        list.push({ id: n.dataset.id, name: n.querySelector('title')?.textContent || n.dataset.id, band: n.dataset.band || '' });
       }
+    });
+    svg.querySelectorAll('.edge').forEach((e) => {
+      if (matched.has(e.dataset.s) && matched.has(e.dataset.t)) e.classList.add('on', 'pat');
+    });
+
+    info.innerHTML =
+      `<div class="head"><h2>${esc(pat)}</h2><button class="close" aria-label="Close">×</button></div>` +
+      `<div class="badges"><span class="badge pat">${list.length} core classes</span></div>` +
+      `<p class="desc">${esc(group.desc)}</p>` +
+      `<div class="sec"><div class="sec-title">Click a class to inspect &amp; jump</div><ul>` +
+      list.map((c) => `<li><button class="rel-link" data-jump="${esc(c.id)}">${esc(c.name)}</button> <span class="kind">(${esc(c.band)})</span></li>`).join('') +
+      `</ul></div>`;
+    info.style.display = 'block';
+    info.querySelector('.close').onclick = () => clearFocus();
+    info.querySelectorAll('button.rel-link').forEach((btn) => {
+      btn.onclick = () => focus(btn.dataset.jump, true);
     });
   }
 
   layerFilters.querySelectorAll('button').forEach((b) => {
     b.addEventListener('click', () => setLayerFilter(b.dataset.band || ''));
   });
+  patternFilter.addEventListener('change', () => setPatternFilter(patternFilter.value));
 
   function show(i, focusId) {
     current = (i + DIAGRAMS.length) % DIAGRAMS.length;
@@ -207,16 +295,20 @@
     if (focusId) focus(focusId, true);
   }
 
-  function clearFocus(resetBandButtons = true) {
+  function clearFocus(resetBandButtons = true, resetPattern = true) {
     if (resetBandButtons) {
       layerFilters.querySelectorAll('button').forEach((b) =>
         b.setAttribute('aria-pressed', String((b.dataset.band || '') === ''))
       );
     }
+    if (resetPattern) {
+      patternFilter.value = '';
+      patternFilter.classList.remove('active');
+    }
     if (!svg) return;
     svg.classList.remove('focus');
-    svg.querySelectorAll('.on, .sel, .nbr-out, .nbr-inc, .nbr-both, .out, .inc').forEach((e) =>
-      e.classList.remove('on', 'sel', 'nbr-out', 'nbr-inc', 'nbr-both', 'out', 'inc')
+    svg.querySelectorAll('.on, .sel, .pat-hl, .pat, .nbr-out, .nbr-inc, .nbr-both, .out, .inc').forEach((e) =>
+      e.classList.remove('on', 'sel', 'pat-hl', 'pat', 'nbr-out', 'nbr-inc', 'nbr-both', 'out', 'inc')
     );
     info.style.display = 'none';
   }
